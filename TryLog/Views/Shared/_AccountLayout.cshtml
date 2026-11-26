@@ -1,0 +1,64 @@
+﻿<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TryLog - @ViewBag.Title</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=DM+Sans:opsz,wght@9..40,500;9..40,700&display=swap" rel="stylesheet">
+    <link href="~/Content/account.css" rel="stylesheet">
+</head>
+<body>
+    <div class="blob blob-warm"></div>
+    <div class="blob blob-green"></div>
+
+    <nav class="navbar">
+        <a class="logo" href="@Url.Action("Index", "Home")">
+            <svg width="34" height="34" viewBox="0 0 46 46" aria-hidden="true"><path d="M37 14 A17 17 0 1 0 39 27" fill="none" stroke="#1C1C1E" stroke-width="5" stroke-linecap="round" /><circle cx="38.5" cy="20.5" r="4" fill="#F08A00" /></svg>
+            <span class="word">TryLog</span>
+        </a>
+        <div class="nav-links">
+            <a href="@Url.Action("About", "Home")">關於</a>
+            <a href="@Url.Action("Login", "Account")">登入</a>
+            <a class="gh" href="https://github.com/unclehank5255/TryLog" target="_blank" rel="noopener" aria-label="TryLog 的 GitHub">
+                <svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M212.62,75.17A63.7,63.7,0,0,0,206.39,26,12,12,0,0,0,196,20a63.71,63.71,0,0,0-50,24H126A63.71,63.71,0,0,0,76,20a12,12,0,0,0-10.39,6,63.7,63.7,0,0,0-6.23,49.17A61.5,61.5,0,0,0,52,104v8a60.1,60.1,0,0,0,45.76,58.28A43.66,43.66,0,0,0,92,192v4H76a20,20,0,0,1-20-20,44.05,44.05,0,0,0-44-44,12,12,0,0,0,0,24,20,20,0,0,1,20,20,44.05,44.05,0,0,0,44,44H92v12a12,12,0,0,0,24,0V192a20,20,0,0,1,40,0v40a12,12,0,0,0,24,0V192a43.66,43.66,0,0,0-5.76-21.72A60.1,60.1,0,0,0,220,112v-8A61.5,61.5,0,0,0,212.62,75.17ZM196,112a36,36,0,0,1-36,36H112a36,36,0,0,1-36-36v-8a37.87,37.87,0,0,1,6.13-20.12,11.65,11.65,0,0,0,1.58-11.49,39.9,39.9,0,0,1-.4-27.72,39.87,39.87,0,0,1,26.41,17.8A12,12,0,0,0,119.82,68h32.35a12,12,0,0,0,10.11-5.53,39.84,39.84,0,0,1,26.41-17.8,39.9,39.9,0,0,1-.4,27.72,12,12,0,0,0,1.61,11.53A37.85,37.85,0,0,1,196,104Z" /></svg>
+                <span class="gh-text">GitHub</span>
+            </a>
+        </div>
+    </nav>
+
+    <main class="main">
+        <section class="intro">
+            <h1>Find your goal,<br><span class="mark">try</span> your habit.</h1>
+            <p class="lead">
+                養成習慣總是半途而廢？<br>
+                每次只試一個方法，幾週後回頭看它有沒有用。
+            </p>
+            <div class="preview" aria-hidden="true">
+                <div class="mini mini-goal">
+                    <svg width="88" height="88" viewBox="0 0 88 88"><path d="M46.37 10.08 A34 34 0 0 1 69.04 21.00" fill="none" stroke="#A47551" stroke-width="10" stroke-linecap="round" /><path d="M72.00 24.71 A34 34 0 0 1 77.59 49.24" fill="none" stroke="#A47551" stroke-width="10" stroke-linecap="round" /><path d="M76.54 53.86 A34 34 0 0 1 60.85 73.53" fill="none" stroke="#E39A85" stroke-width="10" stroke-linecap="round" /><path d="M56.58 75.59 A34 34 0 0 1 31.42 75.59" fill="none" stroke="#CFC4B8" stroke-width="10" stroke-linecap="round" /><path d="M27.15 73.53 A34 34 0 0 1 11.46 53.86" fill="none" stroke="#A47551" stroke-width="10" stroke-linecap="round" /><path d="M10.41 49.24 A34 34 0 0 1 16.00 24.71" fill="none" stroke="#F0E9E1" stroke-width="10" stroke-linecap="round" /><path d="M18.96 21.00 A34 34 0 0 1 41.63 10.08" fill="none" stroke="#F0E9E1" stroke-width="10" stroke-linecap="round" /><text x="44" y="50" text-anchor="middle" font-family="DM Sans, sans-serif" font-weight="700" font-size="18" fill="#5C3D27">3/5</text></svg>
+                    <div>
+                        <div class="mini-title">12 點前睡覺</div>
+                        <div class="mini-tag">本週進度・目標 5 天</div>
+                        <div class="mini-key"><i style="background:#A47551"></i>做到<i style="background:#E39A85"></i>沒做到<i style="background:#CFC4B8"></i>跳過</div>
+                    </div>
+                </div>
+                <div class="mini mini-try">
+                    <svg width="88" height="88" viewBox="0 0 88 88"><path d="M47.55 10.19 A34 34 0 1 1 16.49 63.98" fill="none" stroke="#6F4A2F" stroke-width="10" stroke-linecap="round" /><path d="M11.32 53.37 A34 34 0 0 1 36.93 10.74" fill="none" stroke="#F0E9E1" stroke-width="10" stroke-linecap="round" /><circle cx="13.19" cy="58.37" r="8" fill="#F08A00" stroke="#fff" stroke-width="3" /><text x="44" y="50" text-anchor="middle" font-family="DM Sans, sans-serif" font-weight="700" font-size="18" fill="#5C3D27">2/3</text></svg>
+                    <div>
+                        <div class="mini-title">睡前把手機放客廳</div>
+                        <div class="mini-tag">第 2／3 週</div>
+                        <span class="pending">下週評估</span>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section class="card">
+            @RenderBody()
+        </section>
+    </main>
+
+    @RenderSection("Scripts", required: false)
+</body>
+</html>

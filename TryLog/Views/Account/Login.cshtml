@@ -1,0 +1,42 @@
+﻿@model TryLog.ViewModels.Account.LoginViewModel
+@{
+    ViewBag.Title = "登入";
+    Layout = "~/Views/Shared/_AccountLayout.cshtml";
+}
+
+<div class="tabs">
+    <a href="@Url.Action("Register", "Account")">註冊</a>
+    <a href="@Url.Action("Login", "Account")" class="active" aria-current="page">登入</a>
+</div>
+
+@using (Html.BeginForm("Login", "Account", FormMethod.Post, new { novalidate = "novalidate" }))
+{
+    @Html.AntiForgeryToken()
+    @Html.HiddenFor(m => m.ReturnUrl)
+
+    <div class="field">
+        @Html.LabelFor(m => m.Email, "Email")
+        @Html.TextBoxFor(m => m.Email, new { type = "email", autocomplete = "email" })
+        @Html.ValidationMessageFor(m => m.Email, null, new { @class = "field-error" })
+    </div>
+    <div class="field">
+        <div class="label-row">
+            @Html.LabelFor(m => m.Password, "密碼")
+            <a href="@Url.Action("ForgotPassword", "Account")" class="link">忘記密碼？</a>
+        </div>
+        @Html.PasswordFor(m => m.Password, new { autocomplete = "current-password" })
+        @Html.ValidationMessageFor(m => m.Password, null, new { @class = "field-error" })
+    </div>
+    <div class="agree">
+        <label>@Html.CheckBoxFor(m => m.RememberMe)記住我（14 天內不用重新登入）</label>
+    </div>
+    <button type="submit" class="btn">登入</button>
+}
+
+<div class="divider">或</div>
+
+@using (Html.BeginForm("ExternalLogin", "Account", new { provider = "Google", returnUrl = Model.ReturnUrl }, FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    <button type="submit" class="btn-google">用 Google 繼續</button>
+}

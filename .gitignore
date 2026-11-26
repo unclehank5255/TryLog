@@ -367,3 +367,4 @@ TryLog/ConnectionStrings.config
 CLAUDE.md
 .claude/
 docs/
+TryLog/AppSecrets.config
