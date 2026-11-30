@@ -1,0 +1,119 @@
+﻿@model TryLog.ViewModels.Account.RegisterViewModel
+@{
+    ViewBag.Title = "註冊";
+    Layout = "~/Views/Shared/_AccountLayout.cshtml";
+    string problem = ViewBag.Problem as string;
+}
+
+<div class="tabs">
+    <a href="@Url.Action("Register", "Account")" class="active" aria-current="page">註冊</a>
+    <a href="@Url.Action("Login", "Account")">登入</a>
+</div>
+
+@if (problem == "registered")
+{
+    <div class="msg error">這個 Email 已經註冊過了，請直接 <a href="@Url.Action("Login", "Account")">登入</a>。</div>
+}
+else if (problem == "pending")
+{
+    <div class="msg warn">這個 Email 正在等待驗證，請到信箱點驗證信裡的連結。</div>
+}
+
+@using (Html.BeginForm("Register", "Account", FormMethod.Post, new { novalidate = "novalidate" }))
+{
+    @Html.AntiForgeryToken()
+    @Html.HiddenFor(m => m.TimeZone, new { id = "TimeZone" })
+
+    <div class="field">
+        @Html.LabelFor(m => m.UserName, "使用者名稱")
+        @Html.TextBoxFor(m => m.UserName, new { maxlength = "20", autocomplete = "nickname" })
+        @Html.ValidationMessageFor(m => m.UserName, null, new { @class = "field-error" })
+    </div>
+    <div class="field">
+        @Html.LabelFor(m => m.Email, "Email")
+        @Html.TextBoxFor(m => m.Email, new { type = "email", autocomplete = "email" })
+        @Html.ValidationMessageFor(m => m.Email, null, new { @class = "field-error" })
+    </div>
+    <div class="field">
+        @Html.LabelFor(m => m.Password, "密碼")
+        @Html.PasswordFor(m => m.Password, new { autocomplete = "new-password" })
+        <div class="hint">至少 8 個字元</div>
+        @Html.ValidationMessageFor(m => m.Password, null, new { @class = "field-error" })
+    </div>
+    <div class="agree">
+        <label>@Html.CheckBoxFor(m => m.Agree, new { id = "Agree" })我已閱讀並同意</label><button type="button" class="linkish" id="openTerms">服務條款與隱私權政策</button>
+        @Html.ValidationMessageFor(m => m.Agree, null, new { @class = "field-error" })
+    </div>
+    <button type="submit" class="btn">開始第一個實驗</button>
+}
+
+<div class="divider">或</div>
+
+@using (Html.BeginForm("ExternalLogin", "Account", new { provider = "Google" }, FormMethod.Post))
+{
+    @Html.AntiForgeryToken()
+    <button type="submit" class="btn-google">用 Google 繼續</button>
+}
+
+<dialog id="terms" aria-labelledby="termsTitle">
+    <div class="terms">
+        <div class="terms-head" id="termsTitle">服務條款與隱私權政策<small>最後更新：2026/11/13</small></div>
+        <div class="terms-body" tabindex="0">
+            <h2>服務條款</h2>
+            <h3>1. 這是什麼服務</h3>
+            <p>TryLog 是 Hank Wang 個人製作的作品集專案，免費提供，用來記錄習慣、試驗方法並回顧結果。功能可能調整，也可能停止服務；停止前會提前公告。</p>
+            <h3>2. 你的帳號</h3>
+            <p>註冊後要先點驗證信裡的連結，才能開始使用。請自己保管好密碼，不要把帳號借給別人。</p>
+            <p>你也可以用 Google 登入。如果 Google 帳號的 email 跟已驗證的 TryLog 帳號相同，兩個會合併成同一個帳號。</p>
+            <h3>3. 使用規範</h3>
+            <p>請不要上傳違法、侵權或別人的私密內容，也不要用程式大量存取或攻擊本服務。違反時，我們可以停用你的帳號。</p>
+            <h3>4. 不是醫療建議</h3>
+            <p>TryLog 只幫你記錄和回顧習慣，不提供醫療、心理或任何專業診斷。</p>
+            <h3>5. 責任範圍</h3>
+            <p>本服務按現狀提供。我們會盡力保護資料，但不保證服務不中斷或資料永不遺失，重要內容請自行用匯出功能備份。</p>
+            <h3>6. 條款更新</h3>
+            <p>條款有重大修改時，會在你下次登入時通知你。修改後繼續使用，就代表同意新的條款。</p>
+
+            <h2>隱私權政策</h2>
+            <h3>1. 誰在蒐集</h3>
+            <p>TryLog（個人作品集專案，負責人 Hank Wang）。</p>
+            <h3>2. 為什麼蒐集</h3>
+            <p>提供帳號登入、記錄與回顧習慣、寄送驗證信和重設密碼信。不會拿來打廣告，也不會賣給任何人。</p>
+            <h3>3. 蒐集哪些資料</h3>
+            <p>帳號資料：使用者名稱、email、時區；用 Google 登入時，還有 Google 提供的名字和帳號編號。</p>
+            <p>你記錄的內容：目標、方向、打卡、心得、心情和照片。</p>
+            <p>密碼經過雜湊處理，我們看不到原本的密碼。</p>
+            <h3>4. 怎麼使用、放在哪裡、給誰</h3>
+            <p>資料存放在 Microsoft Azure 的雲端主機，保存到你刪除帳號為止。只有在提供服務必要時才會交給下列服務：Microsoft Azure（主機和資料庫）、Google（只用於登入）、寄信服務（只用於寄驗證信和重設密碼信）。</p>
+            <p>管理員只看得到帳號資料（名稱、email、註冊時間、帳號狀態），看不到你的打卡、心得和心情。</p>
+            <p>網站只使用維持登入狀態的必要 Cookie，不使用追蹤或廣告 Cookie。</p>
+            <h3>5. 你的權利</h3>
+            <p>你可以隨時查詢、閱覽、複製（用 Log 和 Trends 的匯出功能）、更正你的資料，也可以要求停止使用或刪除。大部分可以直接在 App 裡完成；刪除帳號後，你的所有紀錄會一起刪除，系統備份會在備份到期後自動清除。其他請求請寄信到 <a href="mailto:hankwang0129@gmail.com">hankwang0129@gmail.com</a>。</p>
+            <h3>6. 不提供資料會怎樣</h3>
+            <p>不提供 email 就無法註冊和找回密碼；心得、心情和照片都是選填，不填也能正常使用。</p>
+        </div>
+        <div class="terms-foot">
+            <button type="button" class="ghost" id="closeTerms">關閉</button>
+            <button type="button" class="ok" id="agreeTerms">我同意</button>
+        </div>
+    </div>
+</dialog>
+
+@section Scripts {
+    <script>
+        (function () {
+            var tz = document.getElementById('TimeZone');
+            if (tz && !tz.value) {
+                try { tz.value = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { }
+            }
+            var dlg = document.getElementById('terms');
+            document.getElementById('openTerms').addEventListener('click', function () { dlg.showModal(); });
+            document.getElementById('closeTerms').addEventListener('click', function () { dlg.close(); });
+            document.getElementById('agreeTerms').addEventListener('click', function () {
+                document.getElementById('Agree').checked = true;
+                dlg.close();
+            });
+            dlg.addEventListener('click', function (e) { if (e.target === dlg) { dlg.close(); } });
+        })();
+    </script>
+}

@@ -368,3 +368,4 @@ CLAUDE.md
 .claude/
 docs/
 TryLog/AppSecrets.config
+TryLog/App_Data/mail/
