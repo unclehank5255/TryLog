@@ -65,7 +65,7 @@ namespace TryLog.Service
             return int.TryParse(user.Identity.Name, NumberStyles.None, CultureInfo.InvariantCulture, out userId) ? userId : (int?)null;
         }
 
-        /// <summary>SecurityStamp 和資料庫不符時，把這個請求當成沒登入。</summary>
+        /// <summary>SecurityStamp 和資料庫不符、或帳號已被停權時，把這個請求當成沒登入。</summary>
         public static void ValidateSecurityStamp(HttpContext context)
         {
             var identity = context.User == null ? null : context.User.Identity as FormsIdentity;
@@ -77,7 +77,7 @@ namespace TryLog.Service
             int? userId = GetUserId(context.User);
             string cookieStamp = identity.Ticket.UserData;
 
-            if (userId == null || string.IsNullOrEmpty(cookieStamp) || !StampMatches(userId.Value, cookieStamp))
+            if (userId == null || string.IsNullOrEmpty(cookieStamp) || !IsSessionStillValid(userId.Value, cookieStamp))
             {
                 FormsAuthentication.SignOut();
                 // 只刪 Cookie 的話，這次請求仍然算已登入
@@ -85,17 +85,19 @@ namespace TryLog.Service
             }
         }
 
-        private static bool StampMatches(int userId, string cookieStamp)
+        private static bool IsSessionStillValid(int userId, string cookieStamp)
         {
             using (var db = new TryLogContext())
             {
-                string currentStamp = db.Users
+                var current = db.Users
                     .Where(u => u.Id == userId)
-                    .Select(u => u.SecurityStamp)
+                    .Select(u => new { u.SecurityStamp, u.BannedAt })
                     .FirstOrDefault();
 
-                return !string.IsNullOrEmpty(currentStamp)
-                    && string.Equals(cookieStamp, currentStamp, StringComparison.Ordinal);
+                // 只比 SecurityStamp 的話，停權時忘了換 Stamp，已登入的裝置還能用 14 天
+                return current != null
+                    && current.BannedAt == null
+                    && string.Equals(cookieStamp, current.SecurityStamp, StringComparison.Ordinal);
             }
         }
     }

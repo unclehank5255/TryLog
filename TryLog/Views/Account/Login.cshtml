@@ -2,12 +2,34 @@
 @{
     ViewBag.Title = "登入";
     Layout = "~/Views/Shared/_AccountLayout.cshtml";
+    string problem = ViewBag.Problem as string;
 }
 
 <div class="tabs">
     <a href="@Url.Action("Register", "Account")">註冊</a>
     <a href="@Url.Action("Login", "Account")" class="active" aria-current="page">登入</a>
 </div>
+
+@if (problem == "invalid")
+{
+    <div class="msg error" role="alert">Email 或密碼不正確。</div>
+}
+else if (problem == "unverified")
+{
+    using (Html.BeginForm("ResendVerification", "Account", FormMethod.Post, new { @class = "msg warn", role = "alert" }))
+    {
+        @Html.AntiForgeryToken()
+        @:這個帳號還沒驗證 email。<button type="submit" class="linkish">重新寄送驗證信</button>
+    }
+}
+else if (problem == "banned")
+{
+    <div class="msg error" role="alert">這個帳號已被停權。有疑問請寄信到 <a href="mailto:hankwang0129@gmail.com">hankwang0129@gmail.com</a></div>
+}
+else if (problem == "resendExpired")
+{
+    <div class="msg warn" role="alert">請再登入一次，再按「重新寄送驗證信」。</div>
+}
 
 @using (Html.BeginForm("Login", "Account", FormMethod.Post, new { novalidate = "novalidate" }))
 {
