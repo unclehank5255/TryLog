@@ -3,6 +3,7 @@ using System.Data.Entity;
 using System.Data.Entity.Infrastructure;
 using System.Threading.Tasks;
 using System.Web;
+using System.Web.Hosting;
 using System.Web.Mvc;
 using TryLog.Models;
 using TryLog.Service;
@@ -11,7 +12,7 @@ using TryLog.ViewModels.Account;
 namespace TryLog.Controllers
 {
     /// <summary>
-    /// 帳號相關頁面：登入、登出、註冊、驗證 Email。
+    /// 帳號相關頁面：登入、登出、註冊、驗證 Email、忘記密碼。
     /// 全站預設要登入，這裡是給沒登入的人用的，不開放匿名會變成無限轉址。
     /// </summary>
     [AllowAnonymous]
@@ -19,6 +20,7 @@ namespace TryLog.Controllers
     {
         private static readonly TimeSpan VerificationLifetime = TimeSpan.FromHours(24);
         private static readonly TimeSpan ResendCooldown = TimeSpan.FromSeconds(60);
+        private static readonly TimeSpan ResetLifetime = TimeSpan.FromHours(1);
         private static readonly string DummyPasswordHash = new PasswordHasher().HashPassword(TokenHelper.CreateToken());
 
         private readonly TryLogContext db = new TryLogContext();
@@ -251,12 +253,149 @@ namespace TryLog.Controllers
             return View();
         }
 
+        /// <summary>顯示忘記密碼頁。</summary>
+        [HttpGet]
+        public ActionResult ForgotPassword()
+        {
+            return View(new ForgotPasswordViewModel());
+        }
+
+        /// <summary>帳號存在且已驗證才寄重設信；不管有沒有寄，畫面都一樣。</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> ForgotPassword(ForgotPasswordViewModel model, bool resend = false)
+        {
+            if (!ModelState.IsValid)
+            {
+                return View(model);
+            }
+
+            string email = model.Email.Trim().ToLowerInvariant();
+            AppUser user = await db.Users.FirstOrDefaultAsync(u => u.Email == email);
+            DateTime now = DateTime.UtcNow;
+
+            // 未驗證的 Email 不一定是本人的，寄過去等於讓搶註的人拿到帳號
+            if (user != null && user.IsEmailVerified)
+            {
+                bool sentRecently = user.PasswordResetTokenExpiresAt > now.Add(ResetLifetime - ResendCooldown);
+                if (!sentRecently)
+                {
+                    string token = TokenHelper.CreateToken();
+                    user.PasswordResetTokenHash = TokenHelper.Hash(token);
+                    user.PasswordResetTokenExpiresAt = now.Add(ResetLifetime);
+                    await db.SaveChangesAsync();
+                    QueueResetEmail(user, token);
+                }
+            }
+
+            TempData["ResetEmail"] = email;
+            TempData["Resent"] = resend;
+            return RedirectToAction("ForgotPasswordSent");
+        }
+
+        /// <summary>顯示「請到信箱收信」頁，可以重新寄送。</summary>
+        [HttpGet]
+        public ActionResult ForgotPasswordSent()
+        {
+            ViewBag.ResetEmail = TempData["ResetEmail"] as string;
+            ViewBag.Resent = TempData["Resent"] as bool? == true;
+            return View();
+        }
+
+        /// <summary>從信裡的連結進來，權杖有效才顯示設定新密碼的表單。</summary>
+        [HttpGet]
+        public async Task<ActionResult> ResetPassword(int? uid, string token)
+        {
+            // 網址裡有權杖，不關掉的話頁面載入外部字型時可能把網址帶出去
+            Response.AppendHeader("Referrer-Policy", "no-referrer");
+
+            AppUser user = await FindResetUserAsync(uid, token);
+            if (user == null)
+            {
+                return View("ResetPasswordInvalid");
+            }
+
+            ViewBag.MaskedEmail = MaskEmail(user.Email);
+            return View(new ResetPasswordViewModel { Uid = user.Id, Token = token });
+        }
+
+        /// <summary>再驗一次權杖，換新密碼，作廢權杖並登出所有裝置。</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> ResetPassword(ResetPasswordViewModel model)
+        {
+            Response.AppendHeader("Referrer-Policy", "no-referrer");
+
+            // 表單上的 Uid 和 Token 可以被改，只信資料庫比對的結果
+            AppUser user = await FindResetUserAsync(model.Uid, model.Token);
+            if (user == null)
+            {
+                return View("ResetPasswordInvalid");
+            }
+
+            if (!ModelState.IsValid)
+            {
+                ViewBag.MaskedEmail = MaskEmail(user.Email);
+                return View(model);
+            }
+
+            user.PasswordHash = passwordHasher.HashPassword(model.NewPassword);
+            // 不清掉的話，同一個連結 1 小時內還能再改一次密碼
+            user.PasswordResetTokenHash = null;
+            user.PasswordResetTokenExpiresAt = null;
+            user.SecurityStamp = Guid.NewGuid().ToString("N");
+            await db.SaveChangesAsync();
+
+            AuthService.SignOut();
+            return RedirectToAction("ResetPasswordDone");
+        }
+
+        /// <summary>顯示「密碼已更新」頁。</summary>
+        [HttpGet]
+        public ActionResult ResetPasswordDone()
+        {
+            return View();
+        }
+
         private static string IssueVerificationToken(AppUser user, DateTime now)
         {
             string token = TokenHelper.CreateToken();
             user.EmailVerificationTokenHash = TokenHelper.Hash(token);
             user.EmailVerificationTokenExpiresAt = now.Add(VerificationLifetime);
             return token;
+        }
+
+        private async Task<AppUser> FindResetUserAsync(int? uid, string token)
+        {
+            if (uid == null || string.IsNullOrEmpty(token))
+            {
+                return null;
+            }
+
+            AppUser user = await db.Users.FindAsync(uid.Value);
+            if (user == null || user.PasswordResetTokenHash == null
+                || user.PasswordResetTokenExpiresAt == null || user.PasswordResetTokenExpiresAt <= DateTime.UtcNow)
+            {
+                return null;
+            }
+
+            return string.Equals(user.PasswordResetTokenHash, TokenHelper.Hash(token), StringComparison.Ordinal) ? user : null;
+        }
+
+        private void QueueResetEmail(AppUser user, string token)
+        {
+            string link = Url.Action("ResetPassword", "Account", new { uid = user.Id, token = token }, Request.Url.Scheme);
+            string name = HttpUtility.HtmlEncode(user.UserName);
+            string body =
+                "<p>" + name + "，你好：</p>" +
+                "<p>我們收到重設 TryLog 密碼的申請。請點下面的連結設定新密碼：</p>" +
+                "<p><a href=\"" + HttpUtility.HtmlAttributeEncode(link) + "\">設定新密碼</a></p>" +
+                "<p>連結 1 小時內有效，只能用一次。如果不是你申請的，不用理會這封信，密碼不會改變。</p>";
+            string to = user.Email;
+            EmailSender sender = emailSender;
+
+            // 等寄完才回應的話，有帳號的 Email 會明顯比較慢，別人能從時間查出誰註冊過
+            HostingEnvironment.QueueBackgroundWorkItem(ct => sender.SendAsync(to, "重設你的 TryLog 密碼", body));
         }
 
         private ActionResult RedirectToLocal(string returnUrl)
