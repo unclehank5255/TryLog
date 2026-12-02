@@ -35,7 +35,9 @@ body {
 .gh { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
 .gh svg { width: 16px; height: 16px; }
 
-.main { display: flex; justify-content: space-between; align-items: center; gap: 60px; max-width: 1100px; margin: 30px auto 60px; padding: 0 60px; }
+/* 先留好捲軸的位置，長短不同的頁面切換時畫面才不會左右偏 */
+html { scrollbar-gutter: stable; }
+.main { display: flex; justify-content: space-between; align-items: flex-start; gap: 60px; max-width: 1100px; margin: 30px auto 60px; padding: 0 60px; }
 
 .intro { flex: 1; }
 .intro h1 { color: #6B6B70; font-family: "DM Sans", "Noto Sans TC", sans-serif; font-size: 46px; font-weight: 700; letter-spacing: -0.02em; line-height: 1.15; margin-bottom: 18px; }
@@ -106,6 +108,7 @@ body {
 
 .btn-google { width: 100%; padding: 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--text); font-size: 15px; font-weight: 500; cursor: pointer; }
 .btn-google:hover { background: #FAFAF8; }
+.google-btn { display: flex; justify-content: center; min-height: 44px; }
 
 .btn:focus-visible, .btn-google:focus-visible, input:focus-visible, .linkish:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(91, 58, 41, .22); }
 
@@ -144,7 +147,7 @@ dialog::backdrop { background: rgba(28, 28, 30, 0.35); }
 
 @media (max-width: 860px) {
   .navbar { padding: 20px 24px; }
-  .main { flex-direction: column; padding: 0 24px; gap: 40px; }
+  .main { flex-direction: column; align-items: center; padding: 0 24px; gap: 40px; }
   .intro h1 { font-size: 34px; }
   .mini-try { left: 40px; }
   .card { width: 100%; }

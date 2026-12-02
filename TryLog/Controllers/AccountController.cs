@@ -1,10 +1,12 @@
 ﻿using System;
+using System.Configuration;
 using System.Data.Entity;
 using System.Data.Entity.Infrastructure;
 using System.Threading.Tasks;
 using System.Web;
 using System.Web.Hosting;
 using System.Web.Mvc;
+using Google.Apis.Auth;
 using TryLog.Models;
 using TryLog.Service;
 using TryLog.ViewModels.Account;
@@ -12,7 +14,7 @@ using TryLog.ViewModels.Account;
 namespace TryLog.Controllers
 {
     /// <summary>
-    /// 帳號相關頁面：登入、登出、註冊、驗證 Email、忘記密碼。
+    /// 帳號相關頁面：登入、登出、註冊、驗證 Email、忘記密碼、用 Google 繼續。
     /// 全站預設要登入，這裡是給沒登入的人用的，不開放匿名會變成無限轉址。
     /// </summary>
     [AllowAnonymous]
@@ -21,6 +23,8 @@ namespace TryLog.Controllers
         private static readonly TimeSpan VerificationLifetime = TimeSpan.FromHours(24);
         private static readonly TimeSpan ResendCooldown = TimeSpan.FromSeconds(60);
         private static readonly TimeSpan ResetLifetime = TimeSpan.FromHours(1);
+        private const string GoogleProvider = "Google";
+        private static readonly string GoogleClientId = ConfigurationManager.AppSettings["Google:ClientId"];
         private static readonly string DummyPasswordHash = new PasswordHasher().HashPassword(TokenHelper.CreateToken());
 
         private readonly TryLogContext db = new TryLogContext();
@@ -253,6 +257,79 @@ namespace TryLog.Controllers
             return View();
         }
 
+        /// <summary>驗證 Google 給的 ID Token，找到或建立帳號後登入。</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> GoogleLogin(string credential, string timeZone, bool rememberMe = false, string returnUrl = null)
+        {
+            GoogleJsonWebSignature.Payload payload = await ValidateGoogleTokenAsync(credential);
+            // 沒驗證過的 Google Email 可能不是本人的，拿它合併會把別人的帳號交出去
+            if (payload == null || !payload.EmailVerified || string.IsNullOrEmpty(payload.Email))
+            {
+                return LoginProblem("google", returnUrl);
+            }
+
+            string email = payload.Email.Trim().ToLowerInvariant();
+            DateTime now = DateTime.UtcNow;
+
+            UserLogin login = await db.UserLogins.Include(l => l.User)
+                .FirstOrDefaultAsync(l => l.Provider == GoogleProvider && l.ProviderKey == payload.Subject);
+            AppUser user = login == null ? null : login.User;
+
+            if (user == null)
+            {
+                user = await db.Users.FirstOrDefaultAsync(u => u.Email == email);
+
+                if (user != null && user.BannedAt != null)
+                {
+                    return LoginProblem("banned", returnUrl);
+                }
+
+                // 未驗證的帳號可能是別人先搶註的，合併的話對方就能用他設的密碼登進來
+                if (user != null && !user.IsEmailVerified)
+                {
+                    db.Users.Remove(user);
+                    // 刪除和新增放在同一次存檔的話，順序不保證，可能撞到 Email 唯一索引
+                    await db.SaveChangesAsync();
+                    user = null;
+                }
+
+                if (user == null)
+                {
+                    user = new AppUser
+                    {
+                        Email = email,
+                        UserName = MakeUserName(payload.Name, email),
+                        TimeZone = TimeZoneHelper.ToWindowsId(timeZone),
+                        IsEmailVerified = true,
+                        SecurityStamp = Guid.NewGuid().ToString("N"),
+                        CreatedAt = now
+                    };
+                    db.Users.Add(user);
+                }
+
+                db.UserLogins.Add(new UserLogin { User = user, Provider = GoogleProvider, ProviderKey = payload.Subject, CreatedAt = now });
+
+                try
+                {
+                    await db.SaveChangesAsync();
+                }
+                catch (DbUpdateException)
+                {
+                    // 同一個人同時在兩個分頁按 Google 登入時，唯一索引會讓後存的那筆失敗
+                    return LoginProblem("google", returnUrl);
+                }
+            }
+
+            if (user.BannedAt != null)
+            {
+                return LoginProblem("banned", returnUrl);
+            }
+
+            AuthService.SignIn(HttpContext, user, rememberMe);
+            return RedirectToLocal(returnUrl);
+        }
+
         /// <summary>顯示忘記密碼頁。</summary>
         [HttpGet]
         public ActionResult ForgotPassword()
@@ -363,6 +440,39 @@ namespace TryLog.Controllers
             user.EmailVerificationTokenHash = TokenHelper.Hash(token);
             user.EmailVerificationTokenExpiresAt = now.Add(VerificationLifetime);
             return token;
+        }
+
+        private static async Task<GoogleJsonWebSignature.Payload> ValidateGoogleTokenAsync(string credential)
+        {
+            if (string.IsNullOrEmpty(credential) || string.IsNullOrEmpty(GoogleClientId))
+            {
+                return null;
+            }
+
+            try
+            {
+                // 不指定 Audience 的話，發給別的網站的 Google Token 也能拿來登入我們的網站
+                var settings = new GoogleJsonWebSignature.ValidationSettings { Audience = new[] { GoogleClientId } };
+                return await GoogleJsonWebSignature.ValidateAsync(credential, settings);
+            }
+            // 格式壞掉的 Token 不一定丟 InvalidJwtException，也可能是 JSON 或 Base64 解析錯誤
+            catch (Exception ex) when (ex is InvalidJwtException || ex is Newtonsoft.Json.JsonException || ex is FormatException)
+            {
+                return null;
+            }
+        }
+
+        private static string MakeUserName(string googleName, string email)
+        {
+            string name = string.IsNullOrWhiteSpace(googleName) ? email.Substring(0, email.IndexOf('@')) : googleName.Trim();
+            // 名稱欄位最多 20 字，超過的話存檔會失敗
+            return name.Length > 20 ? name.Substring(0, 20) : name;
+        }
+
+        private ActionResult LoginProblem(string problem, string returnUrl)
+        {
+            ViewBag.Problem = problem;
+            return View("Login", new LoginViewModel { ReturnUrl = returnUrl });
         }
 
         private async Task<AppUser> FindResetUserAsync(int? uid, string token)

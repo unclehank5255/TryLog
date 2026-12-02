@@ -26,6 +26,10 @@ else if (problem == "banned")
 {
     <div class="msg error" role="alert">這個帳號已被停權。有疑問請寄信到 <a href="mailto:hankwang0129@gmail.com">hankwang0129@gmail.com</a></div>
 }
+else if (problem == "google")
+{
+    <div class="msg error" role="alert">Google 登入沒有成功，請再試一次。</div>
+}
 else if (problem == "resendExpired")
 {
     <div class="msg warn" role="alert">請再登入一次，再按「重新寄送驗證信」。</div>
@@ -57,8 +61,6 @@ else if (problem == "resendExpired")
 
 <div class="divider">或</div>
 
-@using (Html.BeginForm("ExternalLogin", "Account", new { provider = "Google", returnUrl = Model.ReturnUrl }, FormMethod.Post))
-{
-    @Html.AntiForgeryToken()
-    <button type="submit" class="btn-google">用 Google 繼續</button>
-}
+@Html.Partial("_GoogleButton", new ViewDataDictionary { { "ReturnUrl", Model.ReturnUrl } })
+
+@Html.Partial("_TermsDialog")
