@@ -1,0 +1,20 @@
+﻿@{
+    Layout = "~/Views/Shared/_AccountLayout.cshtml";
+    string result = ViewBag.Result as string;
+    ViewBag.Title = result == "invalid" ? "連結已失效" : "Email 已驗證";
+}
+
+@if (result == "verified" || result == "already")
+{
+    <div class="big-icon ok" aria-hidden="true">✓</div>
+    <h2 class="card-title center">Email 已驗證</h2>
+    <p class="card-sub center">@(result == "already" ? "這個 Email 之前就驗證過了，直接登入就可以。" : "可以開始使用 TryLog 了，登入後建立你的第一個目標。")</p>
+    <a href="@Url.Action("Login", "Account")" class="btn btn-as-link">前往登入</a>
+}
+else
+{
+    <div class="big-icon warn" aria-hidden="true">!</div>
+    <h2 class="card-title center">連結已失效</h2>
+    <p class="card-sub center">驗證連結超過 24 小時，或已經用過了。請重新註冊一次。</p>
+    <a href="@Url.Action("Register", "Account")" class="btn btn-as-link">重新註冊</a>
+}

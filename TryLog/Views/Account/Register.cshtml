@@ -1,0 +1,65 @@
+﻿@model TryLog.ViewModels.Account.RegisterViewModel
+@{
+    ViewBag.Title = "註冊";
+    Layout = "~/Views/Shared/_AccountLayout.cshtml";
+    string problem = ViewBag.Problem as string;
+}
+
+<div class="tabs">
+    <a href="@Url.Action("Register", "Account")" class="active" aria-current="page">註冊</a>
+    <a href="@Url.Action("Login", "Account")">登入</a>
+</div>
+
+@if (problem == "registered")
+{
+    <div class="msg error">這個 Email 已經註冊過了，請直接 <a href="@Url.Action("Login", "Account")">登入</a>。</div>
+}
+else if (problem == "pending")
+{
+    <div class="msg warn">這個 Email 正在等待驗證，請到信箱點驗證信裡的連結。</div>
+}
+
+@using (Html.BeginForm("Register", "Account", FormMethod.Post, new { novalidate = "novalidate" }))
+{
+    @Html.AntiForgeryToken()
+    @Html.HiddenFor(m => m.TimeZone, new { id = "TimeZone" })
+
+    <div class="field">
+        @Html.LabelFor(m => m.UserName, "使用者名稱")
+        @Html.TextBoxFor(m => m.UserName, new { maxlength = "20", autocomplete = "nickname" })
+        @Html.ValidationMessageFor(m => m.UserName, null, new { @class = "field-error" })
+    </div>
+    <div class="field">
+        @Html.LabelFor(m => m.Email, "Email")
+        @Html.TextBoxFor(m => m.Email, new { type = "email", autocomplete = "email" })
+        @Html.ValidationMessageFor(m => m.Email, null, new { @class = "field-error" })
+    </div>
+    <div class="field">
+        @Html.LabelFor(m => m.Password, "密碼")
+        @Html.PasswordFor(m => m.Password, new { autocomplete = "new-password" })
+        <div class="hint">至少 8 個字元</div>
+        @Html.ValidationMessageFor(m => m.Password, null, new { @class = "field-error" })
+    </div>
+    <div class="agree">
+        <label>@Html.CheckBoxFor(m => m.Agree, new { id = "Agree" })我已閱讀並同意</label><button type="button" class="linkish" data-open-terms>服務條款與隱私權政策</button>
+        @Html.ValidationMessageFor(m => m.Agree, null, new { @class = "field-error" })
+    </div>
+    <button type="submit" class="btn">開始第一個實驗</button>
+}
+
+<div class="divider">或</div>
+
+@Html.Partial("_GoogleButton")
+
+@Html.Partial("_TermsDialog")
+
+@section Scripts {
+    <script>
+        (function () {
+            var tz = document.getElementById('TimeZone');
+            if (tz && !tz.value) {
+                try { tz.value = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { }
+            }
+        })();
+    </script>
+}

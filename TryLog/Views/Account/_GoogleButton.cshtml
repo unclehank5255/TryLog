@@ -1,0 +1,41 @@
+﻿@*
+    「用 Google 繼續」官方按鈕：Google 回傳 ID Token 後，用下面的表單送到 GoogleLogin。
+    不用 Google 的自動轉址模式，是為了讓表單帶我們自己的 AntiForgeryToken。
+*@
+@{
+    string clientId = System.Configuration.ConfigurationManager.AppSettings["Google:ClientId"];
+    string returnUrl = ViewData["ReturnUrl"] as string;
+}
+
+@using (Html.BeginForm("GoogleLogin", "Account", FormMethod.Post, new { id = "googleForm" }))
+{
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="credential" id="googleCredential">
+    <input type="hidden" name="timeZone" id="googleTimeZone">
+    <input type="hidden" name="rememberMe" id="googleRememberMe" value="false">
+    <input type="hidden" name="returnUrl" value="@returnUrl">
+}
+
+<div id="googleButton" class="google-btn"></div>
+<p class="hint center">用 Google 繼續，即表示你同意<button type="button" class="linkish link" data-open-terms>服務條款與隱私權政策</button></p>
+
+<script>
+    function initGoogleButton() {
+        var box = document.getElementById('googleButton');
+        google.accounts.id.initialize({
+            client_id: '@Html.Raw(HttpUtility.JavaScriptStringEncode(clientId ?? ""))',
+            callback: function (response) {
+                document.getElementById('googleCredential').value = response.credential;
+                try { document.getElementById('googleTimeZone').value = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { }
+                var remember = document.getElementById('RememberMe');
+                document.getElementById('googleRememberMe').value = remember && remember.checked ? 'true' : 'false';
+                document.getElementById('googleForm').submit();
+            }
+        });
+        google.accounts.id.renderButton(box, {
+            type: 'standard', theme: 'outline', size: 'large', shape: 'rectangular',
+            text: 'continue_with', locale: 'zh-TW', width: Math.min(box.offsetWidth || 316, 400)
+        });
+    }
+</script>
+<script src="https://accounts.google.com/gsi/client" async onload="initGoogleButton()"></script>
