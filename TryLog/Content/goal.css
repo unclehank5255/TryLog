@@ -132,3 +132,61 @@
   .votes, .progress .bar { display: none; }
   .week td.guide { padding: 10px 4px 12px; }
 }
+
+/* ---- 打卡：可以點的格子、鎖住的格子、選到的格子 ---- */
+.cell[data-date] { cursor: pointer; transition: background .12s; }
+.cell.edit:hover, .cell.now:hover { background: light-dark(#E5E5EA, #3A3A3C); }
+.cell[data-date]:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.cell.sel { outline: 2px solid rgba(10, 122, 255, .35); outline-offset: 2px; }
+.cell[data-lock] { cursor: not-allowed; }
+.cell.old { opacity: .5; }
+.cell.locked { opacity: .45; }
+.cell.busy { cursor: progress; opacity: .6; }
+
+/* ---- 補記說明和上週提醒 ---- */
+.bk-bar { margin: 0 2px 8px; color: var(--faint); font-size: 12px; }
+.bk-hint { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; padding: 10px 12px 10px 16px; border-radius: 12px; background: light-dark(rgba(120, 120, 128, .08), rgba(120, 120, 128, .2)); color: light-dark(#3A3A3C, #EBEBF5); font-size: .88rem; }
+.bk-hint b { color: var(--blue); }
+.bk-hint a { flex: none; padding: 7px 12px; border-radius: 9px; background: light-dark(#FFFFFF, #2C2C2E); box-shadow: 0 1px 2px rgba(60, 40, 20, .08); color: var(--blue); font-weight: 600; text-decoration: none; }
+.bk-hint a:hover { background: light-dark(#F5F5F7, #3A3A3C); }
+
+/* ---- 結果選單 ---- */
+.pop { position: fixed; z-index: 50; display: flex; gap: 6px; padding: 8px; border-radius: 10px; background: var(--raised); box-shadow: 0 12px 32px rgba(0, 0, 0, .16); }
+.pop button { width: 64px; display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 8px 0 6px; border: 0; border-radius: 6px; background: var(--fill); font-size: .76rem; }
+.pop button:hover { background: var(--fill-2); }
+.pop button b { font-size: 1.1rem; }
+.pop .p-done b { color: var(--ok); }
+.pop .p-missed b { color: var(--no); }
+.pop .p-skipped b { color: var(--faint); }
+
+/* ---- 底部心得欄 ---- */
+.dock { position: fixed; right: 0; bottom: 0; left: var(--side-w); z-index: 30; padding: 14px 20px 18px; background: var(--side-bg); box-shadow: 0 -1px 0 var(--line); transition: left .18s ease; }
+.dock-hint { margin: 0; color: var(--faint); font-size: .9rem; text-align: center; }
+.hint-x { margin-left: 8px; padding: 4px 6px; border: 0; border-radius: 6px; background: none; color: var(--faint); font-size: 15px; line-height: 1; vertical-align: middle; }
+.hint-x:hover { background: var(--hover); }
+.dock-in { position: relative; display: grid; grid-template-columns: auto 1fr 96px; align-items: center; gap: 12px; padding-right: 40px; }
+.who { min-width: 120px; color: var(--faint); font-size: .86rem; line-height: 1.35; }
+.who b { display: block; color: var(--text); font-size: 1rem; }
+.who .r { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 4px; border-radius: 6px; background: var(--fill); font-size: .8rem; vertical-align: 1px; }
+.who .r.done { color: var(--ok); }
+.who .r.missed { color: var(--no); }
+.who .r.skipped { color: var(--faint); }
+.note { width: 100%; padding: 9px 12px; border: 0; border-radius: 8px; background: var(--fill); color: var(--text); font: inherit; font-size: .9rem; }
+.note:hover:not(:focus) { background: light-dark(#E5E5EA, #3A3A3C); }
+.note:focus { outline: 2px solid light-dark(#B9D7FF, #0A84FF); }
+.saved { color: var(--ok); font-size: .78rem; }
+.dock-x { position: absolute; top: 50%; right: 0; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--hover); color: var(--sub); transform: translateY(-50%); }
+.dock-x .ic { width: 12px; height: 12px; }
+
+.toast { position: fixed; bottom: 96px; left: 50%; z-index: 60; max-width: 90vw; padding: 10px 16px; border-radius: 10px; background: #1C1C1E; color: #FFFFFF; font-size: 14px; line-height: 1.5; text-align: center; transform: translateX(-50%); }
+
+@media (max-width: 680px) and (pointer: coarse) {
+  .dock { left: 0; bottom: var(--tabbar-h, 0px); padding: 10px 16px 12px; }
+  .dock-in { grid-template-columns: 1fr auto; gap: 8px 10px; padding-right: 0; }
+  .who { grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; min-width: 0; padding-right: 34px; font-size: .8rem; line-height: 1.3; }
+  .who b { display: inline-flex; align-items: center; font-size: .95rem; }
+  .who .r { width: 20px; height: 20px; font-size: .74rem; }
+  .dock-x { top: -3px; width: 28px; height: 28px; transform: none; }
+  .bk-hint { align-items: flex-start; }
+  .toast { bottom: calc(var(--tabbar-h, 0px) + 96px); }
+}

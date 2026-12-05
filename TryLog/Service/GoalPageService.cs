@@ -22,11 +22,12 @@ namespace TryLog.Service
             this.db = db;
         }
 
-        /// <summary>組出本週的 Goal 頁。</summary>
-        public async Task<GoalIndexViewModel> BuildAsync(AppUser user, DateTime utcNow)
+        /// <summary>組出 Goal 頁；previousWeek 是 true 時看上一週。</summary>
+        public async Task<GoalIndexViewModel> BuildAsync(AppUser user, DateTime utcNow, bool previousWeek)
         {
             DateTime today = TimeZoneHelper.GetToday(user, utcNow);
-            DateTime weekStart = GoalCalendar.WeekStart(today);
+            DateTime thisWeek = GoalCalendar.WeekStart(today);
+            DateTime weekStart = previousWeek ? thisWeek.AddDays(-GoalCalendar.DaysInWeek) : thisWeek;
 
             // 名字交給資料庫排，才會照定序（筆畫）；C# 排出來的順序不一樣
             List<Goal> goals = await db.Goals
@@ -38,22 +39,73 @@ namespace TryLog.Service
                 .ThenBy(g => g.Id)
                 .ToListAsync();
 
-            var checkIns = await db.CheckIns
-                .Where(c => c.Goal.UserId == user.Id && c.Goal.ArchivedAt == null && c.Status != null)
-                .Select(c => new { c.GoalId, c.Date, Status = c.Status.Value })
-                .ToListAsync();
-            var checkInsByGoal = checkIns.ToLookup(c => c.GoalId);
+            ILookup<int, DayRecord> records = (await db.CheckIns
+                .Where(c => c.Goal.UserId == user.Id && c.Goal.ArchivedAt == null)
+                .Select(c => new DayRecord { GoalId = c.GoalId, Date = c.Date, Status = c.Status, Note = c.Note })
+                .ToListAsync())
+                .ToLookup(c => c.GoalId);
 
+            string backfillDays = BackfillDaysText(today);
             return new GoalIndexViewModel
             {
                 Greeting = GreetingAt(TimeZoneHelper.GetLocalNow(user, utcNow)),
                 UserName = user.UserName,
                 Today = today,
                 WeekStart = weekStart,
+                IsPreviousWeek = previousWeek,
+                BackfillDays = backfillDays,
+                BackfillLeft = previousWeek || backfillDays == null ? 0 : goals.Sum(g => CountBackfillLeft(g, records[g.Id], today)),
                 Goals = Sort(goals, user.SortMode)
-                    .Select(g => BuildRow(g, checkInsByGoal[g.Id].ToDictionary(c => c.Date, c => c.Status), weekStart, today))
+                    .Select(g => BuildRow(g, records[g.Id], weekStart, today))
                     .ToList()
             };
+        }
+
+        /// <summary>打卡後只重畫那一列，數字（本週天數、小草、方法次數）照樣由後端算。</summary>
+        public async Task<GoalRowViewModel> BuildRowAsync(AppUser user, int goalId, DateTime weekStart, DateTime utcNow)
+        {
+            DateTime today = TimeZoneHelper.GetToday(user, utcNow);
+            Goal goal = await db.Goals
+                .AsNoTracking()
+                .Include(g => g.Schedules)
+                .Include(g => g.Attempts)
+                .SingleAsync(g => g.Id == goalId && g.UserId == user.Id);
+
+            List<DayRecord> records = await db.CheckIns
+                .Where(c => c.GoalId == goalId)
+                .Select(c => new DayRecord { GoalId = c.GoalId, Date = c.Date, Status = c.Status, Note = c.Note })
+                .ToListAsync();
+            return BuildRow(goal, records, weekStart, today);
+        }
+
+        /// <summary>今天是週一、週二時，上週還能補記的星期幾，例如「六、日」；其他天回傳 null。</summary>
+        public static string BackfillDaysText(DateTime today)
+        {
+            DateTime thisWeek = GoalCalendar.WeekStart(today);
+            DateTime earliest = CheckInRules.EarliestEditable(today);
+            if (earliest >= thisWeek)
+            {
+                return null;
+            }
+            return string.Join("、", Enumerable.Range(0, (thisWeek - earliest).Days)
+                .Select(i => GoalCalendar.WeekdayNames[GoalCalendar.WeekdayIndex(earliest.AddDays(i))]));
+        }
+
+        private static int CountBackfillLeft(Goal goal, IEnumerable<DayRecord> records, DateTime today)
+        {
+            var recorded = new HashSet<DateTime>(records.Where(r => r.Status != null).Select(r => r.Date));
+            DateTime thisWeek = GoalCalendar.WeekStart(today);
+            int left = 0;
+            for (DateTime date = CheckInRules.EarliestEditable(today); date < thisWeek; date = date.AddDays(1))
+            {
+                bool open = CheckInRules.LockReason(goal, date, today) == null
+                    && GoalCalendar.IsScheduled(GoalCalendar.ScheduleOn(goal.Schedules, date), date);
+                if (open && !recorded.Contains(date))
+                {
+                    left++;
+                }
+            }
+            return left;
         }
 
         private static IEnumerable<Goal> Sort(List<Goal> goals, GoalSortMode mode)
@@ -65,15 +117,19 @@ namespace TryLog.Service
                 : pinnedFirst.ThenBy(g => g.ReminderTime == null).ThenBy(g => g.ReminderTime);
         }
 
-        private static GoalRowViewModel BuildRow(Goal goal, Dictionary<DateTime, CheckInStatus> checkIns, DateTime weekStart, DateTime today)
+        private static GoalRowViewModel BuildRow(Goal goal, IEnumerable<DayRecord> records, DateTime weekStart, DateTime today)
         {
+            Dictionary<DateTime, DayRecord> byDate = records.ToDictionary(r => r.Date);
+            Dictionary<DateTime, CheckInStatus> checkIns = byDate.Values
+                .Where(r => r.Status != null)
+                .ToDictionary(r => r.Date, r => r.Status.Value);
             Attempt method = GoalCalendar.CurrentAttempt(goal.Attempts, today);
             MethodStatus status = GoalCalendar.StatusOf(method, today);
             // 未來才開始的目標，今天還沒有生效的頻率，要看開始日那天的
             DateTime scheduleDate = goal.StartDate > today ? goal.StartDate : today;
 
             List<GoalCellViewModel> cells = Enumerable.Range(0, GoalCalendar.DaysInWeek)
-                .Select(i => BuildCell(goal, checkIns, weekStart.AddDays(i), today))
+                .Select(i => BuildCell(goal, byDate, weekStart.AddDays(i), today))
                 .ToList();
 
             var row = new GoalRowViewModel
@@ -86,6 +142,7 @@ namespace TryLog.Service
                 DayNumber = (today - goal.StartDate).Days + 1,
                 ReminderTime = goal.ReminderTime,
                 FrequencyText = GoalCalendar.FrequencyText(GoalCalendar.ScheduleOn(goal.Schedules, scheduleDate)),
+                WeekLabel = weekStart == GoalCalendar.WeekStart(today) ? "本週" : "上週",
                 WeekDone = cells.Count(c => c.State == GoalCellState.Done),
                 WeekTarget = GoalCalendar.WeekTarget(goal, weekStart),
                 ReachedWeeks = GoalCalendar.ReachedWeeks(
@@ -104,15 +161,25 @@ namespace TryLog.Service
             return row;
         }
 
-        private static GoalCellViewModel BuildCell(Goal goal, Dictionary<DateTime, CheckInStatus> checkIns, DateTime date, DateTime today)
+        private static GoalCellViewModel BuildCell(Goal goal, Dictionary<DateTime, DayRecord> records, DateTime date, DateTime today)
         {
-            CheckInStatus recorded;
-            CheckInStatus? status = checkIns.TryGetValue(date, out recorded) ? recorded : (CheckInStatus?)null;
+            DayRecord record;
+            records.TryGetValue(date, out record);
+            CheckInStatus? status = record?.Status;
+            bool isFuture = date > today;
+            string lockReason = isFuture ? null : CheckInRules.LockReason(goal, date, today);
             return new GoalCellViewModel
             {
                 Date = date,
                 IsToday = date == today,
-                State = StateOf(goal, status, date, today)
+                IsScheduled = GoalCalendar.IsScheduled(GoalCalendar.ScheduleOn(goal.Schedules, date), date),
+                State = StateOf(goal, status, date, today),
+                Status = status,
+                Note = record?.Note,
+                IsFuture = isFuture,
+                IsTooOld = date < CheckInRules.EarliestEditable(today),
+                LockReason = lockReason,
+                PendingMethod = lockReason == null && !isFuture ? CheckInRules.PendingMethodOn(goal.Attempts, date, today) : null
             };
         }
 
@@ -138,6 +205,17 @@ namespace TryLog.Service
                 case CheckInStatus.Skipped: return GoalCellState.Skipped;
                 default: return GoalCellState.Empty;
             }
+        }
+
+        /// <summary>
+        /// 一天的打卡紀錄，只拿畫面要的欄位。
+        /// </summary>
+        private class DayRecord
+        {
+            public int GoalId { get; set; }
+            public DateTime Date { get; set; }
+            public CheckInStatus? Status { get; set; }
+            public string Note { get; set; }
         }
 
         private static string GreetingAt(DateTime localNow)

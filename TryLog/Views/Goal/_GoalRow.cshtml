@@ -32,7 +32,7 @@
 @{
     var startText = Model.StartDate.Month + "/" + Model.StartDate.Day;
 }
-<tr data-goal-id="@Model.Id">
+<tr data-goal-id="@Model.Id" data-goal-name="@Model.Name">
     <td class="goal-info">
         <div class="goal-title">
             <b>@Model.Name@if (Model.IsPinned) {<svg class="pin" aria-label="已釘選"><use href="#i-pin" /></svg>}</b>
@@ -65,7 +65,7 @@
         <div class="progress">
             @if (Model.HasStarted)
             {
-                <span>本週 @Model.WeekDone／@Model.WeekTarget・@Model.FrequencyText</span>
+                <span>@Model.WeekLabel @Model.WeekDone／@Model.WeekTarget・@Model.FrequencyText</span>
                 <span class="bar"><i style="width:@Model.WeekPercent%"></i></span>
             }
             else
@@ -81,8 +81,22 @@
     @foreach (var cell in Model.Cells)
     {
         var mark = MarkOf(cell.State);
+        var live = !cell.IsFuture;
+        var canEdit = live && cell.LockReason == null;
+        var dim = cell.LockReason != null && cell.State != GoalCellState.Rest && cell.State != GoalCellState.BeforeStart
+            ? (cell.IsTooOld ? "old" : "locked") : null;
         <td class="@(cell.IsToday ? "is-today" : null)">
-            <div class="cell @cell.State.ToString().ToLowerInvariant() @(cell.IsToday ? "now" : null)" title="@LabelOf(cell.State)">
+            @* 還沒到的日子不帶打卡資料，前端就不會把它當成可以點的格子 *@
+            <div class="cell @cell.State.ToString().ToLowerInvariant() @(cell.IsToday ? "now" : null) @(canEdit ? "edit" : dim)"
+                 title="@(cell.LockReason ?? LabelOf(cell.State))"
+                 role="@(live ? "button" : null)" tabindex="@(live ? "0" : null)"
+                 aria-label="@(live ? Model.Name + " " + cell.Date.Month + "/" + cell.Date.Day + " " + LabelOf(cell.State) : null)"
+                 data-date="@(live ? cell.Date.ToString("yyyy-MM-dd") : null)"
+                 data-status="@(live ? cell.Status?.ToString() : null)"
+                 data-note="@(live ? cell.Note : null)"
+                 data-rest="@(live && !cell.IsScheduled ? "true" : null)"
+                 data-pending="@cell.PendingMethod"
+                 data-lock="@cell.LockReason">
                 @if (mark != null)
                 {
                     <span class="mark" role="img" aria-label="@LabelOf(cell.State)">@mark</span>

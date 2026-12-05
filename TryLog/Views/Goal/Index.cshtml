@@ -6,6 +6,8 @@
     ViewBag.Nav = "goal";
     Layout = "~/Views/Shared/_AppLayout.cshtml";
     var days = Enumerable.Range(0, GoalCalendar.DaysInWeek).Select(i => Model.WeekStart.AddDays(i)).ToList();
+    var weekEnd = Model.WeekStart.AddDays(GoalCalendar.DaysInWeek - 1);
+    var weekRange = Model.WeekStart.Month + "/" + Model.WeekStart.Day + "～" + weekEnd.Month + "/" + weekEnd.Day;
 }
 @section Styles {
     <link href="~/Content/goal.css" rel="stylesheet">
@@ -29,7 +31,26 @@
     <span><i class="extra" aria-hidden="true"><span class="mark">✓</span></i>沒排但做了<small>（額外的，不算進本週天數）</small></span>
 </div>
 
-<section class="week" aria-label="這週的目標">
+@if (Model.Goals.Count > 0)
+{
+    <p class="bk-bar">可以補記到前天（今天往前 2 天），更早的格子鎖住。</p>
+    if (Model.IsPreviousWeek)
+    {
+        <div class="bk-hint">
+            <span>你在看<b>上週</b>（@weekRange）。@(Model.BackfillDays != null ? "週" + Model.BackfillDays + "還能補記，更早的已經鎖住" : "已經不能補記")</span>
+            <a href="@Url.Action("Index")">回到本週 ›</a>
+        </div>
+    }
+    else if (Model.BackfillLeft > 0)
+    {
+        <div class="bk-hint">
+            <span>上週@(Model.BackfillDays)還有 <b>@Model.BackfillLeft 格</b>沒記，現在還能補</span>
+            <a href="@Url.Action("Index", new { week = "prev" })">‹ 去補記</a>
+        </div>
+    }
+}
+
+<section class="week" aria-label="@(Model.IsPreviousWeek ? "上週的目標" : "這週的目標")" data-checkin-url="@Url.Action("CheckIn")" data-note-url="@Url.Action("Note")">
     <table>
         <colgroup><col class="col-goal"><col span="7"></colgroup>
         <thead>
@@ -72,8 +93,29 @@
     <span><svg class="ic plant" aria-hidden="true"><use href="#i-plant" /></svg>已達標幾週（做到設定天數的週）</span>
 </div>
 
+<div class="pop" id="checkPop" role="menu" aria-label="記錄結果" hidden>
+    <button type="button" role="menuitem" class="p-done" data-status="Done"><b>✓</b>做到了</button>
+    <button type="button" role="menuitem" class="p-missed" data-status="Missed"><b>×</b>沒做到</button>
+    <button type="button" role="menuitem" class="p-skipped" data-status="Skipped"><b>—</b>跳過</button>
+    <button type="button" role="menuitem" data-status=""><b>↺</b>清除</button>
+</div>
+
+@if (Model.Goals.Count > 0)
+{
+    <div class="dock" id="dock">
+        <p class="dock-hint" id="dockHint">點一下「＋」就記下 ✓ 做到，再點一次可以改。想寫心得，這裡會出現輸入框（選填）<button type="button" class="hint-x" id="dockHintClose" aria-label="不再顯示這個提示">×</button></p>
+        <div class="dock-in" id="dockSel" hidden>
+            <div class="who"><b><span id="dockName"></span><span class="r" id="dockMark"></span></b><span id="dockWhen"></span></div>
+            <input class="note" id="dockNote" maxlength="200" autocomplete="off" aria-label="心得（選填）">
+            <span class="saved" id="dockSaved" aria-live="polite"></span>
+            <button type="button" class="dock-x" id="dockClose" aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-close" /></svg></button>
+        </div>
+    </div>
+}
+
 @Html.Partial("_GoalDialog", Model)
 
 @section Scripts {
     <script src="~/Scripts/goal.js"></script>
+    <script src="~/Scripts/goal-checkin.js"></script>
 }
