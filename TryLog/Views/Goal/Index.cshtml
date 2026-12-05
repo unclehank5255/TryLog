@@ -1,4 +1,5 @@
-﻿@using TryLog.Service
+﻿@using TryLog.Models
+@using TryLog.Service
 @using TryLog.ViewModels.Goals
 @model GoalIndexViewModel
 @{
@@ -18,7 +19,10 @@
             <h1>@Model.Greeting @Model.UserName</h1>
             <p>這週你想做到什麼？</p>
         </div>
-        <button type="button" class="btn primary" data-new-goal><svg class="ic" aria-hidden="true"><use href="#i-plus" /></svg>新增目標</button>
+        <div class="split">
+            <button type="button" class="btn primary sp-main" data-new-goal><svg class="ic" aria-hidden="true"><use href="#i-plus" /></svg>新增目標</button>
+            <button type="button" class="btn primary sp-more" data-menu="splitMenu" data-menu-align="end" aria-haspopup="menu" aria-expanded="false" aria-label="更多選項"><svg class="ic" aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M216.49,104.49l-80,80a12,12,0,0,1-17,0l-80-80a12,12,0,0,1,17-17L128,159l71.51-71.52a12,12,0,0,1,17,17Z" /></svg></button>
+        </div>
     </div>
     @Html.Partial("_GoalHero", Model.Hero)
 </header>
@@ -53,7 +57,9 @@
         <colgroup><col class="col-goal"><col span="7"></colgroup>
         <thead>
             <tr>
-                <th class="corner" scope="col">目標</th>
+                <th class="corner" scope="col">
+                    <span class="corner-in">目標<button type="button" class="sort-ic" data-menu="sortMenu" aria-haspopup="menu" aria-expanded="false" aria-label="排序方式：@(Model.SortMode == GoalSortMode.Name ? "照名字" : "照提醒時間")" title="排序"><svg aria-hidden="true" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round"><path d="M40 64h176" /><path d="M72 128h144" /><path d="M112 192h104" /></svg></button></span>
+                </th>
                 @foreach (var day in days)
                 {
                     <th scope="col" class="@(day == Model.Today ? "is-today" : null)">@GoalCalendar.WeekdayNames[GoalCalendar.WeekdayIndex(day)]<b>@day.Day</b></th>
@@ -123,6 +129,74 @@
     <button type="button" role="menuitem" class="p-skipped" data-status="Skipped"><b>—</b>跳過</button>
     <button type="button" role="menuitem" data-status=""><b>↺</b>清除</button>
 </div>
+
+@* 目標的管理動作都用這個表單送出，前端填好 id（和排序方式）再送 *@
+<form id="goalAction" method="post" hidden
+      data-pin="@Url.Action("Pin")" data-archive="@Url.Action("Archive")" data-restore="@Url.Action("Restore")" data-delete="@Url.Action("Delete")" data-sort="@Url.Action("Sort")">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id">
+    <input type="hidden" name="mode">
+</form>
+
+<div class="menu" id="goalMenu" role="menu" hidden>
+    <button type="button" role="menuitem" data-act="pin">釘選</button>
+    <button type="button" role="menuitem" data-act="edit">編輯</button>
+    <button type="button" role="menuitem" data-act="archive">封存</button>
+    <button type="button" role="menuitem" class="danger" data-act="delete">刪除</button>
+</div>
+
+<div class="menu" id="sortMenu" role="menu" hidden>
+    <button type="button" role="menuitemradio" aria-checked="@(Model.SortMode == GoalSortMode.ReminderTime ? "true" : "false")" data-sort="ReminderTime"><span class="ck" aria-hidden="true">@(Model.SortMode == GoalSortMode.ReminderTime ? "✓" : "")</span>照提醒時間</button>
+    <button type="button" role="menuitemradio" aria-checked="@(Model.SortMode == GoalSortMode.Name ? "true" : "false")" data-sort="Name"><span class="ck" aria-hidden="true">@(Model.SortMode == GoalSortMode.Name ? "✓" : "")</span>照名字</button>
+</div>
+
+<div class="menu" id="splitMenu" role="menu" hidden>
+    <button type="button" role="menuitem" id="openArchived">已封存的目標<span class="cnt">@Model.Archived.Count</span></button>
+</div>
+
+<dialog id="archivedDialog" aria-labelledby="archivedTitle">
+    <div class="dlg-head">
+        <h3 id="archivedTitle">已封存的目標</h3>
+        <button type="button" class="dlg-x" data-close aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-close" /></svg></button>
+    </div>
+    <p class="dlg-sub">封存的目標不會出現在 Goal 頁，也不用打卡；紀錄都還在，Log 看得到。</p>
+    @if (Model.Archived.Count == 0)
+    {
+        <p class="arch-empty">沒有封存的目標。</p>
+    }
+    @foreach (var goal in Model.Archived)
+    {
+        <div class="arch-row">
+            <div><b>@goal.Name</b><span>@goal.FrequencyText・@(goal.ArchivedOn.Month)/@(goal.ArchivedOn.Day) 封存</span></div>
+            <div class="r">
+                <button type="button" class="btn" data-restore="@goal.Id">恢復</button>
+                <button type="button" class="btn danger" data-delete="@goal.Id" data-name="@goal.Name">刪除</button>
+            </div>
+        </div>
+    }
+</dialog>
+
+<dialog id="archiveDialog" class="confirm" aria-labelledby="archiveTitle">
+    <div class="dlg-head"><h3 id="archiveTitle">封存目標</h3></div>
+    <div class="dlg-body">
+        <p class="note-box" id="archiveMessage"></p>
+        <div class="dlg-foot">
+            <button type="button" class="btn" data-close>取消</button>
+            <button type="button" class="btn primary" id="archiveOk">封存</button>
+        </div>
+    </div>
+</dialog>
+
+<dialog id="deleteDialog" class="confirm" aria-labelledby="deleteTitle">
+    <div class="dlg-head"><h3 id="deleteTitle">刪除目標</h3></div>
+    <div class="dlg-body">
+        <p class="note-box warn">刪除後，這個目標的<b>所有打卡、方法、心得和照片</b>都會一起刪掉，不能復原。<br>只是不想再打卡的話，可以改用「封存」。</p>
+        <div class="dlg-foot">
+            <button type="button" class="btn" data-close>取消</button>
+            <button type="button" class="btn danger" id="deleteOk">刪除</button>
+        </div>
+    </div>
+</dialog>
 
 <div class="pop mood-pop" id="moodPop" role="menu" aria-label="選心情" hidden>
     @for (var i = 1; i <= MoodDayViewModel.Labels.Count; i++)

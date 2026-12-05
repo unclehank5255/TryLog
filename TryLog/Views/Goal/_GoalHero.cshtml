@@ -41,21 +41,19 @@
                 <span><b class="ls" aria-hidden="true"></b>還沒記 @Model.TodayLeft</span>
             </div>
         </div>
-        @if (Model.Reminders.Count > 0 || Model.LastWeekPercent != null)
-        {
-            <div class="tmeta">
-                @foreach (var reminder in Model.Reminders)
-                {
-                    var time = reminder.Time.ToString(@"hh\:mm");
-                    @* 哪一個顯示由前端照時鐘挑：已過的最後一個（黃）、還沒到的第一個（灰） *@
-                    <button type="button" class="bell" data-goal-id="@reminder.GoalId" data-time="@time" data-name="@reminder.GoalName" hidden><svg class="ic" aria-hidden="true"><use href="#i-bell" /></svg><b>@time</b></button>
-                }
-                @if (Model.LastWeekPercent != null)
-                {
-                    <span>上週@(Weekday(Model.Today)) <b>@Model.LastWeekPercent%</b></span>
-                }
-            </div>
-        }
+        @* 沒有提醒、也沒有上週數字時照樣留著分隔線，跟本週卡對齊 *@
+        <div class="tmeta">
+            @foreach (var reminder in Model.Reminders)
+            {
+                var time = reminder.Time.ToString(@"hh\:mm");
+                @* 哪一個顯示由前端照時鐘挑：已過的最後一個（黃）、還沒到的第一個（灰） *@
+                <button type="button" class="bell" data-goal-id="@reminder.GoalId" data-time="@time" data-name="@reminder.GoalName" hidden><svg class="ic" aria-hidden="true"><use href="#i-bell" /></svg><b>@time</b></button>
+            }
+            @if (Model.LastWeekPercent != null)
+            {
+                <span>上週@(Weekday(Model.Today)) <b>@Model.LastWeekPercent%</b></span>
+            }
+        </div>
     </section>
 
     <section class="hz week-z" id="heroWeek" aria-label="@Model.WeekLabel">

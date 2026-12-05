@@ -6,15 +6,20 @@
     var form = Model.Form;
     var isDays = form.FrequencyType == FrequencyType.SpecificDays;
     var picked = form.Weekdays ?? new int[0];
+    // 送出有錯、重新畫頁面時，用送出時的模式打開
+    var editing = Model.EditGoalId != null;
 }
-<dialog id="goalDialog" aria-labelledby="goalDialogTitle" data-today="@Model.Today.ToString("yyyy-MM-dd")" data-show="@(Model.ShowForm ? "true" : "false")">
+@* 新增和編輯共用這個視窗，前端打開時切換標題、送出網址和提示 *@
+<dialog id="goalDialog" aria-labelledby="goalDialogTitle" data-today="@Model.Today.ToString("yyyy-MM-dd")" data-show="@(Model.ShowForm ? "true" : "false")"
+        data-create-url="@Url.Action("Create", "Goal")" data-edit-url="@Url.Action("Edit", "Goal")">
     <div class="dlg-head">
-        <h3 id="goalDialogTitle">新增目標</h3>
+        <h3 id="goalDialogTitle">@(editing ? "編輯目標" : "新增目標")</h3>
         <button type="button" class="dlg-x" data-close aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-close" /></svg></button>
     </div>
-    @using (Html.BeginForm("Create", "Goal", FormMethod.Post, new { id = "goalForm", @class = "dlg-body" }))
+    @using (Html.BeginForm(editing ? "Edit" : "Create", "Goal", FormMethod.Post, new { id = "goalForm", @class = "dlg-body" }))
     {
         @Html.AntiForgeryToken()
+        <input type="hidden" name="id" id="goalId" value="@Model.EditGoalId">
         <div class="field">
             <label class="field-label" for="goalName">目標名稱</label>
             <input class="input" id="goalName" name="Form.Name" maxlength="20" required autocomplete="off" value="@form.Name">
@@ -49,6 +54,7 @@
                 </div>
                 <div class="hint" id="freqHint" aria-live="polite"></div>
             </div>
+            <div class="hint" id="freqNext" hidden="@(!(editing && Model.EditGoalStarted))">改了會從下週一開始算，這週不變</div>
             @Html.ValidationMessageFor(m => m.Form.DaysPerWeek, null, new { @class = "error" })
             @Html.ValidationMessageFor(m => m.Form.Weekdays, null, new { @class = "error" })
         </div>
@@ -56,7 +62,7 @@
         <div class="two">
             <div class="field">
                 <label class="field-label" for="goalStart">開始日期</label>
-                <input class="input" type="date" id="goalStart" name="Form.StartDate" required min="2000-01-01" max="2099-12-31" value="@(form.StartDate == null ? null : form.StartDate.Value.ToString("yyyy-MM-dd"))">
+                <input class="input" type="date" id="goalStart" name="Form.StartDate" required disabled="@editing" min="2000-01-01" max="2099-12-31" value="@(form.StartDate == null ? null : form.StartDate.Value.ToString("yyyy-MM-dd"))">
                 @Html.ValidationMessageFor(m => m.Form.StartDate, null, new { @class = "error" })
                 <div class="week-hint" id="weekHint" hidden><span></span><button type="button" class="link"></button></div>
             </div>
@@ -68,13 +74,15 @@
         </div>
 
         <div class="hint">
-            開始日期建立後不能改。<br>
-            建立後會先從「還沒用方法」開始紀錄，之後可隨時到 Try 試方法，並在 Trends 對比有沒有幫助。<br>
+            <span id="createHint" hidden="@editing">
+                開始日期建立後不能改。<br>
+                建立後會先從「還沒用方法」開始紀錄，之後可隨時到 Try 試方法，並在 Trends 對比有沒有幫助。<br>
+            </span>
             提醒時間到了還沒打卡，會在開啟通知的裝置跳出提醒。
         </div>
         <div class="dlg-foot">
             <button type="button" class="btn" data-close>取消</button>
-            <button type="submit" class="btn primary" id="goalSave">建立</button>
+            <button type="submit" class="btn primary" id="goalSave">@(editing ? "儲存" : "建立")</button>
         </div>
     }
 </dialog>

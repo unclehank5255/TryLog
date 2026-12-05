@@ -10,7 +10,7 @@
 .banner h1 { margin: 0; font-size: 1.6rem; font-weight: 800; letter-spacing: -.01em; }
 .banner p { margin: 4px 0 0; color: var(--faint); font-size: 1.05rem; font-weight: 500; }
 @media not all and (max-width: 680px) and (pointer: coarse) {
-  .banner .btn .ic { display: none; }
+  .banner .sp-main .ic { display: none; }
 }
 
 /* ---- 圖例 ---- */
@@ -118,6 +118,7 @@
   .banner p { font-size: 15px; }
   .banner .btn { padding: 4px; background: none; color: var(--blue); font-size: 0; }
   .banner .btn .ic { width: 26px; height: 26px; }
+  .banner .sp-more .ic { width: 20px; height: 20px; }
   .legend { gap: 4px 10px; font-size: .72rem; }
   .legend .bk-bar { margin-left: 0; }
 
@@ -219,6 +220,8 @@
 .ls { width: 20px; height: 20px; display: inline-grid; place-items: center; border-radius: 5px; background: var(--chip); font-size: .72rem; font-weight: 700; }
 .tmeta { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 22px; margin-top: auto; padding-top: 12px; border-top: 1px solid var(--line); color: var(--faint); font-size: .84rem; }
 .tday + .tmeta, .wbody + .tmeta { margin-top: 14px; }
+/* 沒有提醒時是空的，留一行高度，分隔線才會跟本週卡對齊 */
+.tmeta { min-height: 31px; }
 .tmeta span { display: inline-flex; align-items: center; gap: 5px; }
 .tmeta b { color: var(--sub); font-weight: 600; }
 .bell { display: inline-flex; align-items: center; gap: 5px; margin: -3px -8px; padding: 3px 8px; border: 0; border-radius: 6px; background: none; color: light-dark(#AEAEB2, #636366); font: inherit; }
@@ -275,4 +278,46 @@ tr.flash td { animation: rowflash 1.6s ease-out; }
   .week .mood-row td.lab { height: auto; justify-content: flex-start; padding: 0 2px; font-size: .76rem; }
   .mood-add { width: 26px; height: 26px; font-size: .9rem; }
   .mood svg { width: 20px; height: 20px; }
+}
+
+/* ---- 新增目標＋已封存（分割按鈕） ---- */
+.split { display: inline-flex; gap: 1px; }
+.split .sp-main { border-radius: 999px 0 0 999px; padding-left: 16px; padding-right: 12px; }
+.split .sp-more { border-radius: 0 999px 999px 0; padding: 7px 9px; }
+.split .sp-more .ic { width: 14px; height: 14px; }
+.menu .cnt { margin-left: auto; padding: 0 7px; border-radius: 4px; background: var(--fill); color: var(--sub); font-size: .78rem; }
+
+/* ---- 排序、目標選單 ---- */
+.corner-in { display: flex; align-items: center; justify-content: space-between; padding-right: 4px; }
+.sort-ic, .more { width: 28px; height: 28px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; background: none; color: var(--sub); }
+.sort-ic svg { width: 18px; height: 18px; }
+.sort-ic:hover, .more:hover, .more[aria-expanded="true"] { background: var(--fill); }
+.menu .ck { width: 18px; color: var(--blue); font-weight: 700; }
+td.goal-info { position: relative; }
+.goal-title { padding-right: 26px; }
+.more { position: absolute; top: 6px; right: 4px; color: var(--faint); opacity: 0; transition: opacity .12s; }
+.more .ic { width: 18px; height: 18px; }
+tr:hover .more, .more:focus-visible, .more[aria-expanded="true"] { opacity: 1; }
+@media (hover: none) { .more { opacity: 1; } }
+
+/* ---- 已封存列表、封存和刪除的確認 ---- */
+.dlg-sub { margin: 0; padding: 0 20px 12px; color: var(--faint); font-size: .86rem; line-height: 1.6; }
+.arch-row { display: flex; align-items: center; gap: 10px; padding: 12px 20px; border-top: 1px solid var(--line); }
+.arch-row b { display: block; overflow-wrap: anywhere; }
+.arch-row span { color: var(--faint); font-size: .8rem; }
+.arch-row .r { flex: none; display: flex; gap: 6px; margin-left: auto; }
+.arch-row:last-child { padding-bottom: 18px; }
+.arch-empty { margin: 0; padding: 16px 20px 22px; border-top: 1px solid var(--line); color: var(--faint); }
+dialog.confirm { width: min(420px, calc(100% - 32px)); }
+.note-box { margin: 6px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--dlg-field); font-size: .86rem; line-height: 1.6; }
+.note-box.warn { background: light-dark(#FDF1EF, #3A2420); color: light-dark(#8A2A1D, #F5B3A6); }
+.btn.danger { background: light-dark(#FDF1EF, #3A2420); color: var(--no); }
+.dlg-foot .btn.danger { background: light-dark(#FDF1EF, #3A2420); }
+
+@media (max-width: 680px) and (pointer: coarse) {
+  .banner .split { gap: 0; }
+  .banner .split .btn { border-radius: 50%; }
+  .week td.goal-info { position: relative; }
+  .more { top: -4px; right: -4px; }
+  .arch-row { flex-wrap: wrap; }
 }

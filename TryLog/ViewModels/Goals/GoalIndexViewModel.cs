@@ -32,10 +32,34 @@ namespace TryLog.ViewModels.Goals
         /// <summary>表格上方的心情列，正在看的那一週每天一格。</summary>
         public List<MoodDayViewModel> Moods { get; set; }
 
+        /// <summary>已封存的目標，新的在前面。</summary>
+        public List<ArchivedGoalViewModel> Archived { get; set; }
+
+        public GoalSortMode SortMode { get; set; }
+
         public GoalFormViewModel Form { get; set; }
 
         /// <summary>送出的表單有錯時是 true，頁面載入後要重新打開視窗。</summary>
         public bool ShowForm { get; set; }
+
+        /// <summary>編輯目標送出有錯時是那個目標的 Id，視窗要用編輯模式打開；新增時是 null。</summary>
+        public int? EditGoalId { get; set; }
+
+        /// <summary>正在編輯的目標已經開始了：改頻率要等下週一才生效。</summary>
+        public bool EditGoalStarted { get; set; }
+    }
+
+    /// <summary>
+    /// 已封存列表的一列。
+    /// </summary>
+    public class ArchivedGoalViewModel
+    {
+        public int Id { get; set; }
+        public string Name { get; set; }
+        public string FrequencyText { get; set; }
+
+        /// <summary>封存那天（使用者時區）。</summary>
+        public DateTime ArchivedOn { get; set; }
     }
 
     /// <summary>
@@ -62,6 +86,17 @@ namespace TryLog.ViewModels.Goals
         public int MethodDone { get; set; }
         public int MethodMissed { get; set; }
         public List<GoalCellViewModel> Cells { get; set; }
+
+        /// <summary>編輯視窗要帶入的「為什麼想做」。</summary>
+        public string Why { get; set; }
+
+        /// <summary>編輯視窗要帶入的頻率：最新的那一筆設定（下週一才生效的也算）。</summary>
+        public FrequencyType EditFrequencyType { get; set; }
+        public int EditDaysPerWeek { get; set; }
+        public WeekdayFlags EditWeekdays { get; set; }
+
+        /// <summary>封存前要跳的確認文字；沒有方法時是 null，直接封存。</summary>
+        public string ArchiveMessage { get; set; }
 
         /// <summary>本週進度條的百分比，做超過設定天數也只到 100。</summary>
         public int WeekPercent

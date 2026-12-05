@@ -8,12 +8,13 @@ using System.Threading.Tasks;
 using System.Web.Mvc;
 using TryLog.Models;
 using TryLog.Service;
+using TryLog.ViewModels;
 using TryLog.ViewModels.Goals;
 
 namespace TryLog.Controllers
 {
     /// <summary>
-    /// Goal 頁：看這一週的目標、新增目標、打卡、寫心得和記心情。
+    /// Goal 頁：看這一週的目標、新增和管理目標（編輯、釘選、排序、封存、刪除）、打卡、寫心得和記心情。
     /// 查詢和計算放在 GoalPageService，這裡只處理請求和存檔。
     /// </summary>
     public class GoalController : AppController
@@ -45,8 +46,9 @@ namespace TryLog.Controllers
                 return View("Index", model);
             }
 
-            bool isCount = form.FrequencyType == FrequencyType.DaysPerWeek;
             DateTime startDate = form.StartDate.Value.Date;
+            var schedule = new GoalSchedule { EffectiveDate = startDate };
+            ApplyFrequency(schedule, form);
 
             db.Goals.Add(new Goal
             {
@@ -56,21 +58,185 @@ namespace TryLog.Controllers
                 StartDate = startDate,
                 ReminderTime = form.ReminderTime,
                 CreatedAt = DateTime.UtcNow,
-                Schedules = new List<GoalSchedule>
-                {
-                    new GoalSchedule
-                    {
-                        EffectiveDate = startDate,
-                        FrequencyType = form.FrequencyType,
-                        DaysPerWeek = isCount ? form.DaysPerWeek : (int?)null,
-                        Weekdays = isCount ? WeekdayFlags.None : form.ToWeekdayFlags()
-                    }
-                }
+                Schedules = new List<GoalSchedule> { schedule }
             });
             await db.SaveChangesAsync();
 
             // 不轉址的話，重新整理會再新增一次
             return RedirectToAction("Index");
+        }
+
+        /// <summary>編輯目標：名稱、為什麼、提醒馬上改；頻率從下週一生效（還沒開始的目標直接改）。</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> Edit(int id, [Bind(Prefix = "Form")] GoalFormViewModel form)
+        {
+            Goal goal = await FindGoalAsync(id);
+            if (goal == null)
+            {
+                return HttpNotFound();
+            }
+            if (form == null)
+            {
+                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
+            }
+
+            DateTime today = TimeZoneHelper.GetToday(CurrentUser, DateTime.UtcNow);
+            // 開始日期建立後不能改，編輯視窗不會送這個欄位
+            ModelState.Remove("Form.StartDate");
+            form.StartDate = goal.StartDate;
+            if (!ModelState.IsValid)
+            {
+                GoalIndexViewModel model = await BuildPageAsync();
+                model.Form = form;
+                model.ShowForm = true;
+                model.EditGoalId = goal.Id;
+                model.EditGoalStarted = goal.StartDate <= today;
+                return View("Index", model);
+            }
+
+            goal.Name = form.Name.Trim();
+            goal.Why = string.IsNullOrWhiteSpace(form.Why) ? null : form.Why.Trim();
+            goal.ReminderTime = form.ReminderTime;
+            ChangeFrequency(goal, form, today);
+            await db.SaveChangesAsync();
+            return RedirectToAction("Index");
+        }
+
+        /// <summary>釘選或取消釘選；釘選的目標永遠排最上面。</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> Pin(int id)
+        {
+            Goal goal = await FindGoalAsync(id);
+            if (goal == null)
+            {
+                return HttpNotFound();
+            }
+            goal.IsPinned = !goal.IsPinned;
+            await db.SaveChangesAsync();
+            return RedirectToAction("Index");
+        }
+
+        /// <summary>換排序方式（照提醒時間或照名字），記在帳號上。</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> Sort(GoalSortMode? mode)
+        {
+            if (mode == null || !Enum.IsDefined(typeof(GoalSortMode), mode.Value))
+            {
+                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
+            }
+            CurrentUser.SortMode = mode.Value;
+            await db.SaveChangesAsync();
+            return RedirectToAction("Index");
+        }
+
+        /// <summary>封存：只寫 ArchivedAt，不動方法的日期；實驗第一天封存就取消那個實驗。</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> Archive(int id)
+        {
+            Goal goal = await FindGoalAsync(id);
+            if (goal == null)
+            {
+                return HttpNotFound();
+            }
+
+            DateTime utcNow = DateTime.UtcNow;
+            DateTime today = TimeZoneHelper.GetToday(CurrentUser, utcNow);
+            Attempt method = GoalCalendar.CurrentAttempt(goal.Attempts, today);
+            if (GoalCalendar.StatusOf(method, today) == MethodStatus.InProgress && method.StartDate == today)
+            {
+                db.Attempts.Remove(method);
+            }
+            goal.ArchivedAt = utcNow;
+            await db.SaveChangesAsync();
+            return RedirectToAction("Index");
+        }
+
+        /// <summary>恢復封存的目標：只把 ArchivedAt 清掉，紀錄本來就都在。</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> Restore(int id)
+        {
+            Goal goal = await db.Goals.SingleOrDefaultAsync(g => g.Id == id && g.UserId == CurrentUser.Id && g.ArchivedAt != null);
+            if (goal == null)
+            {
+                return HttpNotFound();
+            }
+            goal.ArchivedAt = null;
+            await db.SaveChangesAsync();
+            return RedirectToAction("Index");
+        }
+
+        /// <summary>刪除目標，打卡、心得、頻率、方法由資料庫的串聯刪除一起刪掉。</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> Delete(int id)
+        {
+            // 封存的也可以刪（從已封存列表）
+            Goal goal = await db.Goals.SingleOrDefaultAsync(g => g.Id == id && g.UserId == CurrentUser.Id);
+            if (goal == null)
+            {
+                return HttpNotFound();
+            }
+            db.Goals.Remove(goal);
+            await db.SaveChangesAsync();
+            return RedirectToAction("Index");
+        }
+
+        private static void ApplyFrequency(GoalSchedule schedule, GoalFormViewModel form)
+        {
+            bool isCount = form.FrequencyType == FrequencyType.DaysPerWeek;
+            schedule.FrequencyType = form.FrequencyType;
+            schedule.DaysPerWeek = isCount ? form.DaysPerWeek : (int?)null;
+            schedule.Weekdays = isCount ? WeekdayFlags.None : form.ToWeekdayFlags();
+        }
+
+        private static bool SameFrequency(GoalSchedule schedule, GoalFormViewModel form)
+        {
+            var wanted = new GoalSchedule();
+            ApplyFrequency(wanted, form);
+            return schedule.FrequencyType == wanted.FrequencyType
+                && schedule.DaysPerWeek == wanted.DaysPerWeek
+                && schedule.Weekdays == wanted.Weekdays;
+        }
+
+        /// <summary>改頻率：已經開始的目標新增一筆下週一生效的設定，這週和過去的數字才不會變。</summary>
+        private void ChangeFrequency(Goal goal, GoalFormViewModel form, DateTime today)
+        {
+            GoalSchedule latest = GoalPageService.LatestSchedule(goal);
+            if (SameFrequency(latest, form))
+            {
+                return;
+            }
+            if (goal.StartDate > today)
+            {
+                // 還沒開始就沒有紀錄，直接改原本那筆（12/6 決定）
+                ApplyFrequency(latest, form);
+                return;
+            }
+
+            DateTime nextMonday = GoalCalendar.WeekStart(today).AddDays(GoalCalendar.DaysInWeek);
+            if (latest.EffectiveDate != nextMonday)
+            {
+                var schedule = new GoalSchedule { GoalId = goal.Id, EffectiveDate = nextMonday };
+                ApplyFrequency(schedule, form);
+                db.GoalSchedules.Add(schedule);
+                return;
+            }
+
+            // 這週已經改過一次：改回現在生效的設定就取消變更，否則覆蓋下週一那筆
+            GoalSchedule current = goal.Schedules.Where(s => s.EffectiveDate < nextMonday).OrderByDescending(s => s.EffectiveDate).FirstOrDefault();
+            if (current != null && SameFrequency(current, form))
+            {
+                db.GoalSchedules.Remove(latest);
+            }
+            else
+            {
+                ApplyFrequency(latest, form);
+            }
         }
 
         /// <summary>記下或清除某一天的結果，回傳重畫好的那一列。</summary>

@@ -48,8 +48,55 @@ namespace TryLog.Service
                 BackfillLeft = previousWeek || backfillDays == null ? 0 : goals.Sum(g => CountBackfillLeft(g, records[g.Id], today)),
                 Goals = rows,
                 Hero = BuildHero(goals, records, rows, weekStart, today, localNow),
-                Moods = await BuildMoodsAsync(user.Id, weekStart, today)
+                Moods = await BuildMoodsAsync(user.Id, weekStart, today),
+                Archived = await BuildArchivedAsync(user, today),
+                SortMode = user.SortMode
             };
+        }
+
+        /// <summary>目標最新的那一筆頻率設定；改了還沒生效的（下週一起）也算最新。</summary>
+        public static GoalSchedule LatestSchedule(Goal goal)
+        {
+            return goal.Schedules.OrderByDescending(s => s.EffectiveDate).First();
+        }
+
+        private async Task<List<ArchivedGoalViewModel>> BuildArchivedAsync(AppUser user, DateTime today)
+        {
+            List<Goal> archived = await db.Goals
+                .AsNoTracking()
+                .Include(g => g.Schedules)
+                .Where(g => g.UserId == user.Id && g.ArchivedAt != null)
+                .OrderByDescending(g => g.ArchivedAt)
+                .ToListAsync();
+
+            return archived.Select(g => new ArchivedGoalViewModel
+            {
+                Id = g.Id,
+                Name = g.Name,
+                FrequencyText = GoalCalendar.FrequencyText(GoalCalendar.ScheduleOn(g.Schedules, g.StartDate > today ? g.StartDate : today)),
+                ArchivedOn = TimeZoneHelper.GetLocalNow(user, g.ArchivedAt.Value).Date
+            }).ToList();
+        }
+
+        /// <summary>封存前要告訴使用者的後果；沒有方法（或方法沒用）就回傳 null，直接封存。</summary>
+        private static string ArchiveMessageFor(Attempt method, MethodStatus status, DateTime today)
+        {
+            switch (status)
+            {
+                case MethodStatus.InProgress:
+                    if (method.StartDate == today)
+                    {
+                        return "「" + method.Content + "」今天才開始。封存的話，這個實驗會直接取消，不留紀錄；今天的打卡和心得都還在。";
+                    }
+                    string end = method.EndDate.Month + "/" + method.EndDate.Day;
+                    return "「" + method.Content + "」還在試，到 " + end + " 結束。封存期間不用打卡，但這幾天會算沒做到。" + end + " 前恢復可以繼續試。";
+                case MethodStatus.Pending:
+                    return "「" + method.Content + "」這輪已經結束，還沒評估。封存後一樣可以到 Log 評估。恢復目標後，它還是待評估。";
+                case MethodStatus.Adopted:
+                    return "「" + method.Content + "」評估過有用，現在沿用中。封存後不用再打卡，評估結果都留在 Log。恢復目標後會繼續沿用。";
+                default:
+                    return null;
+            }
         }
 
         /// <summary>打卡後重算今天卡和本週卡。</summary>
@@ -256,11 +303,17 @@ namespace TryLog.Service
             List<GoalCellViewModel> cells = Enumerable.Range(0, GoalCalendar.DaysInWeek)
                 .Select(i => BuildCell(goal, byDate, weekStart.AddDays(i), today))
                 .ToList();
+            GoalSchedule latest = LatestSchedule(goal);
 
             var row = new GoalRowViewModel
             {
                 Id = goal.Id,
                 Name = goal.Name,
+                Why = goal.Why,
+                EditFrequencyType = latest.FrequencyType,
+                EditDaysPerWeek = latest.DaysPerWeek ?? GoalCalendar.DaysInWeek,
+                EditWeekdays = latest.Weekdays,
+                ArchiveMessage = ArchiveMessageFor(method, status, today),
                 IsPinned = goal.IsPinned,
                 StartDate = goal.StartDate,
                 HasStarted = goal.StartDate <= today,

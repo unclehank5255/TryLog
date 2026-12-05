@@ -40,7 +40,9 @@
   function placeMenu(menu, button) {
     var gap = 6, edge = 8, r = button.getBoundingClientRect();
     menu.hidden = false;
-    var left = Math.min(r.left, innerWidth - menu.offsetWidth - edge);
+    // data-menu-align="end" 的按鈕：選單右邊對齊按鈕右邊，往左打開
+    var left = button.dataset.menuAlign === 'end' ? r.right - menu.offsetWidth : r.left;
+    left = Math.min(left, innerWidth - menu.offsetWidth - edge);
     var below = r.bottom + gap + menu.offsetHeight <= innerHeight - edge;
     menu.style.left = Math.max(edge, left) + 'px';
     menu.style.top = (below ? r.bottom + gap : r.top - gap - menu.offsetHeight) + 'px';

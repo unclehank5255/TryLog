@@ -32,8 +32,13 @@
 @{
     var startText = Model.StartDate.Month + "/" + Model.StartDate.Day;
 }
-<tr data-goal-id="@Model.Id" data-goal-name="@Model.Name">
+@* data-edit-* 是編輯視窗要帶入的值；data-archive 是封存前的確認文字，空的就直接封存 *@
+<tr data-goal-id="@Model.Id" data-goal-name="@Model.Name" data-pinned="@(Model.IsPinned ? "true" : "false")" data-archive="@Model.ArchiveMessage"
+    data-edit-why="@Model.Why" data-edit-remind="@(Model.ReminderTime == null ? null : Model.ReminderTime.Value.ToString(@"hh\:mm"))"
+    data-edit-freq="@Model.EditFrequencyType" data-edit-days="@Model.EditDaysPerWeek" data-edit-weekdays="@((int)Model.EditWeekdays)"
+    data-edit-start="@Model.StartDate.ToString("yyyy-MM-dd")" data-edit-started="@(Model.HasStarted ? "true" : "false")">
     <td class="goal-info">
+        <button type="button" class="more" data-menu="goalMenu" aria-haspopup="menu" aria-expanded="false" aria-label="@Model.Name 的選單"><svg class="ic" aria-hidden="true"><use href="#i-dots" /></svg></button>
         <div class="goal-title">
             <b>@Model.Name@if (Model.IsPinned) {<svg class="pin" aria-label="已釘選"><use href="#i-pin" /></svg>}</b>
             <span class="grass" title="已達標幾週"><svg class="ic" aria-hidden="true"><use href="#i-plant" /></svg>@Model.ReachedWeeks 週</span>
