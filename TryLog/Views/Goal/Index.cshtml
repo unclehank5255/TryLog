@@ -6,8 +6,6 @@
     ViewBag.Nav = "goal";
     Layout = "~/Views/Shared/_AppLayout.cshtml";
     var days = Enumerable.Range(0, GoalCalendar.DaysInWeek).Select(i => Model.WeekStart.AddDays(i)).ToList();
-    var weekEnd = Model.WeekStart.AddDays(GoalCalendar.DaysInWeek - 1);
-    var weekRange = Model.WeekStart.Month + "/" + Model.WeekStart.Day + "～" + weekEnd.Month + "/" + weekEnd.Day;
 }
 @section Styles {
     <link href="~/Content/goal.css" rel="stylesheet">
@@ -15,11 +13,14 @@
 
 <header class="banner">
     <svg class="deco" viewBox="0 0 46 46" aria-hidden="true"><path d="M37 14 A17 17 0 1 0 39 27" fill="none" stroke-width="5" stroke-linecap="round" /><circle cx="38.5" cy="20.5" r="4" /></svg>
-    <div>
-        <h1>@Model.Greeting @Model.UserName</h1>
-        <p>這週你想做到什麼？</p>
+    <div class="banner-head">
+        <div>
+            <h1>@Model.Greeting @Model.UserName</h1>
+            <p>這週你想做到什麼？</p>
+        </div>
+        <button type="button" class="btn primary" data-new-goal><svg class="ic" aria-hidden="true"><use href="#i-plus" /></svg>新增目標</button>
     </div>
-    <button type="button" class="btn primary" data-new-goal><svg class="ic" aria-hidden="true"><use href="#i-plus" /></svg>新增目標</button>
+    @Html.Partial("_GoalHero", Model.Hero)
 </header>
 
 <div class="legend">
@@ -29,19 +30,15 @@
     <span><i class="empty"></i>沒記錄</span>
     <span><i class="rest">休</i>沒排</span>
     <span><i class="extra" aria-hidden="true"><span class="mark">✓</span></i>沒排但做了<small>（額外的，不算進本週天數）</small></span>
+    @if (Model.Goals.Count > 0)
+    {
+        <span class="bk-bar">可以補記到前天（今天往前 2 天），更早的格子鎖住。</span>
+    }
 </div>
 
 @if (Model.Goals.Count > 0)
 {
-    <p class="bk-bar">可以補記到前天（今天往前 2 天），更早的格子鎖住。</p>
-    if (Model.IsPreviousWeek)
-    {
-        <div class="bk-hint">
-            <span>你在看<b>上週</b>（@weekRange）。@(Model.BackfillDays != null ? "週" + Model.BackfillDays + "還能補記，更早的已經鎖住" : "已經不能補記")</span>
-            <a href="@Url.Action("Index")">回到本週 ›</a>
-        </div>
-    }
-    else if (Model.BackfillLeft > 0)
+    if (!Model.IsPreviousWeek && Model.BackfillLeft > 0)
     {
         <div class="bk-hint">
             <span>上週@(Model.BackfillDays)還有 <b>@Model.BackfillLeft 格</b>沒記，現在還能補</span>
@@ -50,7 +47,8 @@
     }
 }
 
-<section class="week" aria-label="@(Model.IsPreviousWeek ? "上週的目標" : "這週的目標")" data-checkin-url="@Url.Action("CheckIn")" data-note-url="@Url.Action("Note")">
+<section class="week" aria-label="@(Model.IsPreviousWeek ? "上週的目標" : "這週的目標")" data-checkin-url="@Url.Action("CheckIn")" data-note-url="@Url.Action("Note")"
+         data-mood-url="@Url.Action("Mood")" data-hero-url="@Url.Action("Hero", Model.IsPreviousWeek ? new { week = "prev" } : null)" data-index-url="@Url.Action("Index")">
     <table>
         <colgroup><col class="col-goal"><col span="7"></colgroup>
         <thead>
@@ -62,6 +60,32 @@
                 }
             </tr>
         </thead>
+        @* 心情列放在自己的 tbody，手機版星期列固定在頂端時，心情列不會跟著黏住 *@
+        <tbody class="mood-body">
+            <tr class="mood-row">
+                <td class="lab">心情</td>
+                @foreach (var day in Model.Moods)
+                {
+                    var dayText = day.Date.Month + "/" + day.Date.Day;
+                    <td class="@(day.IsToday ? "is-today" : null)">
+                        @if (day.Mood != null)
+                        {
+                            <button type="button" class="mood m@(day.Mood)" data-date="@day.Date.ToString("yyyy-MM-dd")" data-lock="@day.LockReason"
+                                    title="@day.Label" aria-label="@dayText 心情：@day.Label"><svg aria-hidden="true"><use href="#m-@day.Mood" /></svg></button>
+                        }
+                        else if (day.IsToday)
+                        {
+                            <button type="button" class="mood-add" data-date="@day.Date.ToString("yyyy-MM-dd")" aria-label="記錄今天心情">＋</button>
+                        }
+                        else if (!day.IsFuture)
+                        {
+                            <button type="button" class="mood-dot" data-date="@day.Date.ToString("yyyy-MM-dd")" data-lock="@day.LockReason"
+                                    title="@(day.LockReason ?? "還沒記心情，點一下補記")" aria-label="@dayText 沒記心情"></button>
+                        }
+                    </td>
+                }
+            </tr>
+        </tbody>
         <tbody>
             @foreach (var goal in Model.Goals)
             {
@@ -99,6 +123,22 @@
     <button type="button" role="menuitem" class="p-skipped" data-status="Skipped"><b>—</b>跳過</button>
     <button type="button" role="menuitem" data-status=""><b>↺</b>清除</button>
 </div>
+
+<div class="pop mood-pop" id="moodPop" role="menu" aria-label="選心情" hidden>
+    @for (var i = 1; i <= MoodDayViewModel.Labels.Count; i++)
+    {
+        <button type="button" role="menuitem" class="face" data-mood="@i"><svg class="m@(i)" aria-hidden="true"><use href="#m-@i" /></svg>@MoodDayViewModel.Labels[i - 1]</button>
+    }
+</div>
+
+@* 5 個心情表情，顏色由 .m1～.m5 決定 *@
+<svg class="mood-icons" aria-hidden="true">
+    <symbol id="m-1" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.13,104.13,0,0,0,128,24Zm-18.34,98.34a8,8,0,0,1-11.32,11.32L88,123.31,77.66,133.66a8,8,0,0,1-11.32-11.32L76.69,112,66.34,101.66A8,8,0,0,1,77.66,90.34L88,100.69,98.34,90.34a8,8,0,0,1,11.32,11.32L99.31,112ZM128,192a12,12,0,1,1,12-12A12,12,0,0,1,128,192Zm61.66-69.66a8,8,0,0,1-11.32,11.32L168,123.31l-10.34,10.35a8,8,0,0,1-11.32-11.32L156.69,112l-10.35-10.34a8,8,0,0,1,11.32-11.32L168,100.69l10.34-10.35a8,8,0,0,1,11.32,11.32L179.31,112Z" /></symbol>
+    <symbol id="m-2" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM92,96a12,12,0,1,1-12,12A12,12,0,0,1,92,96Zm80,86.92A8,8,0,0,1,161.08,180c-7.47-12.91-19.21-20-33.08-20s-25.61,7.1-33.08,20a8,8,0,1,1-13.84-8c10.29-17.79,27.39-28,46.92-28s36.63,10.2,46.92,28A8,8,0,0,1,172,182.92ZM164,120a12,12,0,1,1,12-12A12,12,0,0,1,164,120Z" /></symbol>
+    <symbol id="m-3" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.13,104.13,0,0,0,128,24ZM92,96a12,12,0,1,1-12,12A12,12,0,0,1,92,96Zm76,72H88a8,8,0,0,1,0-16h80a8,8,0,0,1,0,16Zm-4-48a12,12,0,1,1,12-12A12,12,0,0,1,164,120Z" /></symbol>
+    <symbol id="m-4" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM92,96a12,12,0,1,1-12,12A12,12,0,0,1,92,96Zm82.92,60c-10.29,17.79-27.39,28-46.92,28s-36.63-10.2-46.92-28a8,8,0,1,1,13.84-8c7.47,12.91,19.21,20,33.08,20s25.61-7.1,33.08-20a8,8,0,1,1,13.84,8ZM164,120a12,12,0,1,1,12-12A12,12,0,0,1,164,120Z" /></symbol>
+    <symbol id="m-5" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM92,96a12,12,0,1,1-12,12A12,12,0,0,1,92,96Zm82.92,60c-10.29,17.79-27.39,28-46.92,28s-36.63-10.2-46.92-28a8,8,0,1,1,13.84-8c7.47,12.91,19.21,20,33.08,20s25.61-7.1,33.08-20a8,8,0,1,1,13.84,8ZM184,116H152a8,8,0,0,1,0-16h32a8,8,0,0,1,0,16Z" /></symbol>
+</svg>
 
 @if (Model.Goals.Count > 0)
 {

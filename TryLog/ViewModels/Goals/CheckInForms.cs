@@ -36,4 +36,17 @@ namespace TryLog.ViewModels.Goals
         [StringLength(200, ErrorMessage = "心得最多 200 個字")]
         public string Note { get; set; }
     }
+
+    /// <summary>
+    /// 記某一天的心情：1 很差 ～ 5 很好。心情一天一個，不跟著目標。
+    /// </summary>
+    public class MoodForm
+    {
+        [Required]
+        public DateTime? Date { get; set; }
+
+        [Required]
+        [Range(1, 5)]
+        public byte? Mood { get; set; }
+    }
 }

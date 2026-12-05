@@ -13,7 +13,7 @@ using TryLog.ViewModels.Goals;
 namespace TryLog.Controllers
 {
     /// <summary>
-    /// Goal 頁：看這一週的目標、新增目標、打卡和寫心得。
+    /// Goal 頁：看這一週的目標、新增目標、打卡、寫心得和記心情。
     /// 查詢和計算放在 GoalPageService，這裡只處理請求和存檔。
     /// </summary>
     public class GoalController : AppController
@@ -145,6 +145,50 @@ namespace TryLog.Controllers
             record.Note = string.IsNullOrWhiteSpace(form.Note) ? null : form.Note.Trim();
             string error = await SaveCheckInAsync(record, utcNow);
             return error == null ? new HttpStatusCodeResult(HttpStatusCode.NoContent) : Rejected(error);
+        }
+
+        /// <summary>記下或改掉某一天的心情。</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> Mood(MoodForm form)
+        {
+            if (form == null || !ModelState.IsValid)
+            {
+                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
+            }
+
+            DateTime date = form.Date.Value.Date;
+            string reason = GoalPageService.MoodLockReason(date, TimeZoneHelper.GetToday(CurrentUser, DateTime.UtcNow));
+            if (reason != null)
+            {
+                return Rejected(reason);
+            }
+
+            DailyMood mood = await db.DailyMoods.SingleOrDefaultAsync(m => m.UserId == CurrentUser.Id && m.Date == date);
+            if (mood == null)
+            {
+                mood = db.DailyMoods.Add(new DailyMood { UserId = CurrentUser.Id, Date = date });
+            }
+            mood.Mood = form.Mood.Value;
+
+            try
+            {
+                await db.SaveChangesAsync();
+            }
+            catch (DbUpdateException)
+            {
+                // 兩個分頁同時記同一天時，第二次新增會撞到 (UserId, Date) 唯一索引
+                return Rejected("剛剛同時存了兩次，請再試一次");
+            }
+            return new HttpStatusCodeResult(HttpStatusCode.NoContent);
+        }
+
+        /// <summary>打卡後重畫今天卡和本週卡；week=prev 時本週卡是上週。</summary>
+        [HttpGet]
+        public async Task<ActionResult> Hero(string week)
+        {
+            GoalHeroViewModel hero = await new GoalPageService(db).BuildHeroAsync(CurrentUser, DateTime.UtcNow, week == "prev");
+            return PartialView("_GoalHero", hero);
         }
 
         private Task<GoalIndexViewModel> BuildPageAsync()

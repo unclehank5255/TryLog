@@ -259,6 +259,7 @@
     <Content Include="Views\Shared\_Icons.cshtml" />
     <Content Include="Views\Goal\Index.cshtml" />
     <Content Include="Views\Goal\_GoalDialog.cshtml" />
+    <Content Include="Views\Goal\_GoalHero.cshtml" />
     <Content Include="Views\Goal\_GoalRow.cshtml" />
     <Content Include="Views\Account\CheckEmail.cshtml" />
     <Content Include="Views\Account\ForgotPassword.cshtml" />

@@ -1,4 +1,4 @@
-﻿// Goal 頁打卡：點格子記結果、補記用的選單、底部心得欄自動儲存。
+﻿// Goal 頁打卡：點格子記結果、補記用的選單、底部心得欄自動儲存，還有今天卡、本週卡和心情列。
 // 能不能記由後端決定（格子上的 data-lock），這裡只負責操作；存完用後端回傳的那一列整列換掉。
 (function () {
   var week = document.querySelector('.week[data-checkin-url]');
@@ -6,7 +6,7 @@
   if (!week || !dock) return;
 
   var $ = function (id) { return document.getElementById(id); };
-  var pop = $('checkPop'), note = $('dockNote'), saved = $('dockSaved');
+  var pop = $('checkPop'), moodPop = $('moodPop'), note = $('dockNote'), saved = $('dockSaved');
   var token = document.querySelector('input[name="__RequestVerificationToken"]').value;
   var MARK = { Done: '✓', Missed: '×', Skipped: '—' };
   var LABEL = { Done: '做到了', Missed: '沒做到', Skipped: '跳過' };
@@ -15,6 +15,7 @@
 
   var selected = null;   // { goalId, date }：底部欄正在寫的那一格
   var popFor = null;     // 選單是開給哪一格的
+  var moodFor = null;    // 心情選單是開給哪一天的（按鈕）
   var queue = Promise.resolve();
   var noteTimer = null, noteDraft = null;
 
@@ -131,6 +132,7 @@
       var holder = document.createElement('tbody');
       holder.innerHTML = html.trim();
       rowOf(key).replaceWith(holder.firstElementChild);
+      refreshHero();
       var now = cellOf(key);
       // 清除今天的結果就收起底部欄；過去的格子留著，還可以寫心得
       if (!status && now && now.classList.contains('now') && !now.dataset.note) { if (same(key, selected)) closeDock(); return; }
@@ -146,11 +148,16 @@
   function hidePop() { pop.hidden = true; popFor = null; }
 
   function openPop(cell) {
+    hideMoodPop();
     popFor = keyOf(cell);
     var rest = cell.dataset.rest === 'true';
     pop.querySelectorAll('[data-status="Missed"], [data-status="Skipped"]').forEach(function (b) { b.hidden = rest; });
-    pop.hidden = false;
-    var r = cell.getBoundingClientRect(), w = pop.offsetWidth, h = pop.offsetHeight;
+    place(pop, cell);
+  }
+
+  function place(menu, anchor) {
+    menu.hidden = false;
+    var r = anchor.getBoundingClientRect(), w = menu.offsetWidth, h = menu.offsetHeight;
     var vw = document.documentElement.clientWidth;
     var left = Math.min(Math.max(8, r.left + r.width / 2 - w / 2), Math.max(8, vw - w - 8));
     // 底部欄或手機分頁列會蓋住下面，放不下就改放格子上方
@@ -159,9 +166,9 @@
       if (el && !el.hidden && getComputedStyle(el).display !== 'none') bottom = Math.min(bottom, el.getBoundingClientRect().top);
     });
     var below = r.bottom + 8 + h <= bottom - 8;
-    pop.style.left = left + 'px';
-    pop.style.top = (below ? r.bottom + 8 : r.top - h - 8) + 'px';
-    pop.querySelector('button:not([hidden])').focus({ preventScroll: true });
+    menu.style.left = left + 'px';
+    menu.style.top = (below ? r.bottom + 8 : r.top - h - 8) + 'px';
+    menu.querySelector('button:not([hidden])').focus({ preventScroll: true });
   }
 
   pop.addEventListener('click', function (e) {
@@ -197,12 +204,16 @@
     if (cell && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); cell.click(); }
   });
 
-  document.addEventListener('click', function (e) { if (!pop.hidden && !pop.contains(e.target)) hidePop(); });
-  addEventListener('scroll', hidePop, { passive: true });
-  addEventListener('resize', hidePop);
+  document.addEventListener('click', function (e) {
+    if (!pop.hidden && !pop.contains(e.target)) hidePop();
+    if (!moodPop.hidden && !moodPop.contains(e.target)) hideMoodPop();
+  });
+  addEventListener('scroll', function () { hidePop(); hideMoodPop(); }, { passive: true });
+  addEventListener('resize', function () { hidePop(); hideMoodPop(); });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
     if (!pop.hidden) { var key = popFor; hidePop(); var c = key && cellOf(key); if (c) c.focus(); }
+    else if (!moodPop.hidden) { var opener = moodFor; hideMoodPop(); if (opener) opener.focus(); }
     else if (selected) closeDock();
   });
 
@@ -211,6 +222,105 @@
     try { localStorage.setItem(HINT_KEY, 'off'); } catch (e) { }
     renderDock();
   });
+  // ---- 今天卡、本週卡 ----
+  var heroLoadedAt = Date.now();
+
+  // 打卡後整塊換掉，數字照樣由後端算；排進佇列，才會拿到這次打卡之後的結果
+  function refreshHero() {
+    var run = function () {
+      return fetch(week.dataset.heroUrl, { credentials: 'same-origin', cache: 'no-store' }).then(function (res) {
+        if (!res.ok || res.redirected) return;
+        return res.text().then(function (html) {
+          var open = $('hero').classList.contains('open');
+          $('hero').outerHTML = html.trim();
+          heroLoadedAt = Date.now();
+          $('hero').classList.toggle('open', open);
+          $('hero').querySelector('.hsum').setAttribute('aria-expanded', open);
+          pickBells();
+        });
+      });
+    };
+    queue = queue.then(run, run).catch(function () { });
+  }
+
+  // 已過還沒記的提醒只留最後一個（黃），還沒到的只留下一個（灰）；時間用使用者時區，每分鐘重挑
+  function pickBells() {
+    var hero = $('hero');
+    var now = +hero.dataset.now + Math.floor((Date.now() - heroLoadedAt) / 60000);
+    var bells = [].slice.call(hero.querySelectorAll('.bell')), late = null, soon = null;
+    bells.forEach(function (b) {
+      var p = b.dataset.time.split(':'), m = +p[0] * 60 + +p[1];
+      if (m <= now) late = b;
+      else if (!soon) soon = b;
+    });
+    bells.forEach(function (b) {
+      b.hidden = b !== late && b !== soon;
+      b.classList.toggle('late', b === late);
+      b.title = (b === late ? '提醒時間已過，還沒記：' : '下一個提醒：') + b.dataset.name + '（點一下去記）';
+    });
+  }
+
+  document.addEventListener('click', function (e) {
+    var sum = e.target.closest('.hsum');
+    if (sum) {
+      sum.setAttribute('aria-expanded', $('hero').classList.toggle('open'));
+      return;
+    }
+    var bell = e.target.closest('.bell');
+    if (!bell) return;
+    e.stopPropagation();
+    var goalId = bell.dataset.goalId, tr = rowOf({ goalId: goalId }), cell = tr && tr.querySelector('.cell.now');
+    // 看上週時表格裡沒有今天，回到本週再記
+    if (!cell) { location.href = week.dataset.indexUrl; return; }
+    var key = keyOf(cell);
+    tr.scrollIntoView({ block: 'center' });
+    tr.classList.remove('flash');
+    void tr.offsetWidth;
+    tr.classList.add('flash');
+    // 等捲動事件先跑完再開選單，不然捲動會把選單關掉
+    requestAnimationFrame(function () {
+      requestAnimationFrame(function () {
+        var c = cellOf(key);
+        if (!c) return;
+        select(key, false);
+        openPop(c);
+      });
+    });
+  });
+  setInterval(pickBells, 60000);
+
+  // ---- 心情 ----
+  function hideMoodPop() { moodPop.hidden = true; moodFor = null; }
+
+  week.addEventListener('click', function (e) {
+    var b = e.target.closest('.mood-row button[data-date]');
+    if (!b) return;
+    e.stopPropagation();
+    hidePop();
+    if (b.dataset.lock) { hideMoodPop(); toast(b.dataset.lock); return; }
+    if (moodFor === b) { hideMoodPop(); return; }
+    place(moodPop, b);
+    moodFor = b;
+  });
+
+  moodPop.addEventListener('click', function (e) {
+    var face = e.target.closest('button[data-mood]');
+    if (!face || !moodFor) return;
+    // 先記下是哪一天再關選單，關選單會清掉 moodFor
+    var target = moodFor, date = target.dataset.date, mood = face.dataset.mood, label = face.textContent.trim();
+    hideMoodPop();
+    post(week.dataset.moodUrl, { Date: date, Mood: mood }).then(function () {
+      var b = document.createElement('button');
+      b.type = 'button';
+      b.className = 'mood m' + mood;
+      b.dataset.date = date;
+      b.title = label;
+      b.setAttribute('aria-label', dateText(date).replace(/（.）/, '') + ' 心情：' + label);
+      b.innerHTML = '<svg aria-hidden="true"><use href="#m-' + mood + '" /></svg>';
+      target.replaceWith(b);
+    }, function (err) { toast(err.message); });
+  });
+
   // 關掉或離開頁面前，還沒送出的心得先送
   addEventListener('pagehide', flushNote);
 
@@ -222,5 +332,6 @@
   }
   addEventListener('resize', measureTabbar);
   measureTabbar();
+  pickBells();
   renderDock();
 })();
