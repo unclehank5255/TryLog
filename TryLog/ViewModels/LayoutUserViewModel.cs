@@ -1,0 +1,27 @@
+﻿using System.Globalization;
+using TryLog.Models;
+
+namespace TryLog.ViewModels
+{
+    /// <summary>
+    /// 登入後每一頁的版型都要用的使用者資料（側邊欄、頭像、深淺色）。
+    /// 不直接把 AppUser 給版型，避免密碼雜湊那類欄位跑進畫面。
+    /// </summary>
+    public class LayoutUserViewModel
+    {
+        public string UserName { get; set; }
+        public string Email { get; set; }
+        public byte AvatarColor { get; set; }
+        public ThemeName Theme { get; set; }
+
+        /// <summary>頭像上的字：名稱的第一個字。</summary>
+        public string Initial
+        {
+            get
+            {
+                // 第一個字可能是 emoji（佔兩個 char），只拿一個 char 會變亂碼
+                return StringInfo.GetNextTextElement(UserName).ToUpperInvariant();
+            }
+        }
+    }
+}

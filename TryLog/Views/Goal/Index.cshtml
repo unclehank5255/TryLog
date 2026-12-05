@@ -1,0 +1,79 @@
+﻿@using TryLog.Service
+@using TryLog.ViewModels.Goals
+@model GoalIndexViewModel
+@{
+    ViewBag.Title = "Goal";
+    ViewBag.Nav = "goal";
+    Layout = "~/Views/Shared/_AppLayout.cshtml";
+    var days = Enumerable.Range(0, GoalCalendar.DaysInWeek).Select(i => Model.WeekStart.AddDays(i)).ToList();
+}
+@section Styles {
+    <link href="~/Content/goal.css" rel="stylesheet">
+}
+
+<header class="banner">
+    <svg class="deco" viewBox="0 0 46 46" aria-hidden="true"><path d="M37 14 A17 17 0 1 0 39 27" fill="none" stroke-width="5" stroke-linecap="round" /><circle cx="38.5" cy="20.5" r="4" /></svg>
+    <div>
+        <h1>@Model.Greeting @Model.UserName</h1>
+        <p>這週你想做到什麼？</p>
+    </div>
+    <button type="button" class="btn primary" data-new-goal><svg class="ic" aria-hidden="true"><use href="#i-plus" /></svg>新增目標</button>
+</header>
+
+<div class="legend">
+    <span><i class="done" aria-hidden="true">✓</i>做到</span>
+    <span><i class="missed" aria-hidden="true">×</i>沒做到</span>
+    <span><i class="skipped" aria-hidden="true">—</i>跳過</span>
+    <span><i class="empty"></i>沒記錄</span>
+    <span><i class="rest">休</i>沒排</span>
+    <span><i class="extra" aria-hidden="true"><span class="mark">✓</span></i>沒排但做了<small>（額外的，不算進本週天數）</small></span>
+</div>
+
+<section class="week" aria-label="這週的目標">
+    <table>
+        <colgroup><col class="col-goal"><col span="7"></colgroup>
+        <thead>
+            <tr>
+                <th class="corner" scope="col">目標</th>
+                @foreach (var day in days)
+                {
+                    <th scope="col" class="@(day == Model.Today ? "is-today" : null)">@GoalCalendar.WeekdayNames[GoalCalendar.WeekdayIndex(day)]<b>@day.Day</b></th>
+                }
+            </tr>
+        </thead>
+        <tbody>
+            @foreach (var goal in Model.Goals)
+            {
+                @Html.Partial("_GoalRow", goal)
+            }
+            @if (Model.Goals.Count == 0)
+            {
+                <tr>
+                    <td class="guide" colspan="8">
+                        <h2>先設一個你想養成或戒掉的習慣</h2>
+                        <p>從下面挑一個開始，或自己寫一個。設好之後，每天回來這裡打卡。</p>
+                        <div class="templates">
+                            <button type="button" class="template" data-new-goal data-name="睡前不滑手機" data-why="想睡得好一點" data-days="7">睡前不滑手機<small>每天</small></button>
+                            <button type="button" class="template" data-new-goal data-name="運動 30 分鐘" data-why="想讓身體有精神" data-days="3">運動 30 分鐘<small>一週 3 天</small></button>
+                            <button type="button" class="template" data-new-goal data-name="少喝含糖飲料" data-why="想吃得健康一點" data-days="5">少喝含糖飲料<small>一週 5 天</small></button>
+                            <button type="button" class="template own" data-new-goal>自己寫一個</button>
+                        </div>
+                        <p class="source">調查中有 30% 的人想減少螢幕時間，是最多人想改的壞習慣。<a href="https://valuepenguin.com/pandemic-habits-survey" target="_blank" rel="noopener">ValuePenguin，2021，美國</a></p>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>
+
+<div class="icon-legend">
+    <span><svg class="ic try" aria-hidden="true"><use href="#i-try" /></svg>正在試的方法</span>
+    <span><svg class="ic wait" aria-hidden="true"><use href="#i-try" /></svg>這輪結束了，等你評估</span>
+    <span><svg class="ic plant" aria-hidden="true"><use href="#i-plant" /></svg>已達標幾週（做到設定天數的週）</span>
+</div>
+
+@Html.Partial("_GoalDialog", Model)
+
+@section Scripts {
+    <script src="~/Scripts/goal.js"></script>
+}
