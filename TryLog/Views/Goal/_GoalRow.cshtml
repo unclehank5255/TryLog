@@ -95,10 +95,11 @@
             <div class="cell @cell.State.ToString().ToLowerInvariant() @(cell.IsToday ? "now" : null) @(canEdit ? "edit" : dim)"
                  title="@(cell.LockReason ?? LabelOf(cell.State))"
                  role="@(live ? "button" : null)" tabindex="@(live ? "0" : null)"
-                 aria-label="@(live ? Model.Name + " " + cell.Date.Month + "/" + cell.Date.Day + " " + LabelOf(cell.State) : null)"
+                 aria-label="@(live ? Model.Name + " " + cell.Date.Month + "/" + cell.Date.Day + " " + LabelOf(cell.State) + (cell.PhotoVersion != null ? "，有照片" : null) : null)"
                  data-date="@(live ? cell.Date.ToString("yyyy-MM-dd") : null)"
                  data-status="@(live ? cell.Status?.ToString() : null)"
                  data-note="@(live ? cell.Note : null)"
+                 data-photo="@(live ? cell.PhotoVersion : null)"
                  data-rest="@(live && !cell.IsScheduled ? "true" : null)"
                  data-pending="@cell.PendingMethod"
                  data-lock="@cell.LockReason">
@@ -113,6 +114,10 @@
                 else if (cell.State == GoalCellState.Empty && cell.IsToday)
                 {
                     <svg class="ic" aria-hidden="true"><use href="#i-plus" /></svg>
+                }
+                @if (live && cell.PhotoVersion != null)
+                {
+                    <span class="cam-badge" aria-hidden="true"><svg><use href="#i-camera" /></svg></span>
                 }
             </div>
         </td>

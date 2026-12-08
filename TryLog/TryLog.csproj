@@ -186,6 +186,7 @@
     <Compile Include="Service\GoalCalendar.cs" />
     <Compile Include="Service\GoalPageService.cs" />
     <Compile Include="Service\PasswordHasher.cs" />
+    <Compile Include="Service\PhotoService.cs" />
     <Compile Include="Service\TimeZoneHelper.cs" />
     <Compile Include="Service\TokenHelper.cs" />
     <Compile Include="Service\AuthService.cs" />

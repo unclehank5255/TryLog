@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.Data.Entity;
+using System.IO;
 using System.Linq;
 using System.Threading.Tasks;
 using TryLog.Models;
@@ -36,7 +37,6 @@ namespace TryLog.Service
                 .Select(g => BuildRow(g, records[g.Id], weekStart, today))
                 .ToList();
 
-            string backfillDays = BackfillDaysText(today);
             return new GoalIndexViewModel
             {
                 Greeting = GreetingAt(localNow),
@@ -44,8 +44,6 @@ namespace TryLog.Service
                 Today = today,
                 WeekStart = weekStart,
                 IsPreviousWeek = previousWeek,
-                BackfillDays = backfillDays,
-                BackfillLeft = previousWeek || backfillDays == null ? 0 : goals.Sum(g => CountBackfillLeft(g, records[g.Id], today)),
                 Goals = rows,
                 Hero = BuildHero(goals, records, rows, weekStart, today, localNow),
                 Moods = await BuildMoodsAsync(user.Id, weekStart, today),
@@ -139,7 +137,7 @@ namespace TryLog.Service
         {
             return (await db.CheckIns
                 .Where(c => c.Goal.UserId == userId && c.Goal.ArchivedAt == null)
-                .Select(c => new DayRecord { GoalId = c.GoalId, Date = c.Date, Status = c.Status, Note = c.Note })
+                .Select(c => new DayRecord { GoalId = c.GoalId, Date = c.Date, Status = c.Status, Note = c.Note, PhotoPath = c.PhotoPath })
                 .ToListAsync())
                 .ToLookup(c => c.GoalId);
         }
@@ -245,39 +243,9 @@ namespace TryLog.Service
 
             List<DayRecord> records = await db.CheckIns
                 .Where(c => c.GoalId == goalId)
-                .Select(c => new DayRecord { GoalId = c.GoalId, Date = c.Date, Status = c.Status, Note = c.Note })
+                .Select(c => new DayRecord { GoalId = c.GoalId, Date = c.Date, Status = c.Status, Note = c.Note, PhotoPath = c.PhotoPath })
                 .ToListAsync();
             return BuildRow(goal, records, weekStart, today);
-        }
-
-        /// <summary>今天是週一、週二時，上週還能補記的星期幾，例如「六、日」；其他天回傳 null。</summary>
-        public static string BackfillDaysText(DateTime today)
-        {
-            DateTime thisWeek = GoalCalendar.WeekStart(today);
-            DateTime earliest = CheckInRules.EarliestEditable(today);
-            if (earliest >= thisWeek)
-            {
-                return null;
-            }
-            return string.Join("、", Enumerable.Range(0, (thisWeek - earliest).Days)
-                .Select(i => GoalCalendar.WeekdayNames[GoalCalendar.WeekdayIndex(earliest.AddDays(i))]));
-        }
-
-        private static int CountBackfillLeft(Goal goal, IEnumerable<DayRecord> records, DateTime today)
-        {
-            var recorded = new HashSet<DateTime>(records.Where(r => r.Status != null).Select(r => r.Date));
-            DateTime thisWeek = GoalCalendar.WeekStart(today);
-            int left = 0;
-            for (DateTime date = CheckInRules.EarliestEditable(today); date < thisWeek; date = date.AddDays(1))
-            {
-                bool open = CheckInRules.LockReason(goal, date, today) == null
-                    && GoalCalendar.IsScheduled(GoalCalendar.ScheduleOn(goal.Schedules, date), date);
-                if (open && !recorded.Contains(date))
-                {
-                    left++;
-                }
-            }
-            return left;
         }
 
         private static IEnumerable<Goal> Sort(List<Goal> goals, GoalSortMode mode)
@@ -354,6 +322,7 @@ namespace TryLog.Service
                 State = StateOf(goal, status, date, today),
                 Status = status,
                 Note = record?.Note,
+                PhotoVersion = record?.PhotoPath == null ? null : Path.GetFileNameWithoutExtension(record.PhotoPath),
                 IsFuture = isFuture,
                 IsTooOld = date < CheckInRules.EarliestEditable(today),
                 LockReason = lockReason,
@@ -394,6 +363,7 @@ namespace TryLog.Service
             public DateTime Date { get; set; }
             public CheckInStatus? Status { get; set; }
             public string Note { get; set; }
+            public string PhotoPath { get; set; }
         }
 
         private static string GreetingAt(DateTime localNow)

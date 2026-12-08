@@ -150,10 +150,6 @@
 /* ---- 補記說明和上週提醒 ---- */
 /* 跟圖例同一行、靠右；放不下時自己換到下一行 */
 .legend .bk-bar { margin-left: auto; color: var(--faint); font-size: 12px; }
-.bk-hint { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin: 0 0 10px; padding: 10px 12px 10px 16px; border-radius: 12px; background: light-dark(rgba(120, 120, 128, .08), rgba(120, 120, 128, .2)); color: light-dark(#3A3A3C, #EBEBF5); font-size: .88rem; }
-.bk-hint b { color: var(--blue); }
-.bk-hint a { flex: none; padding: 7px 12px; border-radius: 9px; background: light-dark(#FFFFFF, #2C2C2E); box-shadow: 0 1px 2px rgba(60, 40, 20, .08); color: var(--blue); font-weight: 600; text-decoration: none; }
-.bk-hint a:hover { background: light-dark(#F5F5F7, #3A3A3C); }
 
 /* ---- 結果選單 ---- */
 .pop { position: fixed; z-index: 50; display: flex; gap: 6px; padding: 8px; border-radius: 10px; background: var(--raised); box-shadow: 0 12px 32px rgba(0, 0, 0, .16); }
@@ -169,7 +165,7 @@
 .dock-hint { margin: 0; color: var(--faint); font-size: .9rem; text-align: center; }
 .hint-x { margin-left: 8px; padding: 4px 6px; border: 0; border-radius: 6px; background: none; color: var(--faint); font-size: 15px; line-height: 1; vertical-align: middle; }
 .hint-x:hover { background: var(--hover); }
-.dock-in { position: relative; display: grid; grid-template-columns: auto 1fr 96px; align-items: center; gap: 12px; padding-right: 40px; }
+.dock-in { position: relative; display: grid; grid-template-columns: auto 1fr auto 96px; align-items: center; gap: 12px; padding-right: 40px; }
 .who { min-width: 120px; color: var(--faint); font-size: .86rem; line-height: 1.35; }
 .who b { display: block; color: var(--text); font-size: 1rem; }
 .who .r { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 4px; border-radius: 6px; background: var(--fill); font-size: .8rem; vertical-align: 1px; }
@@ -183,6 +179,27 @@
 .dock-x { position: absolute; top: 50%; right: 0; width: 30px; height: 30px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: var(--hover); color: var(--sub); transform: translateY(-50%); }
 .dock-x .ic { width: 12px; height: 12px; }
 
+/* ---- 照片 ---- */
+.slot { position: relative; width: 42px; height: 42px; }
+.slot .cam, .slot .pic, .slot .checking { width: 100%; height: 100%; border: 0; border-radius: 8px; }
+.slot .cam { display: grid; place-items: center; padding: 0; background: var(--fill); color: var(--sub); }
+.slot .cam:hover { background: light-dark(#E5E5EA, #3A3A3C); }
+.slot .cam svg { width: 20px; height: 20px; }
+.slot .pic { padding: 0; background: var(--fill) center / cover no-repeat; cursor: zoom-in; }
+.slot .checking { display: grid; place-items: center; background: var(--fill); color: var(--faint); font-size: .6rem; line-height: 1.2; text-align: center; }
+.slot [hidden] { display: none; }
+.spin { display: block; width: 14px; height: 14px; margin: 0 auto 3px; border: 2px solid light-dark(#D1D1D6, #48484A); border-top-color: var(--blue); border-radius: 50%; animation: spin .8s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.blocked { grid-column: 2 / -1; margin: 0; padding: 7px 12px; border-radius: 8px; background: light-dark(#FDF1EF, #3A2420); color: var(--no); font-size: .82rem; }
+.cell .cam-badge { position: absolute; right: 3px; bottom: 2px; display: grid; color: var(--faint); }
+.cell .cam-badge svg { width: 10px; height: 10px; }
+
+.photo-dlg { width: min(560px, calc(100% - 32px)); }
+.photo-dlg img { display: block; width: 100%; max-height: 70dvh; margin-top: 8px; object-fit: contain; background: var(--fill); }
+.photo-foot { display: flex; flex-wrap: wrap; align-items: center; gap: 12px; padding: 12px 20px 16px; }
+.photo-foot small { color: var(--faint); font-size: .78rem; }
+#photoDelete.sure { background: var(--no); color: #fff; }
+
 .toast { position: fixed; bottom: 96px; left: 50%; z-index: 60; max-width: 90vw; padding: 10px 16px; border-radius: 10px; background: #1C1C1E; color: #FFFFFF; font-size: 14px; line-height: 1.5; text-align: center; transform: translateX(-50%); }
 
 @media (max-width: 680px) and (pointer: coarse) {
@@ -192,7 +209,9 @@
   .who b { display: inline-flex; align-items: center; font-size: .95rem; }
   .who .r { width: 20px; height: 20px; font-size: .74rem; }
   .dock-x { top: -3px; width: 28px; height: 28px; transform: none; }
-  .bk-hint { align-items: flex-start; }
+  .slot { width: 40px; height: 40px; }
+  .slot .cam svg { width: 18px; height: 18px; }
+  .blocked { grid-column: 1 / -1; }
   .toast { bottom: calc(var(--tabbar-h, 0px) + 96px); }
 }
 

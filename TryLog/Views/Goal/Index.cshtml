@@ -40,19 +40,9 @@
     }
 </div>
 
-@if (Model.Goals.Count > 0)
-{
-    if (!Model.IsPreviousWeek && Model.BackfillLeft > 0)
-    {
-        <div class="bk-hint">
-            <span>上週@(Model.BackfillDays)還有 <b>@Model.BackfillLeft 格</b>沒記，現在還能補</span>
-            <a href="@Url.Action("Index", new { week = "prev" })">‹ 去補記</a>
-        </div>
-    }
-}
-
 <section class="week" aria-label="@(Model.IsPreviousWeek ? "上週的目標" : "這週的目標")" data-checkin-url="@Url.Action("CheckIn")" data-note-url="@Url.Action("Note")"
-         data-mood-url="@Url.Action("Mood")" data-hero-url="@Url.Action("Hero", Model.IsPreviousWeek ? new { week = "prev" } : null)" data-index-url="@Url.Action("Index")">
+         data-mood-url="@Url.Action("Mood")" data-photo-url="@Url.Action("Photo")" data-upload-url="@Url.Action("UploadPhoto")" data-delete-photo-url="@Url.Action("DeletePhoto")"
+         data-hero-url="@Url.Action("Hero", Model.IsPreviousWeek ? new { week = "prev" } : null)" data-index-url="@Url.Action("Index")">
     <table>
         <colgroup><col class="col-goal"><col span="7"></colgroup>
         <thead>
@@ -217,15 +207,39 @@
 @if (Model.Goals.Count > 0)
 {
     <div class="dock" id="dock">
-        <p class="dock-hint" id="dockHint">點一下「＋」就記下 ✓ 做到，再點一次可以改。想寫心得，這裡會出現輸入框（選填）<button type="button" class="hint-x" id="dockHintClose" aria-label="不再顯示這個提示">×</button></p>
+        <p class="dock-hint" id="dockHint">點一下「＋」就記下 ✓ 做到，再點一次可以改。想寫心得或加照片，這裡會出現輸入框（選填）<button type="button" class="hint-x" id="dockHintClose" aria-label="不再顯示這個提示">×</button></p>
         <div class="dock-in" id="dockSel" hidden>
             <div class="who"><b><span id="dockName"></span><span class="r" id="dockMark"></span></b><span id="dockWhen"></span></div>
             <input class="note" id="dockNote" maxlength="200" autocomplete="off" aria-label="心得（選填）">
+            @* 相機按鈕、檢查中、縮圖三種樣子，由 goal-checkin.js 依那一格的狀態切換 *@
+            <div class="slot" id="dockSlot">
+                <button type="button" class="cam" id="dockCam" aria-label="加照片"><svg aria-hidden="true"><use href="#i-camera" /></svg></button>
+                <div class="checking" id="dockChecking" hidden><div><span class="spin"></span>檢查中</div></div>
+                <button type="button" class="pic" id="dockPic" aria-label="放大照片" hidden></button>
+            </div>
+            <input type="file" id="dockFile" accept="image/*" hidden>
             <span class="saved" id="dockSaved" aria-live="polite"></span>
+            <p class="blocked" id="dockBlocked" role="alert" hidden></p>
             <button type="button" class="dock-x" id="dockClose" aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-close" /></svg></button>
         </div>
     </div>
+
+    <dialog id="photoDialog" class="photo-dlg" aria-labelledby="photoTitle">
+        <div class="dlg-head">
+            <h3 id="photoTitle"></h3>
+            <button type="button" class="dlg-x" data-close aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-close" /></svg></button>
+        </div>
+        <img id="photoImg" alt="">
+        <div class="photo-foot">
+            <button type="button" class="btn danger" id="photoDelete">刪除照片</button>
+            <small>刪除後可以重新上傳</small>
+        </div>
+    </dialog>
 }
+
+<svg class="mood-icons" aria-hidden="true">
+    <symbol id="i-camera" viewBox="0 0 256 256" fill="currentColor"><path d="M208,52H182.42L170,33.34A12,12,0,0,0,160,28H96a12,12,0,0,0-10,5.34L73.57,52H48A28,28,0,0,0,20,80V192a28,28,0,0,0,28,28H208a28,28,0,0,0,28-28V80A28,28,0,0,0,208,52Zm4,140a4,4,0,0,1-4,4H48a4,4,0,0,1-4-4V80a4,4,0,0,1,4-4H80a12,12,0,0,0,10-5.34L102.42,52h51.15L166,70.66A12,12,0,0,0,176,76h32a4,4,0,0,1,4,4ZM128,84a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,84Zm0,72a24,24,0,1,1,24-24A24,24,0,0,1,128,156Z" /></symbol>
+</svg>
 
 @Html.Partial("_GoalDialog", Model)
 

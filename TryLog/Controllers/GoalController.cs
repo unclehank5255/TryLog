@@ -5,6 +5,7 @@ using System.Data.Entity.Infrastructure;
 using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
+using System.Web;
 using System.Web.Mvc;
 using TryLog.Models;
 using TryLog.Service;
@@ -14,7 +15,7 @@ using TryLog.ViewModels.Goals;
 namespace TryLog.Controllers
 {
     /// <summary>
-    /// Goal 頁：看這一週的目標、新增和管理目標（編輯、釘選、排序、封存、刪除）、打卡、寫心得和記心情。
+    /// Goal 頁：看這一週的目標、新增和管理目標（編輯、釘選、排序、封存、刪除）、打卡、寫心得、加照片和記心情。
     /// 查詢和計算放在 GoalPageService，這裡只處理請求和存檔。
     /// </summary>
     public class GoalController : AppController
@@ -170,7 +171,7 @@ namespace TryLog.Controllers
             return RedirectToAction("Index");
         }
 
-        /// <summary>刪除目標，打卡、心得、頻率、方法由資料庫的串聯刪除一起刪掉。</summary>
+        /// <summary>刪除目標，打卡、心得、頻率、方法由資料庫的串聯刪除一起刪掉，照片檔另外刪。</summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<ActionResult> Delete(int id)
@@ -181,8 +182,16 @@ namespace TryLog.Controllers
             {
                 return HttpNotFound();
             }
+            List<string> photoPaths = await db.CheckIns
+                .Where(c => c.GoalId == id && c.PhotoPath != null)
+                .Select(c => c.PhotoPath)
+                .ToListAsync();
             db.Goals.Remove(goal);
             await db.SaveChangesAsync();
+
+            // 資料庫刪成功才刪檔案，失敗的話照片還在
+            var photos = new PhotoService();
+            photoPaths.ForEach(photos.Delete);
             return RedirectToAction("Index");
         }
 
@@ -311,6 +320,140 @@ namespace TryLog.Controllers
             record.Note = string.IsNullOrWhiteSpace(form.Note) ? null : form.Note.Trim();
             string error = await SaveCheckInAsync(record, utcNow);
             return error == null ? new HttpStatusCodeResult(HttpStatusCode.NoContent) : Rejected(error);
+        }
+
+        /// <summary>上傳某一天的照片：縮小、檢查通過才存，回傳重畫好的那一列。</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> UploadPhoto(CheckInKeyForm form, HttpPostedFileBase photo)
+        {
+            if (form == null || !ModelState.IsValid || photo == null || photo.ContentLength == 0)
+            {
+                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
+            }
+            if (photo.ContentLength > PhotoService.MaxUploadBytes)
+            {
+                return Rejected("照片太大了，請換一張");
+            }
+
+            DateTime utcNow = DateTime.UtcNow;
+            DateTime date = form.Date.Value.Date;
+            Goal goal = await FindGoalAsync(form.GoalId.Value);
+            if (goal == null)
+            {
+                return HttpNotFound();
+            }
+            string reason = CheckInRules.LockReason(goal, date, TimeZoneHelper.GetToday(CurrentUser, utcNow));
+            if (reason != null)
+            {
+                return Rejected(reason);
+            }
+            CheckIn record = await db.CheckIns.SingleOrDefaultAsync(c => c.GoalId == goal.Id && c.Date == date);
+            if (record != null && record.PhotoPath != null)
+            {
+                // 照片可以刪、不能換（11/22）
+                return Rejected("這天已經有照片了，要換的話先刪掉原本那張");
+            }
+
+            byte[] jpeg;
+            try
+            {
+                jpeg = PhotoService.Shrink(photo.InputStream);
+            }
+            catch (Exception ex) when (ex is ArgumentException || ex is OutOfMemoryException || ex is System.Runtime.InteropServices.ExternalException)
+            {
+                // GDI+ 遇到壞掉或不支援的圖，會丟 OutOfMemoryException 或 ExternalException，不是真的記憶體不夠
+                return Rejected("這個檔案打不開，請換一張 JPG 或 PNG 照片");
+            }
+
+            var photos = new PhotoService();
+            PhotoCheck check = await photos.CheckAsync(jpeg);
+            if (check == PhotoCheck.Unavailable)
+            {
+                return Rejected("現在沒辦法檢查照片，請稍後再試");
+            }
+            if (check == PhotoCheck.Blocked)
+            {
+                // 標記帳號，之後後台才查得到誰傳過不當照片
+                if (CurrentUser.MarkedAt == null)
+                {
+                    CurrentUser.MarkedAt = utcNow;
+                    await db.SaveChangesAsync();
+                }
+                return Rejected("這張照片無法上傳，請換一張");
+            }
+
+            string path = photos.Save(CurrentUser.Id, jpeg);
+            if (record == null)
+            {
+                record = db.CheckIns.Add(new CheckIn { GoalId = goal.Id, Date = date });
+            }
+            record.PhotoPath = path;
+            string error = await SaveCheckInAsync(record, utcNow);
+            if (error != null)
+            {
+                photos.Delete(path);
+                return Rejected(error);
+            }
+
+            GoalRowViewModel row = await new GoalPageService(db).BuildRowAsync(CurrentUser, goal.Id, GoalCalendar.WeekStart(date), utcNow);
+            return PartialView("_GoalRow", row);
+        }
+
+        /// <summary>刪掉某一天的照片，回傳重畫好的那一列。</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> DeletePhoto(CheckInKeyForm form)
+        {
+            if (form == null || !ModelState.IsValid)
+            {
+                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
+            }
+
+            DateTime utcNow = DateTime.UtcNow;
+            DateTime date = form.Date.Value.Date;
+            Goal goal = await FindGoalAsync(form.GoalId.Value);
+            if (goal == null)
+            {
+                return HttpNotFound();
+            }
+
+            // 照片在任何看得到的地方都能刪（11/22），所以不檢查補記範圍
+            CheckIn record = await db.CheckIns.SingleOrDefaultAsync(c => c.GoalId == goal.Id && c.Date == date);
+            if (record != null && record.PhotoPath != null)
+            {
+                string path = record.PhotoPath;
+                record.PhotoPath = null;
+                string error = await SaveCheckInAsync(record, utcNow);
+                if (error != null)
+                {
+                    return Rejected(error);
+                }
+                new PhotoService().Delete(path);
+            }
+
+            GoalRowViewModel row = await new GoalPageService(db).BuildRowAsync(CurrentUser, goal.Id, GoalCalendar.WeekStart(date), utcNow);
+            return PartialView("_GoalRow", row);
+        }
+
+        /// <summary>給本人看某一天的照片。</summary>
+        [HttpGet]
+        public async Task<ActionResult> Photo(int goalId, DateTime date)
+        {
+            string path = await db.CheckIns
+                .Where(c => c.GoalId == goalId && c.Date == date && c.Goal.UserId == CurrentUser.Id)
+                .Select(c => c.PhotoPath)
+                .SingleOrDefaultAsync();
+            string file = path == null ? null : new PhotoService().FullPath(path);
+            if (file == null || !System.IO.File.Exists(file))
+            {
+                return HttpNotFound();
+            }
+
+            // 網址帶著檔名當版本，同一個網址內容不會變，可以放心讓瀏覽器快取；Private 是不讓中間的代理伺服器存
+            Response.Cache.SetCacheability(HttpCacheability.Private);
+            Response.Cache.SetMaxAge(TimeSpan.FromDays(30));
+            return File(file, "image/jpeg");
         }
 
         /// <summary>記下或改掉某一天的心情。</summary>

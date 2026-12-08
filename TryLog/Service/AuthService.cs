@@ -29,7 +29,7 @@ namespace TryLog.Service
                 rememberMe,
                 user.SecurityStamp,
                 FormsAuthentication.FormsCookiePath);
-
+            
             var cookie = new HttpCookie(FormsAuthentication.FormsCookieName, FormsAuthentication.Encrypt(ticket))
             {
                 HttpOnly = true,

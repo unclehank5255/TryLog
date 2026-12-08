@@ -1,4 +1,4 @@
-﻿// Goal 頁打卡：點格子記結果、補記用的選單、底部心得欄自動儲存，還有今天卡、本週卡和心情列。
+﻿// Goal 頁打卡：點格子記結果、補記用的選單、底部心得欄自動儲存和照片，還有今天卡、本週卡和心情列。
 // 能不能記由後端決定（格子上的 data-lock），這裡只負責操作；存完用後端回傳的那一列整列換掉。
 (function () {
   var week = document.querySelector('.week[data-checkin-url]');
@@ -16,6 +16,9 @@
   var selected = null;   // { goalId, date }：底部欄正在寫的那一格
   var popFor = null;     // 選單是開給哪一格的
   var moodFor = null;    // 心情選單是開給哪一天的（按鈕）
+  var uploading = null;  // 正在上傳照片的那一格；一次只傳一張
+  var blocked = null;    // { key, text }：照片沒傳成功的原因，只在那一格顯示
+  var photoFor = null;   // 放大視窗正在看哪一格的照片
   var queue = Promise.resolve();
   var noteTimer = null, noteDraft = null;
 
@@ -35,12 +38,17 @@
     setTimeout(function () { t.remove(); }, 2800);
   }
 
-  // 一次只送一個請求：同一格的打卡和心得照順序存，第二個才不會撞到唯一索引
   function post(url, data) {
     var body = new URLSearchParams(data);
     body.append('__RequestVerificationToken', token);
+    return send(url, body, true);
+  }
+
+  // 一次只送一個請求：同一格的打卡、心得、照片照順序存，第二個才不會撞到唯一索引
+  // keepalive 讓離開頁面時還沒送完的心得照樣送出，但它限制 64 KB，照片不能用
+  function send(url, body, keepalive) {
     var run = function () {
-      return fetch(url, { method: 'POST', body: body, credentials: 'same-origin', keepalive: true }).then(function (res) {
+      return fetch(url, { method: 'POST', body: body, credentials: 'same-origin', keepalive: keepalive }).then(function (res) {
         // 登入過期時會被轉到登入頁，重新整理讓使用者重新登入
         if (res.redirected) { location.reload(); throw new Error('請重新登入'); }
         return res.text().then(function (text) {
@@ -82,10 +90,11 @@
     var isToday = cell.classList.contains('now');
     note.placeholder = '心得（選填）：' + (isToday ? '今天' : '這天') + '發生了什麼？';
     if (!noteDraft || !same(noteDraft.key, selected)) note.value = cell.dataset.note || '';
+    renderPhoto(cell);
   }
 
   function select(key, focusNote) {
-    if (!same(key, selected)) { flushNote(); saved.textContent = ''; }
+    if (!same(key, selected)) { flushNote(); saved.textContent = ''; blocked = null; }
     selected = key;
     renderDock();
     // 手機打卡後不自動聚焦，鍵盤才不會自己跳出來
@@ -95,8 +104,18 @@
   function closeDock() {
     flushNote();
     selected = null;
+    blocked = null;
     saved.textContent = '';
     renderDock();
+  }
+
+  // 後端回傳整列的 HTML，整列換掉；還沒送出的心得要補回新的格子上
+  function replaceRow(key, html) {
+    var holder = document.createElement('tbody');
+    holder.innerHTML = html.trim();
+    rowOf(key).replaceWith(holder.firstElementChild);
+    var cell = noteDraft && cellOf(noteDraft.key);
+    if (cell) cell.dataset.note = noteDraft.value;
   }
 
   // ---- 心得自動儲存 ----
@@ -129,13 +148,11 @@
     var cell = cellOf(key);
     if (cell) cell.classList.add('busy');
     post(week.dataset.checkinUrl, { GoalId: key.goalId, Date: key.date, Status: status }).then(function (html) {
-      var holder = document.createElement('tbody');
-      holder.innerHTML = html.trim();
-      rowOf(key).replaceWith(holder.firstElementChild);
+      replaceRow(key, html);
       refreshHero();
       var now = cellOf(key);
-      // 清除今天的結果就收起底部欄；過去的格子留著，還可以寫心得
-      if (!status && now && now.classList.contains('now') && !now.dataset.note) { if (same(key, selected)) closeDock(); return; }
+      // 清除今天的結果就收起底部欄；過去的格子、或還有心得和照片的留著
+      if (!status && now && now.classList.contains('now') && !now.dataset.note && !now.dataset.photo) { if (same(key, selected)) closeDock(); return; }
       select(key, !!status);
     }, function (err) {
       var c = cellOf(key);
@@ -143,6 +160,106 @@
       toast(err.message);
     });
   }
+
+  // ---- 照片 ----
+  var CANT_OPEN = '這個檔案打不開，請換一張 JPG 或 PNG 照片';
+
+  function photoUrl(key, version) {
+    return week.dataset.photoUrl + '?goalId=' + encodeURIComponent(key.goalId) + '&date=' + key.date + '&v=' + encodeURIComponent(version);
+  }
+
+  // 相機按鈕、檢查中、縮圖三選一
+  function renderPhoto(cell) {
+    var busy = same(uploading, selected), version = cell.dataset.photo;
+    $('dockCam').hidden = busy || !!version;
+    $('dockChecking').hidden = !busy;
+    $('dockPic').hidden = busy || !version;
+    if (version && !busy) $('dockPic').style.backgroundImage = 'url("' + photoUrl(selected, version) + '")';
+    var box = $('dockBlocked'), show = !!blocked && same(blocked.key, selected);
+    box.hidden = !show;
+    box.textContent = show ? blocked.text : '';
+  }
+
+  // 先在瀏覽器縮到長邊 1280px 再傳：手機照片常超過 4 MB，伺服器收不下，傳得也慢
+  function shrink(file) {
+    return new Promise(function (resolve, reject) {
+      var img = new Image(), url = URL.createObjectURL(file);
+      img.onload = function () {
+        URL.revokeObjectURL(url);
+        var scale = Math.min(1, 1280 / Math.max(img.naturalWidth, img.naturalHeight));
+        var canvas = document.createElement('canvas');
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        var ctx = canvas.getContext('2d');
+        // PNG 的透明背景轉 JPEG 會變黑，先鋪白
+        ctx.fillStyle = '#fff';
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        canvas.toBlob(function (blob) { if (blob) resolve(blob); else reject(new Error(CANT_OPEN)); }, 'image/jpeg', 0.85);
+      };
+      img.onerror = function () { URL.revokeObjectURL(url); reject(new Error(CANT_OPEN)); };
+      img.src = url;
+    });
+  }
+
+  function upload(key, file) {
+    flushNote();
+    uploading = key;
+    blocked = null;
+    renderDock();
+    shrink(file).then(function (blob) {
+      var body = new FormData();
+      body.append('GoalId', key.goalId);
+      body.append('Date', key.date);
+      body.append('photo', blob, 'photo.jpg');
+      body.append('__RequestVerificationToken', token);
+      return send(week.dataset.uploadUrl, body, false);
+    }).then(function (html) {
+      replaceRow(key, html);
+    }, function (err) {
+      blocked = { key: key, text: err.message };
+    }).then(function () {
+      uploading = null;
+      renderDock();
+    });
+  }
+
+  $('dockCam').addEventListener('click', function () {
+    if (selected && !uploading) $('dockFile').click();
+  });
+  $('dockFile').addEventListener('change', function () {
+    var file = this.files[0];
+    // 清掉才能再選同一個檔案
+    this.value = '';
+    if (file && selected && !uploading) upload(selected, file);
+  });
+
+  $('dockPic').addEventListener('click', function () {
+    var cell = selected && cellOf(selected);
+    if (!cell || !cell.dataset.photo) return;
+    photoFor = selected;
+    $('photoTitle').textContent = cell.closest('tr').dataset.goalName + '・' + dateText(selected.date);
+    $('photoImg').src = photoUrl(selected, cell.dataset.photo);
+    var del = $('photoDelete');
+    del.classList.remove('sure');
+    del.textContent = '刪除照片';
+    $('photoDialog').showModal();
+  });
+
+  // 刪除要按兩次：第一次變紅問「確定刪除？」
+  $('photoDelete').addEventListener('click', function () {
+    if (!this.classList.contains('sure')) {
+      this.classList.add('sure');
+      this.textContent = '確定刪除？再按一次';
+      return;
+    }
+    var key = photoFor;
+    $('photoDialog').close();
+    post(week.dataset.deletePhotoUrl, { GoalId: key.goalId, Date: key.date }).then(function (html) {
+      replaceRow(key, html);
+      renderDock();
+    }, function (err) { toast(err.message); });
+  });
 
   // ---- 選單 ----
   function hidePop() { pop.hidden = true; popFor = null; }

@@ -18,12 +18,6 @@ namespace TryLog.ViewModels.Goals
         /// <summary>正在看上一週（為了補記週末）時是 true。</summary>
         public bool IsPreviousWeek { get; set; }
 
-        /// <summary>上一週還能補記的是星期幾，例如「六、日」；已經不能補記就是 null。</summary>
-        public string BackfillDays { get; set; }
-
-        /// <summary>看本週時，上一週還能補記、但還沒記的格子數。</summary>
-        public int BackfillLeft { get; set; }
-
         public List<GoalRowViewModel> Goals { get; set; }
 
         /// <summary>橫幅裡的今天卡和本週卡。</summary>
@@ -116,6 +110,9 @@ namespace TryLog.ViewModels.Goals
         public GoalCellState State { get; set; }
         public CheckInStatus? Status { get; set; }
         public string Note { get; set; }
+
+        /// <summary>照片的版本（隨機檔名），沒照片是 null；網址帶著它，刪掉重傳後瀏覽器才不會拿到舊的。</summary>
+        public string PhotoVersion { get; set; }
 
         /// <summary>不能記的原因；null 代表可以記。</summary>
         public string LockReason { get; set; }

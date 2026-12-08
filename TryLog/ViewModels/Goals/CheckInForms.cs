@@ -38,6 +38,18 @@ namespace TryLog.ViewModels.Goals
     }
 
     /// <summary>
+    /// 指定某個目標的某一天，上傳和刪除照片用。
+    /// </summary>
+    public class CheckInKeyForm
+    {
+        [Required]
+        public int? GoalId { get; set; }
+
+        [Required]
+        public DateTime? Date { get; set; }
+    }
+
+    /// <summary>
     /// 記某一天的心情：1 很差 ～ 5 很好。心情一天一個，不跟著目標。
     /// </summary>
     public class MoodForm
