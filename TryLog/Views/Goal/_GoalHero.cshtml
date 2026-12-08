@@ -1,0 +1,117 @@
+﻿@using TryLog.Service
+@using TryLog.ViewModels.Goals
+@model GoalHeroViewModel
+@functions {
+    static string Md(DateTime date)
+    {
+        return date.Month + "/" + date.Day;
+    }
+
+    static string Weekday(DateTime date)
+    {
+        return GoalCalendar.WeekdayNames[GoalCalendar.WeekdayIndex(date)];
+    }
+}
+@{
+    var weekEnd = Model.WeekStart.AddDays(GoalCalendar.DaysInWeek - 1);
+}
+@* 圓環用周長 100 的圓（r = 15.9155），dasharray 直接寫百分比；dashoffset 25 讓起點在 12 點鐘 *@
+<div class="hero" id="hero" data-now="@Model.NowMinutes">
+    <button type="button" class="hsum" aria-expanded="false" aria-controls="heroToday heroWeek">
+        <span>今天<b>@Model.TodayPercent%</b></span><i aria-hidden="true"></i><span>@Model.WeekLabel<b>@Model.WeekReached/@Model.WeekGoals</b>達標</span>
+        <svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M216.49,104.49l-80,80a12,12,0,0,1-17,0l-80-80a12,12,0,0,1,17-17L128,159l71.51-71.52a12,12,0,0,1,17,17Z" /></svg>
+    </button>
+
+    <section class="hz today-z" id="heroToday" aria-label="今天">
+        <div class="hz-h"><h2>今天</h2><span>@Md(Model.Today)（@Weekday(Model.Today)）</span></div>
+        <div class="tday">
+            <svg class="donut" viewBox="0 0 42 42" role="img" aria-label="今天的完成率 @Model.TodayPercent%">
+                <circle class="ring-bg" cx="21" cy="21" r="15.9155" />
+                @if (Model.TodayPercent > 0)
+                {
+                    <circle class="ring" cx="21" cy="21" r="15.9155" stroke-dasharray="@Model.TodayPercent @(100 - Model.TodayPercent)" stroke-dashoffset="25" />
+                }
+                <text class="dn-t" x="21" y="22" text-anchor="middle">@Model.TodayPercent%</text>
+                <text class="dn-s" x="21" y="28" text-anchor="middle">完成率</text>
+            </svg>
+            <div class="dleg">
+                <span><b class="ls done" aria-hidden="true">✓</b>做到 @Model.TodayDone</span>
+                <span><b class="ls missed" aria-hidden="true">×</b>沒做到 @Model.TodayMissed</span>
+                <span><b class="ls skipped" aria-hidden="true">—</b>跳過 @Model.TodaySkipped</span>
+                <span><b class="ls" aria-hidden="true"></b>還沒記 @Model.TodayLeft</span>
+            </div>
+        </div>
+        @* 沒有提醒、也沒有上週數字時照樣留著分隔線，跟本週卡對齊 *@
+        <div class="tmeta">
+            @foreach (var reminder in Model.Reminders)
+            {
+                var time = reminder.Time.ToString(@"hh\:mm");
+                @* 哪一個顯示由前端照時鐘挑：已過的最後一個（黃）、還沒到的第一個（灰） *@
+                <button type="button" class="bell" data-goal-id="@reminder.GoalId" data-time="@time" data-name="@reminder.GoalName" hidden><svg class="ic" aria-hidden="true"><use href="#i-bell" /></svg><b>@time</b></button>
+            }
+            @if (Model.LastWeekPercent != null)
+            {
+                <span>上週@(Weekday(Model.Today)) <b>@Model.LastWeekPercent%</b></span>
+            }
+        </div>
+    </section>
+
+    <section class="hz week-z" id="heroWeek" aria-label="@Model.WeekLabel">
+        <div class="hz-h">
+            <h2>@Model.WeekLabel</h2><span>@Md(Model.WeekStart)～@Md(weekEnd)</span>
+            <span class="wnav">
+                @if (Model.IsPreviousWeek)
+                {
+                    <span class="nav" aria-disabled="true" aria-label="上一週">‹</span>
+                    <a class="nav" href="@Url.Action("Index", "Goal")" aria-label="下一週">›</a>
+                }
+                else
+                {
+                    <a class="nav" href="@Url.Action("Index", "Goal", new { week = "prev" })" aria-label="上一週">‹</a>
+                    <span class="nav" aria-disabled="true" aria-label="下一週">›</span>
+                }
+            </span>
+        </div>
+        <div class="wbody">
+            <div class="wd-box">
+                <svg class="donut" viewBox="0 0 42 42" role="img" aria-label="@Model.WeekGoals 個目標中 @Model.WeekReached 個達標">
+                    <circle class="ring-bg" cx="21" cy="21" r="15.9155" />
+                    @if (Model.WeekRingPercent > 0)
+                    {
+                        <circle class="ring" cx="21" cy="21" r="15.9155" stroke-dasharray="@Model.WeekRingPercent @(100 - Model.WeekRingPercent)" stroke-dashoffset="25" />
+                    }
+                    <text class="dn-t" x="21" y="22" text-anchor="middle">@Model.WeekReached/@Model.WeekGoals</text>
+                    <text class="dn-s" x="21" y="28" text-anchor="middle">個目標達標</text>
+                </svg>
+                <small class="wcap">@Model.WeekGoals 個目標中<br>@Model.WeekReached 個做到@(Model.WeekLabel)天數</small>
+            </div>
+            <div class="wb-box">
+                <div class="wbars" role="img" aria-label="這週每天的完成率">
+                    @foreach (var bar in Model.Bars)
+                    {
+                        <div class="wbar @(bar.IsFuture ? "fut" : null) @(bar.IsToday ? "now" : null)" title="週@(Weekday(bar.Date))@(bar.IsFuture ? null : " " + bar.Percent + "%")">
+                            <span class="wx @(bar.HasExtra ? "extra" : null)" title="@(bar.HasExtra ? "有沒排但做了的目標" : null)">@if (bar.HasExtra) {<span class="mark">✓</span>}</span>
+                            <div class="col">@if (!bar.IsFuture) {<i style="height:@(bar.Percent)%"></i>}</div>
+                            <small>@Weekday(bar.Date)</small>
+                        </div>
+                    }
+                </div>
+                <small class="wcap">每天的完成率</small>
+            </div>
+        </div>
+        <div class="tmeta">
+            @if (Model.IsPreviousWeek)
+            {
+                <span>這週<b>已結束</b></span>
+            }
+            else if (Model.DaysLeft == 1)
+            {
+                <span>本週<b>最後一天</b></span>
+            }
+            else
+            {
+                <span>還剩 <b>@Model.DaysLeft 天</b></span>
+            }
+        </div>
+    </section>
+</div>

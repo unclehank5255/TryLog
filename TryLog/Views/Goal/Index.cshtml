@@ -1,0 +1,249 @@
+﻿@using TryLog.Models
+@using TryLog.Service
+@using TryLog.ViewModels.Goals
+@model GoalIndexViewModel
+@{
+    ViewBag.Title = "Goal";
+    ViewBag.Nav = "goal";
+    Layout = "~/Views/Shared/_AppLayout.cshtml";
+    var days = Enumerable.Range(0, GoalCalendar.DaysInWeek).Select(i => Model.WeekStart.AddDays(i)).ToList();
+}
+@section Styles {
+    <link href="~/Content/goal.css" rel="stylesheet">
+}
+
+<header class="banner">
+    <svg class="deco" viewBox="0 0 46 46" aria-hidden="true"><path d="M37 14 A17 17 0 1 0 39 27" fill="none" stroke-width="5" stroke-linecap="round" /><circle cx="38.5" cy="20.5" r="4" /></svg>
+    <div class="banner-head">
+        <div>
+            <h1>@Model.Greeting @Model.UserName</h1>
+            <p>這週你想做到什麼？</p>
+        </div>
+        <div class="split">
+            <button type="button" class="btn primary sp-main" data-new-goal><svg class="ic" aria-hidden="true"><use href="#i-plus" /></svg>新增目標</button>
+            <button type="button" class="btn primary sp-more" data-menu="splitMenu" data-menu-align="end" aria-haspopup="menu" aria-expanded="false" aria-label="更多選項"><svg class="ic" aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M216.49,104.49l-80,80a12,12,0,0,1-17,0l-80-80a12,12,0,0,1,17-17L128,159l71.51-71.52a12,12,0,0,1,17,17Z" /></svg></button>
+        </div>
+    </div>
+    @Html.Partial("_GoalHero", Model.Hero)
+</header>
+
+<div class="legend">
+    <span><i class="done" aria-hidden="true">✓</i>做到</span>
+    <span><i class="missed" aria-hidden="true">×</i>沒做到</span>
+    <span><i class="skipped" aria-hidden="true">—</i>跳過</span>
+    <span><i class="empty"></i>沒記錄</span>
+    <span><i class="rest">休</i>沒排</span>
+    <span><i class="extra" aria-hidden="true"><span class="mark">✓</span></i>沒排但做了<small>（額外的，不算進本週天數）</small></span>
+    @if (Model.Goals.Count > 0)
+    {
+        <span class="bk-bar">可以補記到前天（今天往前 2 天），更早的格子鎖住。</span>
+    }
+</div>
+
+<section class="week" aria-label="@(Model.IsPreviousWeek ? "上週的目標" : "這週的目標")" data-checkin-url="@Url.Action("CheckIn")" data-note-url="@Url.Action("Note")"
+         data-mood-url="@Url.Action("Mood")" data-photo-url="@Url.Action("Photo")" data-upload-url="@Url.Action("UploadPhoto")" data-delete-photo-url="@Url.Action("DeletePhoto")"
+         data-hero-url="@Url.Action("Hero", Model.IsPreviousWeek ? new { week = "prev" } : null)" data-index-url="@Url.Action("Index")">
+    <table>
+        <colgroup><col class="col-goal"><col span="7"></colgroup>
+        <thead>
+            <tr>
+                <th class="corner" scope="col">
+                    <span class="corner-in">目標<button type="button" class="sort-ic" data-menu="sortMenu" aria-haspopup="menu" aria-expanded="false" aria-label="排序方式：@(Model.SortMode == GoalSortMode.Name ? "照名字" : "照提醒時間")" title="排序"><svg aria-hidden="true" viewBox="0 0 256 256" fill="none" stroke="currentColor" stroke-width="20" stroke-linecap="round"><path d="M40 64h176" /><path d="M72 128h144" /><path d="M112 192h104" /></svg></button></span>
+                </th>
+                @foreach (var day in days)
+                {
+                    <th scope="col" class="@(day == Model.Today ? "is-today" : null)">@GoalCalendar.WeekdayNames[GoalCalendar.WeekdayIndex(day)]<b>@day.Day</b></th>
+                }
+            </tr>
+        </thead>
+        @* 心情列放在自己的 tbody，手機版星期列固定在頂端時，心情列不會跟著黏住 *@
+        <tbody class="mood-body">
+            <tr class="mood-row">
+                <td class="lab">心情</td>
+                @foreach (var day in Model.Moods)
+                {
+                    var dayText = day.Date.Month + "/" + day.Date.Day;
+                    <td class="@(day.IsToday ? "is-today" : null)">
+                        @if (day.Mood != null)
+                        {
+                            <button type="button" class="mood m@(day.Mood)" data-date="@day.Date.ToString("yyyy-MM-dd")" data-lock="@day.LockReason"
+                                    title="@day.Label" aria-label="@dayText 心情：@day.Label"><svg aria-hidden="true"><use href="#m-@day.Mood" /></svg></button>
+                        }
+                        else if (day.IsToday)
+                        {
+                            <button type="button" class="mood-add" data-date="@day.Date.ToString("yyyy-MM-dd")" aria-label="記錄今天心情">＋</button>
+                        }
+                        else if (!day.IsFuture)
+                        {
+                            <button type="button" class="mood-dot" data-date="@day.Date.ToString("yyyy-MM-dd")" data-lock="@day.LockReason"
+                                    title="@(day.LockReason ?? "還沒記心情，點一下補記")" aria-label="@dayText 沒記心情"></button>
+                        }
+                    </td>
+                }
+            </tr>
+        </tbody>
+        <tbody>
+            @foreach (var goal in Model.Goals)
+            {
+                @Html.Partial("_GoalRow", goal)
+            }
+            @if (Model.Goals.Count == 0)
+            {
+                <tr>
+                    <td class="guide" colspan="8">
+                        <h2>先設一個你想養成或戒掉的習慣</h2>
+                        <p>從下面挑一個開始，或自己寫一個。設好之後，每天回來這裡打卡。</p>
+                        <div class="templates">
+                            <button type="button" class="template" data-new-goal data-name="睡前不滑手機" data-why="想睡得好一點" data-days="7">睡前不滑手機<small>每天</small></button>
+                            <button type="button" class="template" data-new-goal data-name="運動 30 分鐘" data-why="想讓身體有精神" data-days="3">運動 30 分鐘<small>一週 3 天</small></button>
+                            <button type="button" class="template" data-new-goal data-name="少喝含糖飲料" data-why="想吃得健康一點" data-days="5">少喝含糖飲料<small>一週 5 天</small></button>
+                            <button type="button" class="template own" data-new-goal>自己寫一個</button>
+                        </div>
+                        <p class="source">調查中有 30% 的人想減少螢幕時間，是最多人想改的壞習慣。<a href="https://valuepenguin.com/pandemic-habits-survey" target="_blank" rel="noopener">ValuePenguin，2021，美國</a></p>
+                    </td>
+                </tr>
+            }
+        </tbody>
+    </table>
+</section>
+
+<div class="icon-legend">
+    <span><svg class="ic try" aria-hidden="true"><use href="#i-try" /></svg>正在試的方法</span>
+    <span><svg class="ic wait" aria-hidden="true"><use href="#i-try" /></svg>這輪結束了，等你評估</span>
+    <span><svg class="ic plant" aria-hidden="true"><use href="#i-plant" /></svg>已達標幾週（做到設定天數的週）</span>
+</div>
+
+<div class="pop" id="checkPop" role="menu" aria-label="記錄結果" hidden>
+    <button type="button" role="menuitem" class="p-done" data-status="Done"><b>✓</b>做到了</button>
+    <button type="button" role="menuitem" class="p-missed" data-status="Missed"><b>×</b>沒做到</button>
+    <button type="button" role="menuitem" class="p-skipped" data-status="Skipped"><b>—</b>跳過</button>
+    <button type="button" role="menuitem" data-status=""><b>↺</b>清除</button>
+</div>
+
+@* 目標的管理動作都用這個表單送出，前端填好 id（和排序方式）再送 *@
+<form id="goalAction" method="post" hidden
+      data-pin="@Url.Action("Pin")" data-archive="@Url.Action("Archive")" data-restore="@Url.Action("Restore")" data-delete="@Url.Action("Delete")" data-sort="@Url.Action("Sort")">
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="id">
+    <input type="hidden" name="mode">
+</form>
+
+<div class="menu" id="goalMenu" role="menu" hidden>
+    <button type="button" role="menuitem" data-act="pin">釘選</button>
+    <button type="button" role="menuitem" data-act="edit">編輯</button>
+    <button type="button" role="menuitem" data-act="archive">封存</button>
+    <button type="button" role="menuitem" class="danger" data-act="delete">刪除</button>
+</div>
+
+<div class="menu" id="sortMenu" role="menu" hidden>
+    <button type="button" role="menuitemradio" aria-checked="@(Model.SortMode == GoalSortMode.ReminderTime ? "true" : "false")" data-sort="ReminderTime"><span class="ck" aria-hidden="true">@(Model.SortMode == GoalSortMode.ReminderTime ? "✓" : "")</span>照提醒時間</button>
+    <button type="button" role="menuitemradio" aria-checked="@(Model.SortMode == GoalSortMode.Name ? "true" : "false")" data-sort="Name"><span class="ck" aria-hidden="true">@(Model.SortMode == GoalSortMode.Name ? "✓" : "")</span>照名字</button>
+</div>
+
+<div class="menu" id="splitMenu" role="menu" hidden>
+    <button type="button" role="menuitem" id="openArchived">已封存的目標<span class="cnt">@Model.Archived.Count</span></button>
+</div>
+
+<dialog id="archivedDialog" aria-labelledby="archivedTitle">
+    <div class="dlg-head">
+        <h3 id="archivedTitle">已封存的目標</h3>
+        <button type="button" class="dlg-x" data-close aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-close" /></svg></button>
+    </div>
+    <p class="dlg-sub">封存的目標不會出現在 Goal 頁，也不用打卡；紀錄都還在，Log 看得到。</p>
+    @if (Model.Archived.Count == 0)
+    {
+        <p class="arch-empty">沒有封存的目標。</p>
+    }
+    @foreach (var goal in Model.Archived)
+    {
+        <div class="arch-row">
+            <div><b>@goal.Name</b><span>@goal.FrequencyText・@(goal.ArchivedOn.Month)/@(goal.ArchivedOn.Day) 封存</span></div>
+            <div class="r">
+                <button type="button" class="btn" data-restore="@goal.Id">恢復</button>
+                <button type="button" class="btn danger" data-delete="@goal.Id" data-name="@goal.Name">刪除</button>
+            </div>
+        </div>
+    }
+</dialog>
+
+<dialog id="archiveDialog" class="confirm" aria-labelledby="archiveTitle">
+    <div class="dlg-head"><h3 id="archiveTitle">封存目標</h3></div>
+    <div class="dlg-body">
+        <p class="note-box" id="archiveMessage"></p>
+        <div class="dlg-foot">
+            <button type="button" class="btn" data-close>取消</button>
+            <button type="button" class="btn primary" id="archiveOk">封存</button>
+        </div>
+    </div>
+</dialog>
+
+<dialog id="deleteDialog" class="confirm" aria-labelledby="deleteTitle">
+    <div class="dlg-head"><h3 id="deleteTitle">刪除目標</h3></div>
+    <div class="dlg-body">
+        <p class="note-box warn">刪除後，這個目標的<b>所有打卡、方法、心得和照片</b>都會一起刪掉，不能復原。<br>只是不想再打卡的話，可以改用「封存」。</p>
+        <div class="dlg-foot">
+            <button type="button" class="btn" data-close>取消</button>
+            <button type="button" class="btn danger" id="deleteOk">刪除</button>
+        </div>
+    </div>
+</dialog>
+
+<div class="pop mood-pop" id="moodPop" role="menu" aria-label="選心情" hidden>
+    @for (var i = 1; i <= MoodDayViewModel.Labels.Count; i++)
+    {
+        <button type="button" role="menuitem" class="face" data-mood="@i"><svg class="m@(i)" aria-hidden="true"><use href="#m-@i" /></svg>@MoodDayViewModel.Labels[i - 1]</button>
+    }
+</div>
+
+@* 5 個心情表情，顏色由 .m1～.m5 決定 *@
+<svg class="mood-icons" aria-hidden="true">
+    <symbol id="m-1" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.13,104.13,0,0,0,128,24Zm-18.34,98.34a8,8,0,0,1-11.32,11.32L88,123.31,77.66,133.66a8,8,0,0,1-11.32-11.32L76.69,112,66.34,101.66A8,8,0,0,1,77.66,90.34L88,100.69,98.34,90.34a8,8,0,0,1,11.32,11.32L99.31,112ZM128,192a12,12,0,1,1,12-12A12,12,0,0,1,128,192Zm61.66-69.66a8,8,0,0,1-11.32,11.32L168,123.31l-10.34,10.35a8,8,0,0,1-11.32-11.32L156.69,112l-10.35-10.34a8,8,0,0,1,11.32-11.32L168,100.69l10.34-10.35a8,8,0,0,1,11.32,11.32L179.31,112Z" /></symbol>
+    <symbol id="m-2" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM92,96a12,12,0,1,1-12,12A12,12,0,0,1,92,96Zm80,86.92A8,8,0,0,1,161.08,180c-7.47-12.91-19.21-20-33.08-20s-25.61,7.1-33.08,20a8,8,0,1,1-13.84-8c10.29-17.79,27.39-28,46.92-28s36.63,10.2,46.92,28A8,8,0,0,1,172,182.92ZM164,120a12,12,0,1,1,12-12A12,12,0,0,1,164,120Z" /></symbol>
+    <symbol id="m-3" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.13,104.13,0,0,0,128,24ZM92,96a12,12,0,1,1-12,12A12,12,0,0,1,92,96Zm76,72H88a8,8,0,0,1,0-16h80a8,8,0,0,1,0,16Zm-4-48a12,12,0,1,1,12-12A12,12,0,0,1,164,120Z" /></symbol>
+    <symbol id="m-4" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM92,96a12,12,0,1,1-12,12A12,12,0,0,1,92,96Zm82.92,60c-10.29,17.79-27.39,28-46.92,28s-36.63-10.2-46.92-28a8,8,0,1,1,13.84-8c7.47,12.91,19.21,20,33.08,20s25.61-7.1,33.08-20a8,8,0,1,1,13.84,8ZM164,120a12,12,0,1,1,12-12A12,12,0,0,1,164,120Z" /></symbol>
+    <symbol id="m-5" viewBox="0 0 256 256"><path d="M128,24A104,104,0,1,0,232,128,104.11,104.11,0,0,0,128,24ZM92,96a12,12,0,1,1-12,12A12,12,0,0,1,92,96Zm82.92,60c-10.29,17.79-27.39,28-46.92,28s-36.63-10.2-46.92-28a8,8,0,1,1,13.84-8c7.47,12.91,19.21,20,33.08,20s25.61-7.1,33.08-20a8,8,0,1,1,13.84,8ZM184,116H152a8,8,0,0,1,0-16h32a8,8,0,0,1,0,16Z" /></symbol>
+</svg>
+
+@if (Model.Goals.Count > 0)
+{
+    <div class="dock" id="dock">
+        <p class="dock-hint" id="dockHint">點一下「＋」就記下 ✓ 做到，再點一次可以改。想寫心得或加照片，這裡會出現輸入框（選填）<button type="button" class="hint-x" id="dockHintClose" aria-label="不再顯示這個提示">×</button></p>
+        <div class="dock-in" id="dockSel" hidden>
+            <div class="who"><b><span id="dockName"></span><span class="r" id="dockMark"></span></b><span id="dockWhen"></span></div>
+            <input class="note" id="dockNote" maxlength="200" autocomplete="off" aria-label="心得（選填）">
+            @* 相機按鈕、檢查中、縮圖三種樣子，由 goal-checkin.js 依那一格的狀態切換 *@
+            <div class="slot" id="dockSlot">
+                <button type="button" class="cam" id="dockCam" aria-label="加照片"><svg aria-hidden="true"><use href="#i-camera" /></svg></button>
+                <div class="checking" id="dockChecking" hidden><div><span class="spin"></span>檢查中</div></div>
+                <button type="button" class="pic" id="dockPic" aria-label="放大照片" hidden></button>
+            </div>
+            <input type="file" id="dockFile" accept="image/*" hidden>
+            <span class="saved" id="dockSaved" aria-live="polite"></span>
+            <p class="blocked" id="dockBlocked" role="alert" hidden></p>
+            <button type="button" class="dock-x" id="dockClose" aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-close" /></svg></button>
+        </div>
+    </div>
+
+    <dialog id="photoDialog" class="photo-dlg" aria-labelledby="photoTitle">
+        <div class="dlg-head">
+            <h3 id="photoTitle"></h3>
+            <button type="button" class="dlg-x" data-close aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-close" /></svg></button>
+        </div>
+        <img id="photoImg" alt="">
+        <div class="photo-foot">
+            <button type="button" class="btn danger" id="photoDelete">刪除照片</button>
+            <small>刪除後可以重新上傳</small>
+        </div>
+    </dialog>
+}
+
+<svg class="mood-icons" aria-hidden="true">
+    <symbol id="i-camera" viewBox="0 0 256 256" fill="currentColor"><path d="M208,52H182.42L170,33.34A12,12,0,0,0,160,28H96a12,12,0,0,0-10,5.34L73.57,52H48A28,28,0,0,0,20,80V192a28,28,0,0,0,28,28H208a28,28,0,0,0,28-28V80A28,28,0,0,0,208,52Zm4,140a4,4,0,0,1-4,4H48a4,4,0,0,1-4-4V80a4,4,0,0,1,4-4H80a12,12,0,0,0,10-5.34L102.42,52h51.15L166,70.66A12,12,0,0,0,176,76h32a4,4,0,0,1,4,4ZM128,84a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,84Zm0,72a24,24,0,1,1,24-24A24,24,0,0,1,128,156Z" /></symbol>
+</svg>
+
+@Html.Partial("_GoalDialog", Model)
+
+@section Scripts {
+    <script src="~/Scripts/goal.js"></script>
+    <script src="~/Scripts/goal-checkin.js"></script>
+}

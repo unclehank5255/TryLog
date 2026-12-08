@@ -1,9 +1,178 @@
 ﻿@{
-    ViewBag.Title = "About";
+    Layout = null;
 }
-<main aria-labelledby="title">
-    <h2 id="title">@ViewBag.Title.</h2>
-    <h3>@ViewBag.Message</h3>
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TryLog - 關於</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=DM+Sans:opsz,wght@9..40,500;9..40,700&display=swap" rel="stylesheet">
+    <link href="~/Content/about.css" rel="stylesheet">
+</head>
+<body>
+    <div class="blob blob-warm"></div>
 
-    <p>Use this area to provide additional information.</p>
-</main>
+    <nav class="navbar">
+        <a class="logo" href="@Url.Action("Index", "Home")">
+            <svg width="34" height="34" viewBox="0 0 46 46" aria-hidden="true"><path d="M37 14 A17 17 0 1 0 39 27" fill="none" stroke="#1C1C1E" stroke-width="5" stroke-linecap="round" /><circle cx="38.5" cy="20.5" r="4" fill="#F08A00" /></svg>
+            <span class="word">TryLog</span>
+        </a>
+        <div class="nav-links">
+            <a href="@Url.Action("About", "Home")" class="active" aria-current="page">關於</a>
+            <a href="@Url.Action("Login", "Account")">登入</a>
+            <a class="gh" href="https://github.com/unclehank5255/TryLog" target="_blank" rel="noopener" aria-label="TryLog 的 GitHub">
+                <svg viewBox="0 0 256 256" fill="currentColor" aria-hidden="true"><path d="M212.62,75.17A63.7,63.7,0,0,0,206.39,26,12,12,0,0,0,196,20a63.71,63.71,0,0,0-50,24H126A63.71,63.71,0,0,0,76,20a12,12,0,0,0-10.39,6,63.7,63.7,0,0,0-6.23,49.17A61.5,61.5,0,0,0,52,104v8a60.1,60.1,0,0,0,45.76,58.28A43.66,43.66,0,0,0,92,192v4H76a20,20,0,0,1-20-20,44.05,44.05,0,0,0-44-44,12,12,0,0,0,0,24,20,20,0,0,1,20,20,44.05,44.05,0,0,0,44,44H92v12a12,12,0,0,0,24,0V192a20,20,0,0,1,40,0v40a12,12,0,0,0,24,0V192a43.66,43.66,0,0,0-5.76-21.72A60.1,60.1,0,0,0,220,112v-8A61.5,61.5,0,0,0,212.62,75.17ZM196,112a36,36,0,0,1-36,36H112a36,36,0,0,1-36-36v-8a37.87,37.87,0,0,1,6.13-20.12,11.65,11.65,0,0,0,1.58-11.49,39.9,39.9,0,0,1-.4-27.72,39.87,39.87,0,0,1,26.41,17.8A12,12,0,0,0,119.82,68h32.35a12,12,0,0,0,10.11-5.53,39.84,39.84,0,0,1,26.41-17.8,39.9,39.9,0,0,1-.4,27.72,12,12,0,0,0,1.61,11.53A37.85,37.85,0,0,1,196,104Z" /></svg>
+                <span class="gh-text">GitHub</span>
+            </a>
+        </div>
+    </nav>
+
+    <main class="wrap">
+
+        <header class="hero">
+            <svg viewBox="0 0 46 46" aria-hidden="true"><path d="M37 14 A17 17 0 1 0 39 27" fill="none" stroke="#1C1C1E" stroke-width="5" stroke-linecap="round"/><circle cx="38.5" cy="20.5" r="4" fill="#F08A00"/></svg>
+            <h1>關於 TryLog</h1>
+            <p>Find your goal, try your habit.</p>
+        </header>
+
+        <section>
+            <div class="eyebrow">Logo</div>
+            <h2>一個還沒畫完的圓</h2>
+            <div class="card pad logo-explain">
+                <svg viewBox="0 0 46 46" aria-hidden="true"><path d="M37 14 A17 17 0 1 0 39 27" fill="none" stroke="#1C1C1E" stroke-width="5" stroke-linecap="round"/><circle cx="38.5" cy="20.5" r="4" fill="#F08A00"/></svg>
+                <ul>
+                    <li><span class="arc"></span>圓圈是一輪「試 → 記錄 → 評估」。</li>
+                    <li><span class="dot"></span>缺口上的橘點是下一次嘗試：這輪結束，就從這裡再開始。</li>
+                    <li class="muted">習慣不是一次就做對，而是一輪一輪試出來的。</li>
+                </ul>
+            </div>
+        </section>
+
+        <section>
+            <div class="eyebrow">Why</div>
+            <h2>為什麼做 TryLog</h2>
+            <p>大部分習慣 App 只問你「今天有沒有做到」。做不到的時候，你只會看到一排斷掉的紀錄，卻不知道是方法錯了，還是自己不夠努力。TryLog 想解決三件事：</p>
+            <div class="problems" style="margin-top:16px">
+                <div class="card"><b>會忘記</b><span>每天點一下就打卡，不用想很久。</span></div>
+                <div class="card"><b>回顧不了</b><span>每個方法都有開始和結束，回頭看得出哪個有用。</span></div>
+                <div class="card"><b>容易放棄</b><span>做不到不是失敗，是換下一個方法再試。</span></div>
+            </div>
+        </section>
+
+        <section>
+            <div class="eyebrow">Inspiration</div>
+            <h2>參考神經科學家的「小實驗」</h2>
+            <p>TryLog 的設計參考了神經科學家 <b>Anne-Laure Le Cunff</b> 的書《Tiny Experiments》。她在倫敦國王學院（King's College London）研究好奇心與學習，也是 Ness Labs 的創辦人。</p>
+            <p>她的想法是：與其訂一個很大、很硬的目標，不如把改變當成一連串小實驗。每次只試一件事、試一段固定的時間，結束後再決定要繼續、調整，還是換掉。她把這種實驗叫做 <b>PACT</b>，寫法是：</p>
+            <div class="quote">我會［做什麼］，持續［多久］。</div>
+            <p class="muted">TryLog 裡的每個「方法」就是一個 PACT：</p>
+
+            <div class="card" style="margin-top:14px">
+                <div class="row">
+                    <div class="letter">P</div>
+                    <div><div class="t">Purposeful 有目的</div><div class="d">每個方法都掛在一個目標底下，知道自己為什麼要試。</div></div>
+                    <div class="app">Goal → Try</div>
+                </div>
+                <div class="row">
+                    <div class="letter">A</div>
+                    <div><div class="t">Actionable 做得到</div><div class="d">寫成現在就能做的小動作，例如「加班日只練 15 分鐘」。</div></div>
+                    <div class="app">新增方法</div>
+                </div>
+                <div class="row">
+                    <div class="letter">C</div>
+                    <div><div class="t">Continuous 持續</div><div class="d">設定為期幾週，期間每天打卡，不中途換方法。</div></div>
+                    <div class="app">每日打卡</div>
+                </div>
+                <div class="row">
+                    <div class="letter">T</div>
+                    <div><div class="t">Trackable 可追蹤</div><div class="d">每次打卡都留下紀錄，最後用完成率看結果。</div></div>
+                    <div class="app">Log</div>
+                </div>
+            </div>
+
+            <p style="margin-top:20px">實驗結束時，書裡建議用三個問題回顧，TryLog 的評估畫面就是照這個做的：</p>
+            <div class="card" style="margin-top:12px">
+                <div class="row"><div class="letter" style="color:var(--success)">+</div><div><div class="t">Plus</div><div class="d">哪些地方有效？</div></div></div>
+                <div class="row"><div class="letter" style="color:#C2410C">−</div><div><div class="t">Minus</div><div class="d">哪裡卡住了？</div></div></div>
+                <div class="row"><div class="letter" style="color:var(--primary)">→</div><div><div class="t">Next</div><div class="d">下一步：繼續、延長，還是換一個方法？</div></div></div>
+            </div>
+        </section>
+
+        <section>
+            <div class="eyebrow">Framework</div>
+            <h2>G-PDCA：先有目標，再一輪一輪改進</h2>
+            <p>G-PDCA 是日本稅理士、時間管理顧問<b>石川和男</b>在《G-PDCA勉強術》（明日香出版社）提出的做法：在 PDCA 前面加上 G（Goal），因為沒有目標的 PDCA 容易失去方向。它背後的兩個部分，各自都有長期的研究和實務基礎：</p>
+            <div class="card" style="margin-top:14px">
+                <div class="row">
+                    <div class="letter" style="color:var(--pending)">G</div>
+                    <div><div class="t">目標設定理論（Goal-setting theory）</div><div class="d">心理學家 Edwin Locke 和 Gary Latham 累積約 35 年的研究發現：具體、有挑戰性的目標，比「盡力就好」更能提升表現；而且目標要搭配回饋，人才知道自己離目標多遠。</div></div>
+                </div>
+                <div class="row">
+                    <div class="letter" style="color:var(--primary)">↻</div>
+                    <div><div class="t">PDCA 循環（Plan-Do-Check-Act）</div><div class="d">源自 1920–30 年代貝爾實驗室的 Walter Shewhart，後來由 W. Edwards Deming 在 1950 年代帶到日本推廣，成為品質管理裡最常用的持續改進方法。它的核心是科學方法：先假設、再實驗、看結果、決定下一步。</div></div>
+                </div>
+            </div>
+
+            <p style="margin-top:20px">TryLog 把 G-PDCA 用在個人習慣上：先寫下具體的目標，PDCA 每一輪才有對照的標準。對應到 App 裡是這樣：</p>
+            <div class="card" style="margin-top:12px">
+                <div class="row">
+                    <div class="letter" style="color:var(--pending)">G</div>
+                    <div><div class="t">Goal 定目標</div><div class="d">寫成具體的樣子，例如「一週至少 3 天 12 點前睡」。</div></div>
+                    <div class="app">Goal</div>
+                </div>
+                <div class="row">
+                    <div class="letter">P</div>
+                    <div><div class="t">Plan 選一個方法</div><div class="d">一次只試一個方法，並設定要試幾週。</div></div>
+                    <div class="app">新增方法</div>
+                </div>
+                <div class="row">
+                    <div class="letter">D</div>
+                    <div><div class="t">Do 照做並打卡</div><div class="d">每天記下成功、跳過或失敗，可以順手寫原因。</div></div>
+                    <div class="app">每日打卡</div>
+                </div>
+                <div class="row">
+                    <div class="letter">C</div>
+                    <div><div class="t">Check 回頭看結果</div><div class="d">期限到了用這幾週的紀錄評估：有用、沒用，還是還看不出來。</div></div>
+                    <div class="app">評估 / Log</div>
+                </div>
+                <div class="row">
+                    <div class="letter">A</div>
+                    <div><div class="t">Act 決定下一步</div><div class="d">有用就保留；沒用就換下一個方法，開始新的一輪。</div></div>
+                    <div class="app">Next</div>
+                </div>
+            </div>
+            <p class="note" style="margin-top:16px">TryLog 把這些方法用在個人習慣上，是參考它們的思路，並不代表 App 本身經過研究驗證。</p>
+        </section>
+
+        <section>
+            <div class="eyebrow">How it works</div>
+            <h2>四個頁面，一個循環</h2>
+            <p>G-PDCA 落實在四個頁面上：</p>
+            <div class="flow" style="margin-top:16px">
+                <div class="card"><b>Goal</b><span>定目標，每天打卡</span></div>
+                <div class="card"><b>Try</b><span>一次試一個方法</span></div>
+                <div class="card"><b>Log</b><span>看每個方法有沒有用</span></div>
+                <div class="card"><b>Trends</b><span>看長期的規律</span></div>
+            </div>
+        </section>
+
+        <section class="sources">
+            <h2>延伸閱讀</h2>
+            <ul>
+                <li><a href="https://dpranantha.github.io/2025-05-04-tiny-experiment" target="_blank" rel="noopener">Tiny Experiments 讀書筆記</a></li>
+                <li><a href="https://glasp.ai/articles/how-to-apply-tiny-experiments" target="_blank" rel="noopener">How to Apply Tiny Experiments</a></li>
+                <li><a href="https://usesthis.com/interviews/anne-laure.le.cunff/" target="_blank" rel="noopener">Anne-Laure Le Cunff 訪談（Uses This）</a></li>
+                <li><a href="https://www.lifehacker.jp/article/book_to_read_g-pcda/" target="_blank" rel="noopener">《G-PDCA勉強術》書評（日文，Lifehacker Japan）</a></li>
+                <li><a href="https://asq.org/quality-resources/pdca-cycle" target="_blank" rel="noopener">PDCA 循環介紹（美國品質學會 ASQ）</a></li>
+                <li><a href="https://pubmed.ncbi.nlm.nih.gov/12237980/" target="_blank" rel="noopener">Locke &amp; Latham（2002）目標設定理論 35 年研究回顧（PubMed）</a></li>
+            </ul>
+            <p class="note" style="margin-top:16px">TryLog 是個人作品集專案，只參考書中的方法，跟作者和 Ness Labs 沒有合作關係。</p>
+        </section>
+
+    </main>
+
+    <footer>© 2026 TryLog · 個人作品集專案</footer>
+</body>
+</html>

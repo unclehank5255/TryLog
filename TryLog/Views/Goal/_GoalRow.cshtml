@@ -1,0 +1,125 @@
+﻿@using TryLog.ViewModels
+@using TryLog.ViewModels.Goals
+@model GoalRowViewModel
+@functions {
+    static string MarkOf(GoalCellState state)
+    {
+        switch (state)
+        {
+            case GoalCellState.Done:
+            case GoalCellState.Extra: return "✓";
+            case GoalCellState.Missed: return "×";
+            case GoalCellState.Skipped: return "—";
+            default: return null;
+        }
+    }
+
+    static string LabelOf(GoalCellState state)
+    {
+        switch (state)
+        {
+            case GoalCellState.BeforeStart: return "目標還沒開始";
+            case GoalCellState.Future: return "還沒到";
+            case GoalCellState.Rest: return "沒排的日子";
+            case GoalCellState.Done: return "做到";
+            case GoalCellState.Missed: return "沒做到";
+            case GoalCellState.Skipped: return "跳過";
+            case GoalCellState.Extra: return "沒排的日子，但做了";
+            default: return "沒記錄";
+        }
+    }
+}
+@{
+    var startText = Model.StartDate.Month + "/" + Model.StartDate.Day;
+}
+@* data-edit-* 是編輯視窗要帶入的值；data-archive 是封存前的確認文字，空的就直接封存 *@
+<tr data-goal-id="@Model.Id" data-goal-name="@Model.Name" data-pinned="@(Model.IsPinned ? "true" : "false")" data-archive="@Model.ArchiveMessage"
+    data-edit-why="@Model.Why" data-edit-remind="@(Model.ReminderTime == null ? null : Model.ReminderTime.Value.ToString(@"hh\:mm"))"
+    data-edit-freq="@Model.EditFrequencyType" data-edit-days="@Model.EditDaysPerWeek" data-edit-weekdays="@((int)Model.EditWeekdays)"
+    data-edit-start="@Model.StartDate.ToString("yyyy-MM-dd")" data-edit-started="@(Model.HasStarted ? "true" : "false")">
+    <td class="goal-info">
+        <button type="button" class="more" data-menu="goalMenu" aria-haspopup="menu" aria-expanded="false" aria-label="@Model.Name 的選單"><svg class="ic" aria-hidden="true"><use href="#i-dots" /></svg></button>
+        <div class="goal-title">
+            <b>@Model.Name@if (Model.IsPinned) {<svg class="pin" aria-label="已釘選"><use href="#i-pin" /></svg>}</b>
+            <span class="grass" title="已達標幾週"><svg class="ic" aria-hidden="true"><use href="#i-plant" /></svg>@Model.ReachedWeeks 週</span>
+        </div>
+
+        @switch (Model.MethodStatus)
+        {
+            case MethodStatus.InProgress:
+                <div class="method"><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg><em title="@Model.MethodName">@Model.MethodName</em></div>
+                break;
+            case MethodStatus.Pending:
+                <div class="method pending"><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg><em title="@Model.MethodName">@Model.MethodName</em><span class="badge">待評估</span></div>
+                break;
+            case MethodStatus.Adopted:
+                <div class="method adopted"><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg><em title="@Model.MethodName">@Model.MethodName</em><span class="badge">沿用中</span></div>
+                break;
+            case MethodStatus.Paused:
+                <div class="method none"><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg><em>目前沒有方法</em></div>
+                break;
+            default:
+                <div class="method none"><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg><em>@(Model.HasStarted ? "還沒用方法（第 " + Model.DayNumber + " 天）" : startText + " 開始")</em></div>
+                break;
+        }
+        @if (Model.MethodStatus == MethodStatus.InProgress || Model.MethodStatus == MethodStatus.Pending)
+        {
+            <div class="votes" title="這個方法目前的紀錄（跳過不算）">做到 @Model.MethodDone 次・沒做到 @Model.MethodMissed 次</div>
+        }
+
+        <div class="progress">
+            @if (Model.HasStarted)
+            {
+                <span>@Model.WeekLabel @Model.WeekDone／@Model.WeekTarget・@Model.FrequencyText</span>
+                <span class="bar"><i style="width:@Model.WeekPercent%"></i></span>
+            }
+            else
+            {
+                <span>@startText 開始・@Model.FrequencyText</span>
+            }
+            @if (Model.ReminderTime != null)
+            {
+                <span class="remind" title="提醒時間"><svg class="ic" aria-hidden="true"><use href="#i-bell" /></svg>@Model.ReminderTime.Value.ToString(@"hh\:mm")</span>
+            }
+        </div>
+    </td>
+    @foreach (var cell in Model.Cells)
+    {
+        var mark = MarkOf(cell.State);
+        var live = !cell.IsFuture;
+        var canEdit = live && cell.LockReason == null;
+        var dim = cell.LockReason != null && cell.State != GoalCellState.Rest && cell.State != GoalCellState.BeforeStart
+            ? (cell.IsTooOld ? "old" : "locked") : null;
+        <td class="@(cell.IsToday ? "is-today" : null)">
+            @* 還沒到的日子不帶打卡資料，前端就不會把它當成可以點的格子 *@
+            <div class="cell @cell.State.ToString().ToLowerInvariant() @(cell.IsToday ? "now" : null) @(canEdit ? "edit" : dim)"
+                 title="@(cell.LockReason ?? LabelOf(cell.State))"
+                 role="@(live ? "button" : null)" tabindex="@(live ? "0" : null)"
+                 aria-label="@(live ? Model.Name + " " + cell.Date.Month + "/" + cell.Date.Day + " " + LabelOf(cell.State) + (cell.PhotoVersion != null ? "，有照片" : null) : null)"
+                 data-date="@(live ? cell.Date.ToString("yyyy-MM-dd") : null)"
+                 data-status="@(live ? cell.Status?.ToString() : null)"
+                 data-note="@(live ? cell.Note : null)"
+                 data-photo="@(live ? cell.PhotoVersion : null)"
+                 data-rest="@(live && !cell.IsScheduled ? "true" : null)"
+                 data-pending="@cell.PendingMethod"
+                 data-lock="@cell.LockReason">
+                @if (mark != null)
+                {
+                    <span class="mark" role="img" aria-label="@LabelOf(cell.State)">@mark</span>
+                }
+                else if (cell.State == GoalCellState.Rest)
+                {
+                    <text>休</text>
+                }
+                else if (cell.State == GoalCellState.Empty && cell.IsToday)
+                {
+                    <svg class="ic" aria-hidden="true"><use href="#i-plus" /></svg>
+                }
+                @if (live && cell.PhotoVersion != null)
+                {
+                    <span class="cam-badge" aria-hidden="true"><svg><use href="#i-camera" /></svg></span>
+                }
+            </div>
+        </td>
+    }
+</tr>

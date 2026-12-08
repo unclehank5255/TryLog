@@ -1,0 +1,71 @@
+﻿@using TryLog.ViewModels
+@{
+    var me = (LayoutUserViewModel)ViewBag.LayoutUser;
+    var nav = (string)ViewBag.Nav;
+}
+<!DOCTYPE html>
+<html lang="zh-Hant" data-theme="@me.Theme.ToString().ToLowerInvariant()">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+    <title>TryLog - @ViewBag.Title</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
+    <link href="~/Content/app.css" rel="stylesheet">
+    @RenderSection("Styles", required: false)
+    <script>
+        // 等 app.js 才收合的話，換頁時側邊欄會先展開再縮回去
+        try { if (localStorage.getItem('tl-side') === 'col') document.documentElement.classList.add('side-mini'); } catch (e) { }
+    </script>
+</head>
+<body>
+    @Html.Partial("_Icons")
+
+    <nav class="side" id="side" aria-label="主選單">
+        <a class="side-logo" href="@Url.Action("Index", "Goal")" aria-label="TryLog 首頁">
+            <svg viewBox="0 0 46 46" aria-hidden="true"><path d="M37 14 A17 17 0 1 0 39 27" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" /><circle cx="38.5" cy="20.5" r="4" fill="#F08A00" /></svg>
+            <b>TryLog</b>
+        </a>
+        <button type="button" class="side-toggle" id="sideToggle" title="收合側邊欄" aria-label="收合側邊欄"><svg class="ic" aria-hidden="true"><use href="#i-sidebar" /></svg></button>
+        <div class="side-tag">Find your goal,<br>try your habit.</div>
+
+        <div class="side-links">
+            <a href="@Url.Action("Index", "Goal")" class="@(nav == "goal" ? "on" : null)" title="目標"><svg class="ic" aria-hidden="true"><use href="#i-goal" /></svg><span>Goal<small>目標</small></span></a>
+            <span class="off" title="Try 頁還沒開放"><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg><span>Try<small>嘗試</small></span></span>
+            <span class="off" title="Log 頁還沒開放"><svg class="ic" aria-hidden="true"><use href="#i-log" /></svg><span>Log<small>紀錄</small></span></span>
+            <span class="off" title="Trends 頁還沒開放"><svg class="ic" aria-hidden="true"><use href="#i-trends" /></svg><span>Trends<small>趨勢</small></span></span>
+        </div>
+
+        <div class="side-user">
+            <button type="button" data-menu="userMenu" aria-haspopup="menu" aria-expanded="false" aria-label="帳號選單">
+                <span class="avatar av-@me.AvatarColor">@me.Initial</span>
+                <span class="who-name">@me.UserName<small title="@me.Email">@me.Email</small></span>
+                <svg class="ic" aria-hidden="true"><use href="#i-updown" /></svg>
+            </button>
+        </div>
+    </nav>
+
+    <main class="page">
+        @RenderBody()
+    </main>
+
+    <nav class="tabbar" aria-label="主選單">
+        <a href="@Url.Action("Index", "Goal")" class="@(nav == "goal" ? "on" : null)"><svg class="ic" aria-hidden="true"><use href="#i-goal" /></svg>Goal</a>
+        <span class="off"><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg>Try</span>
+        <span class="off"><svg class="ic" aria-hidden="true"><use href="#i-log" /></svg>Log</span>
+        <span class="off"><svg class="ic" aria-hidden="true"><use href="#i-trends" /></svg>Trends</span>
+        <button type="button" data-menu="userMenu" aria-haspopup="menu" aria-expanded="false"><span class="avatar av-@me.AvatarColor">@me.Initial</span>帳號</button>
+    </nav>
+
+    <div class="menu" id="userMenu" hidden>
+        @using (Html.BeginForm("Logout", "Account", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <button type="submit" class="danger"><svg class="ic" aria-hidden="true"><use href="#i-logout" /></svg>登出</button>
+        }
+    </div>
+
+    <script src="~/Scripts/app.js"></script>
+    @RenderSection("Scripts", required: false)
+</body>
+</html>
