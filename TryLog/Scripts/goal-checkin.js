@@ -364,6 +364,7 @@
   function pickBells() {
     var hero = $('hero');
     var now = +hero.dataset.now + Math.floor((Date.now() - heroLoadedAt) / 60000);
+    if (now >= 24 * 60) { reloadForNewDay(); return; }
     var bells = [].slice.call(hero.querySelectorAll('.bell')), late = null, soon = null;
     bells.forEach(function (b) {
       var p = b.dataset.time.split(':'), m = +p[0] * 60 + +p[1];
@@ -405,6 +406,18 @@
     });
   });
   setInterval(pickBells, 60000);
+  // 手機鎖屏或切到別的分頁時計時器會被延後，切回來馬上重挑
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) pickBells();
+  });
+
+  // 頁面從前一天開到過了午夜，整頁的「今天」都變了（今天卡、表格、補記範圍），直接重新整理
+  function reloadForNewDay() {
+    // 正在傳照片、心得還沒存、或開著視窗（例如填到一半的編輯目標）時先不動，下一次檢查再說
+    if (noteDraft) { flushNote(); return; }
+    if (uploading || document.querySelector('dialog[open]')) return;
+    location.reload();
+  }
 
   // ---- 心情 ----
   function hideMoodPop() { moodPop.hidden = true; moodFor = null; }
