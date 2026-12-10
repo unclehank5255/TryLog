@@ -4,7 +4,7 @@
 .try-head { position: relative; display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
 .try-head h1 { margin: 0; font-size: 1.6rem; font-weight: 800; letter-spacing: -.01em; }
 .try-head p { margin: 4px 0 0; color: var(--sub); font-size: 14px; }
-.try-head > .btn { margin-left: auto; }
+.try-head > .btn { margin-left: auto; padding: 8px 14px; font-size: 14px; }
 .m-act { display: none; }
 
 /* ---- 統計卡 ---- */
@@ -68,9 +68,9 @@
 
 .act { text-align: right; }
 .chev { color: var(--faint); font-size: 20px; }
-.sbtn { padding: 6px 12px; border: 0; border-radius: 6px; background: var(--card); box-shadow: inset 0 0 0 1px var(--dash); color: var(--blue); font-size: 13px; font-weight: 500; letter-spacing: .02em; white-space: nowrap; }
-.sbtn:hover { background: var(--hover); }
-.sbtn.w { box-shadow: inset 0 0 0 1px light-dark(#F3D3A4, #6B4A1E); color: var(--wait); }
+.sbtn { padding: 6px 12px; border: 0; border-radius: 999px; background: var(--fill-2); color: var(--blue); font-size: 13px; font-weight: 500; letter-spacing: .02em; white-space: nowrap; }
+.sbtn:hover:not(:disabled) { filter: brightness(.95); }
+.sbtn.w { color: var(--wait); }
 
 /* ---- 還沒有方法時的說明 ---- */
 .ob-row { padding: 22px 20px 24px; }
