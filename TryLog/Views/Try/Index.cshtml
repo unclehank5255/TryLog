@@ -1,0 +1,205 @@
+﻿@using TryLog.ViewModels.Trys
+@model TryIndexViewModel
+@{
+    ViewBag.Title = "Try";
+    ViewBag.Nav = "try";
+    Layout = "~/Views/Shared/_AppLayout.cshtml";
+    var pending = Model.Tries.Where(t => t.Status == StatusEnum.PendingEvaluation).ToList();
+    var running = Model.Tries.Where(t => t.Status != StatusEnum.PendingEvaluation).ToList();
+    bool isEmpty = Model.Tries.Count == 0;
+    Func<DateTime, string> md = d => d.Month + "/" + d.Day;
+}
+@section Styles {
+    <link href="~/Content/try.css" rel="stylesheet">
+}
+
+<div class="try-head">
+    <div>
+        <h1>Try 嘗試</h1>
+        <p>每個目標一次試一個方法，試完再評估有沒有用。</p>
+    </div>
+    @if (Model.HasGoals)
+    {
+        <button type="button" class="btn primary" data-new-try>試試新方法</button>
+        <button type="button" class="m-act" data-new-try aria-label="試試新方法"><svg class="ic" aria-hidden="true"><use href="#i-plus" /></svg></button>
+    }
+    else
+    {
+        <button type="button" class="btn primary" disabled title="先到 Goal 新增目標">試試新方法</button>
+    }
+</div>
+
+<div class="try-stats">
+    <div class="stat@(Model.PendingEvaluation > 0 ? " warn" : null)">
+        <small>待評估</small>
+        <b>@Model.PendingEvaluation<span> 個</span></b>
+        <em>@(Model.PendingEvaluation > 0 ? "試完了，等你決定有沒有用" : "試完的方法會在這裡等你評估")</em>
+    </div>
+    <div class="stat">
+        <small>進行中</small>
+        <b>@Model.InProgress<span> 個</span></b>
+        <em>@(Model.SoonestDaysLeft == null ? (Model.InProgress > 0 ? "都在沿用中" : "還沒有在試的方法")
+             : Model.SoonestDaysLeft == 0 ? "最快今天結束" : "最快 " + Model.SoonestDaysLeft + " 天後結束")</em>
+    </div>
+    <div class="stat">
+        <small><span class="dk">目前沒有方法</span><span class="mo">沒方法</span></small>
+        <b>@Model.NoMethod<span> 個目標</span></b>
+        <em>@(!Model.HasGoals ? "先到 Goal 新增目標" : isEmpty ? "幫它挑一個方法試試看" : "還沒在試任何方法")</em>
+    </div>
+</div>
+
+<button type="button" class="lg-btn" aria-expanded="false" aria-controls="tryLegend"><svg class="ic" aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20Zm0,192a84,84,0,1,1,84-84A84.09,84.09,0,0,1,128,212Zm12-84v40a12,12,0,0,1-24,0V128a12,12,0,0,1,0-24A12,12,0,0,1,140,128ZM112,84a16,16,0,1,1,16,16A16,16,0,0,1,112,84Z" /></svg><span>圖例</span></button>
+<div class="try-legend" id="tryLegend">
+    <span><i class="d ok"></i>做到</span>
+    <span><i class="d no"></i>沒做到</span>
+    <span><i class="d skip"></i>跳過</span>
+    <span><i class="d e"></i>沒記錄</span>
+    <span><i class="d today"></i>今天</span>
+    <span><i class="d f"></i>還沒到</span>
+    <span class="sep">一個點＝一天，每 7 天空一格</span>
+</div>
+
+<div class="try-table">
+    <div class="tr th"><div>方法</div><div>期間</div><div>這輪每一天</div><div>做到</div><div></div></div>
+
+    @if (isEmpty)
+    {
+        <div class="ob-row">
+            <h2>還沒有在試的方法</h2>
+            <ol class="ob-steps">
+                <li class="@(Model.HasGoals ? "done" : null)"><b>設一個目標@(Model.HasGoals ? Html.Raw("<em>已完成</em>") : null)</b><span>例如「睡前不滑手機」</span></li>
+                <li><b>試一個方法</b><span>例如「睡前把手機放客廳」</span></li>
+                <li><b>試 1～4 週</b><span>每天照常在 Goal 打卡</span></li>
+                <li><b>回來評估</b><span>有用就留下，沒用就換一個</span></li>
+            </ol>
+            <p>試過的方法都會留在 Log，下次卡住時，回頭看就知道什麼對你有用。</p>
+            @if (Model.HasGoals)
+            {
+                <button type="button" class="go" data-new-try>試試新方法</button>
+            }
+            else
+            {
+                <a class="go" href="@Url.Action("Index", "Goal")">到 Goal 新增目標</a>
+            }
+        </div>
+    }
+    else
+    {
+        if (pending.Count > 0)
+        {
+            <div class="grp pend"><span><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg>待評估</span><em>@pending.Count</em></div>
+            foreach (var row in pending)
+            {
+                @TryRow(row, md)
+            }
+        }
+        if (running.Count > 0)
+        {
+            <div class="grp"><span><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg>進行中</span><em>@running.Count</em></div>
+            foreach (var row in running)
+            {
+                @TryRow(row, md)
+            }
+        }
+        if (Model.NoMethodGoals.Count > 0)
+        {
+            <div class="grp none"><span><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg>目前沒有方法</span><em>@Model.NoMethodGoals.Count</em></div>
+            foreach (var goal in Model.NoMethodGoals)
+            {
+                <div class="tr">
+                    <div class="m">
+                        <b>@goal.Name</b>
+                        <small>@(goal.TriedCount > 0 ? "目前沒有方法" : goal.HasStarted ? "還沒用方法（第 " + goal.DayNumber + " 天）" : md(goal.StartDate) + " 開始")</small>
+                    </div>
+                    <div class="when muted">—</div>
+                    <div class="muted">—</div>
+                    <div class="muted">—</div>
+                    <div class="act"><button type="button" class="sbtn" data-new-try="@goal.Id">試試新方法</button></div>
+                </div>
+            }
+        }
+    }
+</div>
+
+@if (!isEmpty)
+{
+    <div class="tbar" id="tryHint" hidden>點一列打開這輪紀錄。試完的方法會移到「待評估」，按「評估」決定有沒有用。<button type="button" class="hint-x" aria-label="不再顯示這個提示">×</button></div>
+}
+
+@helper TryRow(TryRowViewModel row, Func<DateTime, string> md)
+{
+    bool adopted = row.Status == StatusEnum.StillInUse;
+    <div class="tr click" data-try="@row.Id" tabindex="0">
+        <div class="m">
+            <b>@row.MethodName @if (adopted)
+            {<span class="adopt-box">沿用中</span>}</b>
+            <small>@row.GoalName・第 @row.AttemptNo 次@(adopted ? "・評估有用" : null)</small>
+        </div>
+        <div class="when">
+            @if (adopted)
+            {
+                @:@md(row.AdoptedFrom) 起<small>沿用第 @row.DayCount 天</small>
+            }
+            else if (row.Status == StatusEnum.PendingEvaluation)
+            {
+                @:@md(row.StartDate)～@md(row.EndDate)<small class="late">@(row.DayCount == 0 ? "今天結束" : "已結束 " + row.DayCount + " 天")</small>
+            }
+            else
+            {
+                @:@md(row.StartDate)～@md(row.EndDate)<small>@(row.DayCount == 0 ? "今天最後一天" : "還剩 " + row.DayCount + " 天")</small>
+            }
+        </div>
+        <div>
+            <div class="dots" aria-hidden="true">
+                @for (int i = 0; i < row.Dots.Count; i++)
+                {
+                    if (i > 0 && i % 7 == 0)
+                    {
+                        <i class="gap"></i>
+                    }
+                    <i class="@DotClass(row.Dots[i])"></i>
+                }
+            </div>
+            @if (adopted)
+            {
+                <small class="adopt-win">最近 @row.Dots.Count 天</small>
+            }
+        </div>
+        <div>
+            <div class="got"><b>@row.DoneCount</b><span>／@row.TargetCount 天</span><div class="pb"><i style="width:@(row.Percent)%"></i></div></div>
+        </div>
+        <div class="act">
+            @if (row.Status == StatusEnum.PendingEvaluation)
+            {
+                <button type="button" class="sbtn w" data-evaluate="@row.Id">評估</button>
+            }
+            else if (adopted)
+            {
+                <button type="button" class="sbtn" data-new-try="@row.GoalId">試試新方法</button>
+            }
+            else
+            {
+                <span class="chev" aria-hidden="true">›</span>
+            }
+        </div>
+    </div>
+}
+
+@functions {
+    static string DotClass(DayDotsStatus status)
+    {
+        switch (status)
+        {
+            case DayDotsStatus.Done: return "ok";
+            case DayDotsStatus.Missed: return "no";
+            case DayDotsStatus.Skipped: return "skip";
+            case DayDotsStatus.IsToday: return "today";
+            case DayDotsStatus.Future: return "f";
+            default: return "e";
+        }
+    }
+}
+
+@section Scripts {
+    <script src="~/Scripts/try.js"></script>
+}

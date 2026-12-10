@@ -153,6 +153,7 @@
     <Compile Include="Controllers\AppController.cs" />
     <Compile Include="Controllers\GoalController.cs" />
     <Compile Include="Controllers\HomeController.cs" />
+    <Compile Include="Controllers\TryController.cs" />
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>
@@ -190,6 +191,7 @@
     <Compile Include="Service\TimeZoneHelper.cs" />
     <Compile Include="Service\TokenHelper.cs" />
     <Compile Include="Service\AuthService.cs" />
+    <Compile Include="Service\TryPageService.cs" />
     <Compile Include="ViewModels\Account\ForgotPasswordViewModel.cs" />
     <Compile Include="ViewModels\Account\LoginViewModel.cs" />
     <Compile Include="ViewModels\Account\ResetPasswordViewModel.cs" />
@@ -199,6 +201,8 @@
     <Compile Include="ViewModels\Goals\GoalIndexViewModel.cs" />
     <Compile Include="ViewModels\LayoutUserViewModel.cs" />
     <Compile Include="ViewModels\MethodStatus.cs" />
+    <Compile Include="ViewModels\Trys\TryFormViewModel.cs" />
+    <Compile Include="ViewModels\Trys\TryIndexViewModel.cs" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="Content\bootstrap-grid.css" />
@@ -276,6 +280,8 @@
     <Content Include="Views\Home\About.cshtml" />
     <Content Include="Views\Home\Contact.cshtml" />
     <Content Include="Views\Home\Index.cshtml" />
+    <Content Include="Views\Try\Index.cshtml" />
+    <Content Include="Views\Try\_EvaluateDialog.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />
