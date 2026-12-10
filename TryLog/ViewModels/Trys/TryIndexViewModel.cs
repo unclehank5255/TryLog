@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using TryLog.ViewModels.Goals;
 
 namespace TryLog.ViewModels.Trys
 {
@@ -20,6 +21,29 @@ namespace TryLog.ViewModels.Trys
         /// <summary>已經排好順序：待評估、進行中、沿用中。</summary>
         public List<TryRowViewModel> Tries { get; set; } = new List<TryRowViewModel>();
         public List<NoMethodGoalViewModel> NoMethodGoals { get; set; } = new List<NoMethodGoalViewModel>();
+        public DateTime Today { get; set; }
+
+        /// <summary>「試試新方法」視窗的目標選單，每個目標一個。</summary>
+        public List<NewTryChoiceViewModel> Choices { get; set; } = new List<NewTryChoiceViewModel>();
+        public TryFormViewModel Form { get; set; } = new TryFormViewModel();
+        /// <summary>送出有錯時，重新畫頁面要直接打開視窗。</summary>
+        public bool ShowForm { get; set; }
+    }
+
+    /// <summary>
+    /// 新方法視窗裡的一個目標選項：能不能選、選了要顯示的頻率和上一輪卡在哪。
+    /// </summary>
+    public class NewTryChoiceViewModel
+    {
+        public int GoalId { get; set; }
+        public string Name { get; set; }
+        /// <summary>不能選的原因，例如「正在試：X」；可以選就是 null。</summary>
+        public string BlockedReason { get; set; }
+        public bool IsAdopted { get; set; }
+        public int NextAttemptNo { get; set; }
+        public string FrequencyText { get; set; }
+        public string LastMethodName { get; set; }
+        public string LastMinus { get; set; }
     }
 
     /// <summary>

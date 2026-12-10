@@ -8,6 +8,7 @@
     var running = Model.Tries.Where(t => t.Status != StatusEnum.PendingEvaluation).ToList();
     bool isEmpty = Model.Tries.Count == 0;
     Func<DateTime, string> md = d => d.Month + "/" + d.Day;
+    bool canStart = Model.Choices.Any(c => c.BlockedReason == null);
 }
 @section Styles {
     <link href="~/Content/try.css" rel="stylesheet">
@@ -18,14 +19,14 @@
         <h1>Try 嘗試</h1>
         <p>每個目標一次試一個方法，試完再評估有沒有用。</p>
     </div>
-    @if (Model.HasGoals)
+    @if (canStart)
     {
         <button type="button" class="btn primary" data-new-try>試試新方法</button>
         <button type="button" class="m-act" data-new-try aria-label="試試新方法"><svg class="ic" aria-hidden="true"><use href="#i-plus" /></svg></button>
     }
     else
     {
-        <button type="button" class="btn primary" disabled title="先到 Goal 新增目標">試試新方法</button>
+        <button type="button" class="btn primary" disabled title="@(Model.HasGoals ? "每個目標都在試方法了" : "先到 Goal 新增目標")">試試新方法</button>
     }
 </div>
 
@@ -114,7 +115,7 @@
                     <div class="when muted">—</div>
                     <div class="muted">—</div>
                     <div class="muted">—</div>
-                    <div class="act"><button type="button" class="sbtn" data-new-try="@goal.Id">試試新方法</button></div>
+                    <div class="act"><button type="button" class="sbtn" data-new-try="@goal.Id" disabled="@(!goal.HasStarted)" title="@(goal.HasStarted ? null : "目標開始後才能試方法")">試試新方法</button></div>
                 </div>
             }
         }
@@ -125,6 +126,8 @@
 {
     <div class="tbar" id="tryHint" hidden>點一列打開這輪紀錄。試完的方法會移到「待評估」，按「評估」決定有沒有用。<button type="button" class="hint-x" aria-label="不再顯示這個提示">×</button></div>
 }
+
+@Html.Partial("_NewTryDialog", Model)
 
 @helper TryRow(TryRowViewModel row, Func<DateTime, string> md)
 {

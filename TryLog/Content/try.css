@@ -125,3 +125,21 @@
 
   .tbar { bottom: calc(52px + env(safe-area-inset-bottom)); left: 0; padding: 12px 16px 16px; font-size: 13px; }
 }
+.sbtn:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---- 試試新方法視窗 ---- */
+.dlg-meta { margin-top: 2px; color: var(--sub); font-size: 13px; }
+.adopt-note { margin: 4px 0 14px; padding: 10px 12px; border-radius: 10px; background: light-dark(#E8F5EC, #1C3C26); color: light-dark(#1E6437, #A0E6B4); font-size: 13px; line-height: 1.6; }
+.lastminus { margin: 4px 0 14px; padding: 9px 12px; border-radius: 8px; background: light-dark(#FBEDE7, #3A2420); color: var(--text-2); font-size: 13px; line-height: 1.6; }
+.lastminus b { color: var(--no); }
+.seg { display: flex; padding: 3px; border-radius: 11px; background: var(--dlg-fill); }
+.seg label { flex: 1; padding: 7px 0; border-radius: 9px; color: var(--sub); font-size: .86rem; text-align: center; cursor: pointer; }
+.seg label:has(:checked) { background: light-dark(#FFFFFF, #636366); box-shadow: 0 1px 2px rgba(0, 0, 0, .1); color: var(--text); font-weight: 600; }
+.seg label:has(:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
+.seg input { position: absolute; opacity: 0; pointer-events: none; }
+.input.ro { display: flex; justify-content: space-between; color: var(--text-2); }
+.input.ro small { color: var(--faint); }
+select.input:disabled { color: var(--sub); opacity: 1; }
+.prevbox { padding: 10px 12px; border: 1px dashed var(--dash); border-radius: 8px; background: var(--dlg-field); font-size: 14px; }
+.prevbox small { display: block; color: var(--sub); font-size: 12px; }
+.prevbox b { color: var(--blue); }

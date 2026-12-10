@@ -62,8 +62,53 @@ namespace TryLog.Service
                 SoonestDaysLeft = running.Count == 0 ? (int?)null : running.Min(t => t.DayCount),
                 HasGoals = goals.Count > 0,
                 Tries = tries,
-                NoMethodGoals = noMethodGoals
+                NoMethodGoals = noMethodGoals,
+                Today = today,
+                Choices = goals.Select(g => BuildChoice(g, today)).ToList()
             };
+        }
+
+        /// <summary>這個目標現在不能開新方法的原因；可以開就回傳 null。</summary>
+        public static string BlockedReason(Goal goal, DateTime today)
+        {
+            if (goal.StartDate > today)
+            {
+                return goal.StartDate.Month + "/" + goal.StartDate.Day + " 才開始";
+            }
+
+            Attempt current = GoalCalendar.CurrentAttempt(goal.Attempts, today);
+            switch (GoalCalendar.StatusOf(current, today))
+            {
+                case MethodStatus.InProgress:
+                    return "正在試：" + current.Content;
+                case MethodStatus.Pending:
+                    return "待評估：" + current.Content;
+                default:
+                    return null;
+            }
+        }
+
+        private static NewTryChoiceViewModel BuildChoice(Goal goal, DateTime today)
+        {
+            Attempt last = GoalCalendar.CurrentAttempt(goal.Attempts, today);
+            DateTime scheduleDate = goal.StartDate > today ? goal.StartDate : today;
+            return new NewTryChoiceViewModel
+            {
+                GoalId = goal.Id,
+                Name = goal.Name,
+                BlockedReason = BlockedReason(goal, today),
+                IsAdopted = GoalCalendar.StatusOf(last, today) == MethodStatus.Adopted,
+                NextAttemptNo = NextAttemptNo(goal),
+                FrequencyText = GoalCalendar.FrequencyText(GoalCalendar.ScheduleOn(goal.Schedules, scheduleDate)),
+                LastMethodName = last?.Content,
+                LastMinus = last?.Minus
+            };
+        }
+
+        /// <summary>下一個方法的編號；今天取消的方法已經刪掉，不會佔號碼。</summary>
+        public static int NextAttemptNo(Goal goal)
+        {
+            return goal.Attempts.Count == 0 ? 1 : goal.Attempts.Max(a => a.AttemptNo) + 1;
         }
 
         private Task<List<Goal>> LoadGoalsAsync(int userId)

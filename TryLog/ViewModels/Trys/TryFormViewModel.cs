@@ -1,33 +1,32 @@
-﻿using System;
-using System.Collections.Generic;
+﻿using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
 using System.Linq;
-using System.Web;
-using System.Web.Mvc;
 
 namespace TryLog.ViewModels.Trys
 {
+    /// <summary>
+    /// 「試試新方法」表單送回來的欄位。
+    /// 目標能不能開新方法要查資料庫，放在 Controller 檢查。
+    /// </summary>
     public class TryFormViewModel : IValidatableObject
     {
-        // 使用者目前選取的值（提交表單時帶回後端）
-        [Required(ErrorMessage = "請選擇目標")]
-        public int? SelectedCategoryId { get; set; }
+        public static readonly int[] AllowedDays = { 7, 14, 21, 28 };
 
-        // 下拉選單的選項清單
-        public IEnumerable<SelectListItem> CategoryOptions { get; set; } = new List<SelectListItem>();
-       
+        [Required(ErrorMessage = "請選擇目標")]
+        public int? GoalId { get; set; }
+
         [Required(ErrorMessage = "請輸入具體作法")]
-        public string Action { get; set; }
-        public string Frequency { get; set; }
-        public string Preview { get; set; }
-        public int TrialDays { get; set; }
+        [StringLength(30, ErrorMessage = "具體作法最多 30 個字")]
+        public string Action { get; set; } = string.Empty;
+
+        public int TrialDays { get; set; } = 7;
+
+        /// <summary>試驗天數只能是 1～4 週。</summary>
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
-            var allowedDays = new[] { 7, 14, 21, 28 };
-            if (!allowedDays.Contains(TrialDays))
+            if (!AllowedDays.Contains(TrialDays))
             {
-                yield return new ValidationResult("試驗天數必須是 7、14、21 或 28 天",
-                    new[] { nameof(TrialDays) });
+                yield return new ValidationResult("試驗天數必須是 7、14、21 或 28 天", new[] { nameof(TrialDays) });
             }
         }
     }
