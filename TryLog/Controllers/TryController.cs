@@ -156,5 +156,57 @@ namespace TryLog.Controllers
             return RedirectToAction("Index");
 
         }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> Cancel(int goalId, int attemptNo)
+        {
+            Attempt attempt = await db.Attempts.SingleOrDefaultAsync(a => a.GoalId == goalId && a.AttemptNo == attemptNo && a.Goal.UserId == CurrentUser.Id && a.Goal.ArchivedAt == null);
+            if (attempt == null)
+            {
+                return HttpNotFound();
+            }
+            DateTime utcNow = DateTime.UtcNow;                              // 時間點
+            DateTime today = TimeZoneHelper.GetToday(CurrentUser, utcNow);  // 使用者的日期：給日期比較用
+            AttemptStatus status = GoalCalendar.StatusOf(attempt, today);
+            if (status != AttemptStatus.InProgress && status != AttemptStatus.Pending)
+            {
+                return new HttpStatusCodeResult(HttpStatusCode.Conflict, "不允許這個操作");
+            }
+            if (attempt.StartDate != today)
+            {
+                // 還沒過一天就取消，因為可能是誤觸
+                return new HttpStatusCodeResult(HttpStatusCode.BadRequest, "不允許這個操作");
+            }
+            db.Attempts.Remove(attempt);
+            await db.SaveChangesAsync();
+            return RedirectToAction("Index");
+        }
+
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> Rename(int goalId, int attemptNo, string newName)
+        {
+            Attempt attempt = await db.Attempts.SingleOrDefaultAsync(a => a.GoalId == goalId && a.AttemptNo == attemptNo && a.Goal.UserId == CurrentUser.Id && a.Goal.ArchivedAt == null);
+            if (attempt == null)
+            {
+                return HttpNotFound();
+            }
+            if (string.IsNullOrWhiteSpace(newName))
+            {
+                ModelState.AddModelError("newName", "請輸入方法名稱");
+            }
+            else if (newName.Trim().Length > 30)
+            {
+                ModelState.AddModelError("newName", "方法名稱最多 30 字");
+            }
+            if (!ModelState.IsValid)
+            {
+                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
+            }
+            attempt.Content = newName.Trim();
+            await db.SaveChangesAsync();
+            return RedirectToAction("Index");
+        }
     }
 }
