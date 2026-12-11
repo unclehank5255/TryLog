@@ -77,21 +77,21 @@ namespace TryLog.Service
         }
 
         /// <summary>封存前要告訴使用者的後果；沒有方法（或方法沒用）就回傳 null，直接封存。</summary>
-        private static string ArchiveMessageFor(Attempt method, MethodStatus status, DateTime today)
+        private static string ArchiveMessageFor(Attempt attempt, AttemptStatus status, DateTime today)
         {
             switch (status)
             {
-                case MethodStatus.InProgress:
-                    if (method.StartDate == today)
+                case AttemptStatus.InProgress:
+                    if (attempt.StartDate == today)
                     {
-                        return "「" + method.Content + "」今天才開始。封存的話，這個實驗會直接取消，不留紀錄；今天的打卡和心得都還在。";
+                        return "「" + attempt.Content + "」今天才開始。封存的話，這個實驗會直接取消，不留紀錄；今天的打卡和心得都還在。";
                     }
-                    string end = method.EndDate.Month + "/" + method.EndDate.Day;
-                    return "「" + method.Content + "」還在試，到 " + end + " 結束。封存期間不用打卡，但這幾天會算沒做到。" + end + " 前恢復可以繼續試。";
-                case MethodStatus.Pending:
-                    return "「" + method.Content + "」這輪已經結束，還沒評估。封存後一樣可以到 Log 評估。恢復目標後，它還是待評估。";
-                case MethodStatus.Adopted:
-                    return "「" + method.Content + "」評估過有用，現在沿用中。封存後不用再打卡，評估結果都留在 Log。恢復目標後會繼續沿用。";
+                    string end = attempt.EndDate.Month + "/" + attempt.EndDate.Day;
+                    return "「" + attempt.Content + "」還在試，到 " + end + " 結束。封存期間不用打卡，但這幾天會算沒做到。" + end + " 前恢復可以繼續試。";
+                case AttemptStatus.Pending:
+                    return "「" + attempt.Content + "」這輪已經結束，還沒評估。封存後一樣可以到 Log 評估。恢復目標後，它還是待評估。";
+                case AttemptStatus.Adopted:
+                    return "「" + attempt.Content + "」評估過有用，現在沿用中。封存後不用再打卡，評估結果都留在 Log。恢復目標後會繼續沿用。";
                 default:
                     return null;
             }
@@ -263,8 +263,8 @@ namespace TryLog.Service
             Dictionary<DateTime, CheckInStatus> checkIns = byDate.Values
                 .Where(r => r.Status != null)
                 .ToDictionary(r => r.Date, r => r.Status.Value);
-            Attempt method = GoalCalendar.CurrentAttempt(goal.Attempts, today);
-            MethodStatus status = GoalCalendar.StatusOf(method, today);
+            Attempt attempt = GoalCalendar.CurrentAttempt(goal.Attempts, today);
+            AttemptStatus status = GoalCalendar.StatusOf(attempt, today);
             // 未來才開始的目標，今天還沒有生效的頻率，要看開始日那天的
             DateTime scheduleDate = goal.StartDate > today ? goal.StartDate : today;
 
@@ -281,7 +281,7 @@ namespace TryLog.Service
                 EditFrequencyType = latest.FrequencyType,
                 EditDaysPerWeek = latest.DaysPerWeek ?? GoalCalendar.DaysInWeek,
                 EditWeekdays = latest.Weekdays,
-                ArchiveMessage = ArchiveMessageFor(method, status, today),
+                ArchiveMessage = ArchiveMessageFor(attempt, status, today),
                 IsPinned = goal.IsPinned,
                 StartDate = goal.StartDate,
                 HasStarted = goal.StartDate <= today,
@@ -293,16 +293,16 @@ namespace TryLog.Service
                 WeekTarget = GoalCalendar.WeekTarget(goal, weekStart),
                 ReachedWeeks = GoalCalendar.ReachedWeeks(
                     goal, checkIns.Where(c => c.Value == CheckInStatus.Done).Select(c => c.Key), today),
-                MethodStatus = status,
-                MethodName = method?.Content,
+                AttemptStatus = status,
+                AttemptContent = attempt?.Content,
                 Cells = cells
             };
 
-            if (status == MethodStatus.InProgress || status == MethodStatus.Pending)
+            if (status == AttemptStatus.InProgress || status == AttemptStatus.Pending)
             {
-                var duringMethod = checkIns.Where(c => c.Key >= method.StartDate && c.Key <= method.EndDate).ToList();
-                row.MethodDone = duringMethod.Count(c => c.Value == CheckInStatus.Done);
-                row.MethodMissed = duringMethod.Count(c => c.Value == CheckInStatus.Missed);
+                var duringAttempt = checkIns.Where(c => c.Key >= attempt.StartDate && c.Key <= attempt.EndDate).ToList();
+                row.AttemptDone = duringAttempt.Count(c => c.Value == CheckInStatus.Done);
+                row.AttemptMissed = duringAttempt.Count(c => c.Value == CheckInStatus.Missed);
             }
             return row;
         }
@@ -326,7 +326,7 @@ namespace TryLog.Service
                 IsFuture = isFuture,
                 IsTooOld = date < CheckInRules.EarliestEditable(today),
                 LockReason = lockReason,
-                PendingMethod = lockReason == null && !isFuture ? CheckInRules.PendingMethodOn(goal.Attempts, date, today) : null
+                PendingAttempt = lockReason == null && !isFuture ? CheckInRules.PendingAttemptOn(goal.Attempts, date, today) : null
             };
         }
 

@@ -52,7 +52,7 @@ namespace TryLog.Service
         }
 
         /// <summary>這一天屬於「試完了還沒評估」的方法時，回傳方法名稱。</summary>
-        public static string PendingMethodOn(IEnumerable<Attempt> attempts, DateTime date, DateTime today)
+        public static string PendingAttemptOn(IEnumerable<Attempt> attempts, DateTime date, DateTime today)
         {
             Attempt attempt = AttemptOn(attempts, date);
             return attempt != null && attempt.Result == null && attempt.EndDate < today ? attempt.Content : null;

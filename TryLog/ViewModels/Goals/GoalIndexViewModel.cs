@@ -75,10 +75,10 @@ namespace TryLog.ViewModels.Goals
         public int WeekDone { get; set; }
         public int WeekTarget { get; set; }
         public int ReachedWeeks { get; set; }
-        public MethodStatus MethodStatus { get; set; }
-        public string MethodName { get; set; }
-        public int MethodDone { get; set; }
-        public int MethodMissed { get; set; }
+        public AttemptStatus AttemptStatus { get; set; }
+        public string AttemptContent { get; set; }
+        public int AttemptDone { get; set; }
+        public int AttemptMissed { get; set; }
         public List<GoalCellViewModel> Cells { get; set; }
 
         /// <summary>編輯視窗要帶入的「為什麼想做」。</summary>
@@ -118,7 +118,7 @@ namespace TryLog.ViewModels.Goals
         public string LockReason { get; set; }
 
         /// <summary>這天屬於待評估的方法時是方法名稱，補記時提醒要再去評估。</summary>
-        public string PendingMethod { get; set; }
+        public string PendingAttempt { get; set; }
 
         /// <summary>是不是還沒到的日子（不能點，也不用提示）。</summary>
         public bool IsFuture { get; set; }

@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.ComponentModel.DataAnnotations;
 using TryLog.ViewModels.Goals;
 
 namespace TryLog.ViewModels.Trys
@@ -13,27 +14,29 @@ namespace TryLog.ViewModels.Trys
         public int PendingEvaluation { get; set; }
         /// <summary>進行中的數量，含沿用中（11/25 決定）。</summary>
         public int InProgress { get; set; }
-        public int NoMethod { get; set; }
+        public int NoAttempt { get; set; }
         /// <summary>進行中的實驗最快幾天後結束；沒有進行中的實驗就是 null。</summary>
         public int? SoonestDaysLeft { get; set; }
         public bool HasGoals { get; set; }
 
         /// <summary>已經排好順序：待評估、進行中、沿用中。</summary>
-        public List<TryRowViewModel> Tries { get; set; } = new List<TryRowViewModel>();
-        public List<NoMethodGoalViewModel> NoMethodGoals { get; set; } = new List<NoMethodGoalViewModel>();
+        public List<AttemptRowViewModel> Attempts { get; set; } = new List<AttemptRowViewModel>();
+        public List<NoAttemptGoalViewModel> NoAttemptGoals { get; set; } = new List<NoAttemptGoalViewModel>();
         public DateTime Today { get; set; }
 
         /// <summary>「試試新方法」視窗的目標選單，每個目標一個。</summary>
-        public List<NewTryChoiceViewModel> Choices { get; set; } = new List<NewTryChoiceViewModel>();
+        public List<NewAttemptChoiceViewModel> Choices { get; set; } = new List<NewAttemptChoiceViewModel>();
         public TryFormViewModel Form { get; set; } = new TryFormViewModel();
+        public TryEvaluateViewModel Evaluate { get; set; } = new TryEvaluateViewModel();
         /// <summary>送出有錯時，重新畫頁面要直接打開視窗。</summary>
         public bool ShowForm { get; set; }
+
     }
 
     /// <summary>
     /// 新方法視窗裡的一個目標選項：能不能選、選了要顯示的頻率和上一輪卡在哪。
     /// </summary>
-    public class NewTryChoiceViewModel
+    public class NewAttemptChoiceViewModel
     {
         public int GoalId { get; set; }
         public string Name { get; set; }
@@ -42,20 +45,25 @@ namespace TryLog.ViewModels.Trys
         public bool IsAdopted { get; set; }
         public int NextAttemptNo { get; set; }
         public string FrequencyText { get; set; }
-        public string LastMethodName { get; set; }
+        public string LastAttemptContent { get; set; }
         public string LastMinus { get; set; }
     }
 
     /// <summary>
     /// 列表的一列：一個目標目前的方法。
     /// </summary>
-    public class TryRowViewModel
+    public class AttemptRowViewModel
     {
         public int Id { get; set; }
-        public int GoalId { get; set; }
+
+        // hidden 欄位：正常一定會送；沒送代表 View 寫錯或被改過，第 1 站就擋下
+        [Required]
+        public int? GoalId { get; set; }
+
+        [Required]
+        public int? AttemptNo { get; set; }
         public string GoalName { get; set; }
-        public string MethodName { get; set; }
-        public int AttemptNo { get; set; }
+        public string AttemptContent { get; set; }
         public StatusEnum Status { get; set; }
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
@@ -78,7 +86,7 @@ namespace TryLog.ViewModels.Trys
     /// <summary>
     /// 目前沒有方法的目標：從沒試過，或上一個方法評估沒用。
     /// </summary>
-    public class NoMethodGoalViewModel
+    public class NoAttemptGoalViewModel
     {
         public int Id { get; set; }
         public string Name { get; set; }
@@ -88,6 +96,53 @@ namespace TryLog.ViewModels.Trys
         public DateTime StartDate { get; set; }
         /// <summary>目標開始第幾天。</summary>
         public int DayNumber { get; set; }
+    }
+
+    /// <summary>
+    /// 評估視窗：上半部是顯示用（GET 時從資料庫填），下半部是使用者送出的（POST 時接收）。
+    /// </summary>
+    public class TryEvaluateViewModel
+    {
+        // ===== 用來找出是哪一筆 Attempt（hidden 欄位送回來） =====
+
+        public int GoalId { get; set; }
+        public int AttemptNo { get; set; }   // 跟 GoalId 一起對到唯一一筆（IX_Goal_AttemptNo）
+
+        // ===== 顯示用：POST 時不相信這些值，要重畫就從資料庫重撈 =====
+
+        public string GoalName { get; set; }
+        public string AttemptContent { get; set; }
+        public DateTime StartDate { get; set; }
+        public DateTime EndDate { get; set; }
+        public string FrequencyText { get; set; }
+        public int DoneCount { get; set; }
+        public int TargetCount { get; set; }
+        public int Percent
+        {
+            get { return TargetCount == 0 ? 0 : Math.Min(100, DoneCount * 100 / TargetCount); }
+        }
+
+        // ===== 使用者輸入：POST 時接收 =====
+
+        // 三選一；? 讓「沒選」變成 null，[Required] 才擋得到
+        [Required(ErrorMessage = "請選擇這個方法有沒有用")]
+        public EvaluateChoice? Choice { get; set; }
+
+        // 只有選「還看不出來」才會送；其他兩個選項不會送，所以用 ? 允許 null
+        // [Range] 擋掉被亂改的值（例如 999）；null 不會被 [Range] 擋
+        [Range(1, 4, ErrorMessage = "再試幾週只能選 1～4 週")]
+        public int? ExtendWeeks { get; set; }
+
+        // 長度跟資料庫 Attempt.Plus 一致，超過就在第 1 站擋下，不會到存檔才炸掉
+        [StringLength(200, ErrorMessage = "Plus 最多 200 字")]
+        public string Plus { get; set; }
+
+        [StringLength(200, ErrorMessage = "Minus 最多 200 字")]
+        public string Minus { get; set; }
+
+        // 按的是「送出，試試新方法」→ true；其他送出按鈕 → false
+        // 不影響資料庫，只決定第 6 站送出後要不要打開新方法視窗
+        public bool OpenNewAttempt { get; set; }
     }
 
     public enum DayDotsStatus
@@ -105,5 +160,12 @@ namespace TryLog.ViewModels.Trys
         PendingEvaluation,
         InProgress,
         StillInUse
+    }
+    /// <summary>評估表單上使用者的選擇（只用在表單，不存資料庫）。</summary>
+    public enum EvaluateChoice
+    {
+        Useful,
+        NotUseful,
+        Undetermined   // 還看不出來 → 延長這一輪，Result 維持 null
     }
 }

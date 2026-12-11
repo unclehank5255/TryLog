@@ -33,9 +33,9 @@ namespace TryLog.Service
             List<Goal> goals = await LoadGoalsAsync(user.Id);
             ILookup<int, DayRecord> records = await LoadRecordsAsync(user.Id);
 
-            List<NoMethodGoalViewModel> noMethodGoals = goals
-                .Where(g => HasNoMethod(g, today))
-                .Select(g => new NoMethodGoalViewModel
+            List<NoAttemptGoalViewModel> noAttemptGoals = goals
+                .Where(g => HasNoAttempt(g, today))
+                .Select(g => new NoAttemptGoalViewModel
                 {
                     Id = g.Id,
                     Name = g.Name,
@@ -46,23 +46,23 @@ namespace TryLog.Service
                 })
                 .ToList();
 
-            List<TryRowViewModel> tries = goals
-                .Where(g => !HasNoMethod(g, today))
-                .Select(g => BuildTryRow(g, records[g.Id], today))
+            List<AttemptRowViewModel> attemptRows = goals
+                .Where(g => !HasNoAttempt(g, today))
+                .Select(g => BuildAttemptRow(g, records[g.Id], today))
                 .OrderBy(t => t.Status)
                 .ThenBy(t => t.Status == StatusEnum.StillInUse ? 0 : t.EndDate.Ticks)
                 .ToList();
 
-            List<TryRowViewModel> running = tries.Where(t => t.Status == StatusEnum.InProgress).ToList();
+            List<AttemptRowViewModel> running = attemptRows.Where(t => t.Status == StatusEnum.InProgress).ToList();
             return new TryIndexViewModel
             {
-                PendingEvaluation = tries.Count(t => t.Status == StatusEnum.PendingEvaluation),
-                InProgress = tries.Count(t => t.Status != StatusEnum.PendingEvaluation),
-                NoMethod = noMethodGoals.Count,
+                PendingEvaluation = attemptRows.Count(t => t.Status == StatusEnum.PendingEvaluation),
+                InProgress = attemptRows.Count(t => t.Status != StatusEnum.PendingEvaluation),
+                NoAttempt = noAttemptGoals.Count,
                 SoonestDaysLeft = running.Count == 0 ? (int?)null : running.Min(t => t.DayCount),
                 HasGoals = goals.Count > 0,
-                Tries = tries,
-                NoMethodGoals = noMethodGoals,
+                Attempts = attemptRows,
+                NoAttemptGoals = noAttemptGoals,
                 Today = today,
                 Choices = goals.Select(g => BuildChoice(g, today)).ToList()
             };
@@ -79,28 +79,28 @@ namespace TryLog.Service
             Attempt current = GoalCalendar.CurrentAttempt(goal.Attempts, today);
             switch (GoalCalendar.StatusOf(current, today))
             {
-                case MethodStatus.InProgress:
+                case AttemptStatus.InProgress:
                     return "正在試：" + current.Content;
-                case MethodStatus.Pending:
+                case AttemptStatus.Pending:
                     return "待評估：" + current.Content;
                 default:
                     return null;
             }
         }
 
-        private static NewTryChoiceViewModel BuildChoice(Goal goal, DateTime today)
+        private static NewAttemptChoiceViewModel BuildChoice(Goal goal, DateTime today)
         {
             Attempt last = GoalCalendar.CurrentAttempt(goal.Attempts, today);
             DateTime scheduleDate = goal.StartDate > today ? goal.StartDate : today;
-            return new NewTryChoiceViewModel
+            return new NewAttemptChoiceViewModel
             {
                 GoalId = goal.Id,
                 Name = goal.Name,
                 BlockedReason = BlockedReason(goal, today),
-                IsAdopted = GoalCalendar.StatusOf(last, today) == MethodStatus.Adopted,
+                IsAdopted = GoalCalendar.StatusOf(last, today) == AttemptStatus.Adopted,
                 NextAttemptNo = NextAttemptNo(goal),
                 FrequencyText = GoalCalendar.FrequencyText(GoalCalendar.ScheduleOn(goal.Schedules, scheduleDate)),
-                LastMethodName = last?.Content,
+                LastAttemptContent = last?.Content,
                 LastMinus = last?.Minus
             };
         }
@@ -133,37 +133,37 @@ namespace TryLog.Service
                 .ToLookup(c => c.GoalId);
         }
 
-        private static TryRowViewModel BuildTryRow(Goal goal, IEnumerable<DayRecord> records, DateTime today)
+        private static AttemptRowViewModel BuildAttemptRow(Goal goal, IEnumerable<DayRecord> records, DateTime today)
         {
-            Attempt method = GoalCalendar.CurrentAttempt(goal.Attempts, today);
-            StatusEnum status = MapStatus(GoalCalendar.StatusOf(method, today));
+            Attempt attempt = GoalCalendar.CurrentAttempt(goal.Attempts, today);
+            StatusEnum status = MapStatus(GoalCalendar.StatusOf(attempt, today));
             Dictionary<DateTime, CheckInStatus> byDate = records.ToDictionary(r => r.Date, r => r.Status);
 
-            var row = new TryRowViewModel
+            var row = new AttemptRowViewModel
             {
-                Id = method.Id,
+                Id = attempt.Id,
                 GoalId = goal.Id,
                 GoalName = goal.Name,
-                MethodName = method.Content,
-                AttemptNo = method.AttemptNo,
+                AttemptContent = attempt.Content,
+                AttemptNo = attempt.AttemptNo,
                 Status = status,
-                StartDate = method.StartDate,
-                EndDate = method.EndDate
+                StartDate = attempt.StartDate,
+                EndDate = attempt.EndDate
             };
 
-            DateTime from = method.StartDate;
-            DateTime to = method.EndDate;
+            DateTime from = attempt.StartDate;
+            DateTime to = attempt.EndDate;
             switch (status)
             {
                 case StatusEnum.InProgress:
-                    row.DayCount = (method.EndDate - today).Days;
+                    row.DayCount = (attempt.EndDate - today).Days;
                     break;
                 case StatusEnum.PendingEvaluation:
-                    row.DayCount = (today - method.EndDate).Days;
+                    row.DayCount = (today - attempt.EndDate).Days;
                     break;
                 default:
                     // 評估當天就是 EndDate，那天還算這輪；當天就沿用的話先從今天算第 1 天
-                    row.AdoptedFrom = method.EndDate < today ? method.EndDate.AddDays(1) : today;
+                    row.AdoptedFrom = attempt.EndDate < today ? attempt.EndDate.AddDays(1) : today;
                     row.DayCount = (today - row.AdoptedFrom).Days + 1;
                     from = today.AddDays(-Math.Min(row.DayCount, AdoptedWindowDays) + 1);
                     to = today;
@@ -181,7 +181,7 @@ namespace TryLog.Service
         /// 從 from 開始每 7 天一段，分別算應該做幾天、做到幾天，再加總。
         /// 一段的算法跟 GoalCalendar.WeekTarget 一樣，只是從方法開始日起算，不是週一。
         /// </summary>
-        private static void CountDone(Goal goal, Dictionary<DateTime, CheckInStatus> byDate, DateTime from, DateTime to, DateTime today, TryRowViewModel row)
+        private static void CountDone(Goal goal, Dictionary<DateTime, CheckInStatus> byDate, DateTime from, DateTime to, DateTime today, AttemptRowViewModel row)
         {
             for (DateTime chunk = from; chunk <= to; chunk = chunk.AddDays(GoalCalendar.DaysInWeek))
             {
@@ -209,13 +209,13 @@ namespace TryLog.Service
             }
         }
 
-        private static StatusEnum MapStatus(MethodStatus status)
+        private static StatusEnum MapStatus(AttemptStatus status)
         {
             switch (status)
             {
-                case MethodStatus.Pending:
+                case AttemptStatus.Pending:
                     return StatusEnum.PendingEvaluation;
-                case MethodStatus.Adopted:
+                case AttemptStatus.Adopted:
                     return StatusEnum.StillInUse;
                 default:
                     return StatusEnum.InProgress;
@@ -241,10 +241,10 @@ namespace TryLog.Service
             return date == today ? DayDotsStatus.IsToday : DayDotsStatus.Empty;
         }
 
-        private static bool HasNoMethod(Goal goal, DateTime today)
+        private static bool HasNoAttempt(Goal goal, DateTime today)
         {
-            MethodStatus status = GoalCalendar.StatusOf(GoalCalendar.CurrentAttempt(goal.Attempts, today), today);
-            return status == MethodStatus.NotStarted || status == MethodStatus.Paused;
+            AttemptStatus status = GoalCalendar.StatusOf(GoalCalendar.CurrentAttempt(goal.Attempts, today), today);
+            return status == AttemptStatus.NotStarted || status == AttemptStatus.Paused;
         }
 
         private class DayRecord

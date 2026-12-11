@@ -92,19 +92,19 @@ namespace TryLog.Service
         }
 
         /// <summary>用日期和評估結果算出方法狀態。</summary>
-        public static MethodStatus StatusOf(Attempt current, DateTime today)
+        public static AttemptStatus StatusOf(Attempt current, DateTime today)
         {
             if (current == null)
             {
-                return MethodStatus.NotStarted;
+                return AttemptStatus.NotStarted;
             }
 
             // 可以提前評估，所以先看評估結果，再看日期
             switch (current.Result)
             {
-                case AttemptResult.Useful: return MethodStatus.Adopted;
-                case AttemptResult.NotUseful: return MethodStatus.Paused;
-                default: return today <= current.EndDate ? MethodStatus.InProgress : MethodStatus.Pending;
+                case AttemptResult.Useful: return AttemptStatus.Adopted;
+                case AttemptResult.NotUseful: return AttemptStatus.Paused;
+                default: return today <= current.EndDate ? AttemptStatus.InProgress : AttemptStatus.Pending;
             }
         }
 

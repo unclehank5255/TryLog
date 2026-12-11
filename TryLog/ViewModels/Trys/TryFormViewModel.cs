@@ -19,14 +19,14 @@ namespace TryLog.ViewModels.Trys
         [StringLength(30, ErrorMessage = "具體作法最多 30 個字")]
         public string Action { get; set; } = string.Empty;
 
-        public int TrialDays { get; set; } = 7;
+        public int AttemptDays { get; set; } = 7;
 
         /// <summary>試驗天數只能是 1～4 週。</summary>
         public IEnumerable<ValidationResult> Validate(ValidationContext validationContext)
         {
-            if (!AllowedDays.Contains(TrialDays))
+            if (!AllowedDays.Contains(AttemptDays))
             {
-                yield return new ValidationResult("試驗天數必須是 7、14、21 或 28 天", new[] { nameof(TrialDays) });
+                yield return new ValidationResult("試驗天數必須是 7、14、21 或 28 天", new[] { nameof(AttemptDays) });
             }
         }
     }

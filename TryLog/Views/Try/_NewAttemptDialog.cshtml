@@ -6,16 +6,16 @@
     int? picked = form.GoalId;
 }
 @* 頁首按鈕：自己選目標；列上的按鈕：目標自動帶入。切換由 try.js 處理 *@
-<dialog id="newTryDialog" class="try-dlg" aria-labelledby="newTryTitle" data-show="@(Model.ShowForm ? "true" : "false")"
+<dialog id="newAttemptDialog" class="try-dlg" aria-labelledby="newAttemptTitle" data-show="@(Model.ShowForm ? "true" : "false")"
         data-today="@Model.Today.ToString("yyyy-MM-dd")">
     <div class="dlg-head">
         <div>
-            <h3 id="newTryTitle">試試新方法</h3>
+            <h3 id="newAttemptTitle">試試新方法</h3>
             <div class="dlg-meta" id="nwMeta">先選一個目標</div>
         </div>
         <button type="button" class="dlg-x" data-close aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-close" /></svg></button>
     </div>
-    @using (Html.BeginForm("Create", "Try", FormMethod.Post, new { id = "newTryForm", @class = "dlg-body" }))
+    @using (Html.BeginForm("Create", "Try", FormMethod.Post, new { id = "newAttemptForm", @class = "dlg-body" }))
     {
         @Html.AntiForgeryToken()
         <div class="adopt-note" id="nwAdopt" hidden>開始新方法後，會結束目前沿用的方法。之前的紀錄都會留在 <b>Log</b>，不會不見。</div>
@@ -28,7 +28,7 @@
                 {
                     <option value="@c.GoalId" disabled="@(c.BlockedReason != null)" selected="@(picked == c.GoalId)"
                             data-no="@c.NextAttemptNo" data-freq="@c.FrequencyText" data-adopted="@(c.IsAdopted ? "true" : null)"
-                            data-last="@c.LastMethodName" data-minus="@c.LastMinus">@c.Name@(c.BlockedReason != null ? "（" + c.BlockedReason + "）" : null)</option>
+                            data-last="@c.LastAttemptContent" data-minus="@c.LastMinus">@c.Name@(c.BlockedReason != null ? "（" + c.BlockedReason + "）" : null)</option>
                 }
             </select>
             @* 選單鎖住時 disabled 的欄位不會送出，改用這個帶目標 *@
@@ -49,10 +49,10 @@
             <div class="seg" role="radiogroup" aria-labelledby="nwWeeksLabel">
                 @foreach (int days in TryFormViewModel.AllowedDays)
                 {
-                    <label><input type="radio" name="Form.TrialDays" value="@days" checked="@(form.TrialDays == days)">@(days / 7) 週</label>
+                    <label><input type="radio" name="Form.AttemptDays" value="@days" checked="@(form.AttemptDays == days)">@(days / 7) 週</label>
                 }
             </div>
-            @Html.ValidationMessageFor(m => m.Form.TrialDays, null, new { @class = "error" })
+            @Html.ValidationMessageFor(m => m.Form.AttemptDays, null, new { @class = "error" })
         </div>
 
         <div class="field">

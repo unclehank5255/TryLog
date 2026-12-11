@@ -22,8 +22,8 @@
   }
 
   // ---- 試試新方法 ----
-  var dialog = $('newTryDialog');
-  var form = $('newTryForm');
+  var dialog = $('newAttemptDialog');
+  var form = $('newAttemptForm');
   var goal = $('nwGoal');
   var fixed = $('nwGoalFixed');
   var what = $('nwWhat');
@@ -33,7 +33,7 @@
   function md(d) { return (d.getMonth() + 1) + '/' + d.getDate(); }
 
   function selectedDays() {
-    var checked = form.querySelector('input[name="Form.TrialDays"]:checked');
+    var checked = form.querySelector('input[name="Form.AttemptDays"]:checked');
     return checked ? +checked.value : 7;
   }
 
@@ -68,7 +68,7 @@
     dialog.dataset.show = 'false';
     if (!hasErrors) {
       what.value = '';
-      form.querySelector('input[name="Form.TrialDays"][value="7"]').checked = true;
+      form.querySelector('input[name="Form.AttemptDays"][value="7"]').checked = true;
       form.querySelectorAll('.error').forEach(function (e) { e.textContent = ''; });
     }
 
@@ -94,8 +94,8 @@
   }
 
   document.addEventListener('click', function (e) {
-    var btn = e.target.closest('[data-new-try]');
-    if (btn && !btn.disabled) open(btn.dataset.newTry);
+    var btn = e.target.closest('[data-new-attempt]');
+    if (btn && !btn.disabled) open(btn.dataset.newAttempt);
   });
   // 點視窗外面也能關（11/25 決定）
   dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); });

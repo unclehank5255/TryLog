@@ -4,9 +4,9 @@
     ViewBag.Title = "Try";
     ViewBag.Nav = "try";
     Layout = "~/Views/Shared/_AppLayout.cshtml";
-    var pending = Model.Tries.Where(t => t.Status == StatusEnum.PendingEvaluation).ToList();
-    var running = Model.Tries.Where(t => t.Status != StatusEnum.PendingEvaluation).ToList();
-    bool isEmpty = Model.Tries.Count == 0;
+    var pending = Model.Attempts.Where(t => t.Status == StatusEnum.PendingEvaluation).ToList();
+    var running = Model.Attempts.Where(t => t.Status != StatusEnum.PendingEvaluation).ToList();
+    bool isEmpty = Model.Attempts.Count == 0;
     Func<DateTime, string> md = d => d.Month + "/" + d.Day;
     bool canStart = Model.Choices.Any(c => c.BlockedReason == null);
 }
@@ -21,8 +21,8 @@
     </div>
     @if (canStart)
     {
-        <button type="button" class="btn primary" data-new-try>試試新方法</button>
-        <button type="button" class="m-act" data-new-try aria-label="試試新方法"><svg class="ic" aria-hidden="true"><use href="#i-plus" /></svg></button>
+        <button type="button" class="btn primary" data-new-attempt>試試新方法</button>
+        <button type="button" class="m-act" data-new-attempt aria-label="試試新方法"><svg class="ic" aria-hidden="true"><use href="#i-plus" /></svg></button>
     }
     else
     {
@@ -44,7 +44,7 @@
     </div>
     <div class="stat">
         <small><span class="dk">目前沒有方法</span><span class="mo">沒方法</span></small>
-        <b>@Model.NoMethod<span> 個目標</span></b>
+        <b>@Model.NoAttempt<span> 個目標</span></b>
         <em>@(!Model.HasGoals ? "先到 Goal 新增目標" : isEmpty ? "幫它挑一個方法試試看" : "還沒在試任何方法")</em>
     </div>
 </div>
@@ -76,7 +76,7 @@
             <p>試過的方法都會留在 Log，下次卡住時，回頭看就知道什麼對你有用。</p>
             @if (Model.HasGoals)
             {
-                <button type="button" class="go" data-new-try>試試新方法</button>
+                <button type="button" class="go" data-new-attempt>試試新方法</button>
             }
             else
             {
@@ -91,7 +91,7 @@
             <div class="grp pend"><span><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg>待評估</span><em>@pending.Count</em></div>
             foreach (var row in pending)
             {
-                @TryRow(row, md)
+                @AttemptRow(row, md)
             }
         }
         if (running.Count > 0)
@@ -99,13 +99,13 @@
             <div class="grp"><span><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg>進行中</span><em>@running.Count</em></div>
             foreach (var row in running)
             {
-                @TryRow(row, md)
+                @AttemptRow(row, md)
             }
         }
-        if (Model.NoMethodGoals.Count > 0)
+        if (Model.NoAttemptGoals.Count > 0)
         {
-            <div class="grp none"><span><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg>目前沒有方法</span><em>@Model.NoMethodGoals.Count</em></div>
-            foreach (var goal in Model.NoMethodGoals)
+            <div class="grp none"><span><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg>目前沒有方法</span><em>@Model.NoAttemptGoals.Count</em></div>
+            foreach (var goal in Model.NoAttemptGoals)
             {
                 <div class="tr">
                     <div class="m">
@@ -115,7 +115,7 @@
                     <div class="when muted">—</div>
                     <div class="muted">—</div>
                     <div class="muted">—</div>
-                    <div class="act"><button type="button" class="sbtn" data-new-try="@goal.Id" disabled="@(!goal.HasStarted)" title="@(goal.HasStarted ? null : "目標開始後才能試方法")">試試新方法</button></div>
+                    <div class="act"><button type="button" class="sbtn" data-new-attempt="@goal.Id" disabled="@(!goal.HasStarted)" title="@(goal.HasStarted ? null : "目標開始後才能試方法")">試試新方法</button></div>
                 </div>
             }
         }
@@ -127,14 +127,14 @@
     <div class="tbar" id="tryHint" hidden>點一列打開這輪紀錄。試完的方法會移到「待評估」，按「評估」決定有沒有用。<button type="button" class="hint-x" aria-label="不再顯示這個提示">×</button></div>
 }
 
-@Html.Partial("_NewTryDialog", Model)
+@Html.Partial("_NewAttemptDialog", Model)
 
-@helper TryRow(TryRowViewModel row, Func<DateTime, string> md)
+@helper AttemptRow(AttemptRowViewModel row, Func<DateTime, string> md)
 {
     bool adopted = row.Status == StatusEnum.StillInUse;
     <div class="tr click" data-try="@row.Id" tabindex="0">
         <div class="m">
-            <b>@row.MethodName @if (adopted)
+            <b>@row.AttemptContent @if (adopted)
             {<span class="adopt-box">沿用中</span>}</b>
             <small>@row.GoalName・第 @row.AttemptNo 次@(adopted ? "・評估有用" : null)</small>
         </div>
@@ -178,7 +178,7 @@
             }
             else if (adopted)
             {
-                <button type="button" class="sbtn" data-new-try="@row.GoalId">試試新方法</button>
+                <button type="button" class="sbtn" data-new-attempt="@row.GoalId">試試新方法</button>
             }
             else
             {
