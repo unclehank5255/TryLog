@@ -26,13 +26,21 @@ namespace TryLog.ViewModels.Trys
 
         /// <summary>「試試新方法」視窗的目標選單，每個目標一個。</summary>
         public List<NewAttemptChoiceViewModel> Choices { get; set; } = new List<NewAttemptChoiceViewModel>();
-        public TryFormViewModel Form { get; set; } = new TryFormViewModel();
+        public TryFormViewModel NewAttempt { get; set; } = new TryFormViewModel();
+        public TryRenameViewModel Rename { get; set; } = new TryRenameViewModel();
         public TryEvaluateViewModel Evaluate { get; set; } = new TryEvaluateViewModel();
         /// <summary>送出有錯時，重新畫頁面要直接打開視窗。</summary>
         public bool ShowForm { get; set; }
-
+        public OpenModal OpenModal { get; set; }
     }
-
+    public class TryRenameViewModel
+    {
+        public int GoalId { get; set; }
+        public int AttemptNo { get; set; }
+        [Required(ErrorMessage = "請輸入具體作法")]
+        [StringLength(30, ErrorMessage = "具體作法最多 30 個字")]
+        public string AttemptName { get; set; } = string.Empty;
+    }
     /// <summary>
     /// 新方法視窗裡的一個目標選項：能不能選、選了要顯示的頻率和上一輪卡在哪。
     /// </summary>
@@ -167,5 +175,14 @@ namespace TryLog.ViewModels.Trys
         Useful,
         NotUseful,
         Undetermined   // 還看不出來 → 延長這一輪，Result 維持 null
+    }
+
+    /// <summary>決定要打開哪個模態視窗。</summary>
+    public enum OpenModal
+    {
+        None,
+        NewTry,
+        Evaluate,
+        Rename
     }
 }

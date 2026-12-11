@@ -6,6 +6,7 @@ using System.Net;
 using System.Threading.Tasks;
 using System.Web;
 using System.Web.Mvc;
+using System.Xml.Linq;
 using TryLog.Models;
 using TryLog.Service;
 using TryLog.ViewModels;
@@ -30,7 +31,7 @@ namespace TryLog.Controllers
         /// <summary>幫一個目標開始新方法，從今天開始試 1～4 週。</summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<ActionResult> Create([Bind(Prefix = "Form")] TryFormViewModel form)
+        public async Task<ActionResult> Create([Bind(Prefix = "NewAttempt")] TryFormViewModel form)
         {
             if (form == null)
             {
@@ -54,15 +55,15 @@ namespace TryLog.Controllers
                 string blocked = TryPageService.BlockedReason(goal, today);
                 if (blocked != null)
                 {
-                    ModelState.AddModelError("Form.GoalId", "這個目標現在不能開新方法（" + blocked + "）");
+                    ModelState.AddModelError("NewAttempt.GoalId", "這個目標現在不能開新方法（" + blocked + "）");
                 }
             }
 
             if (!ModelState.IsValid)
             {
                 TryIndexViewModel model = await new TryPageService(db).BuildIndexAsync(CurrentUser, DateTime.UtcNow);
-                model.Form = form;
-                model.ShowForm = true;
+                model.NewAttempt = form;
+                model.OpenModal = OpenModal.NewTry;
                 return View("Index", model);
             }
 
@@ -96,8 +97,27 @@ namespace TryLog.Controllers
             }
             if (!ModelState.IsValid)
             {
-                // 暫時版：之後改成重畫 Index 並打開評估視窗、顯示錯誤（待辦）
-                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
+                // 1. 從資料庫重撈顯示資料（目標名稱、完成率…）
+                TryEvaluateViewModel refill = await new TryPageService(db)
+                    .BuildEvaluateAsync(CurrentUser, evaluate.GoalId, evaluate.AttemptNo, DateTime.UtcNow);
+
+                // 找不到或不是本人的
+                if (refill == null)
+                {
+                    return HttpNotFound();
+                }
+
+                // 2. 把使用者打的放回去，重畫後不用重打
+                refill.Choice = evaluate.Choice;
+                refill.ExtendWeeks = evaluate.ExtendWeeks;
+                refill.Minus = evaluate.Minus;
+                refill.Plus = evaluate.Plus;
+
+                // 3. 建整頁、放進去、打開評估視窗（跟 Rename 一樣的三行）
+                TryIndexViewModel model = await new TryPageService(db).BuildIndexAsync(CurrentUser, DateTime.UtcNow);
+                model.Evaluate = refill;
+                model.OpenModal = OpenModal.Evaluate;
+                return View("Index", model);
             }
             int goalId = evaluate.GoalId;
             int attemptNo = evaluate.AttemptNo;
@@ -156,7 +176,17 @@ namespace TryLog.Controllers
             return RedirectToAction("Index");
 
         }
-
+        /// <summary>打開評估視窗時，JS 呼叫這裡拿這一筆的顯示資料（回傳一小塊 HTML）。</summary>
+        [HttpGet]
+        public async Task<ActionResult> EvaluateForm(int goalId, int attemptNo)
+        {
+            TryEvaluateViewModel evaluate = await new TryPageService(db).BuildEvaluateAsync(CurrentUser, goalId, attemptNo, DateTime.UtcNow);
+            if(evaluate == null)
+            {
+                return HttpNotFound();
+            }
+            return PartialView("_EvaluateModal", evaluate);
+        }
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<ActionResult> Cancel(int goalId, int attemptNo)
@@ -185,26 +215,26 @@ namespace TryLog.Controllers
 
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<ActionResult> Rename(int goalId, int attemptNo, string newName)
+        public async Task<ActionResult> Rename([Bind(Prefix = "Rename")] TryRenameViewModel rename)
         {
-            Attempt attempt = await db.Attempts.SingleOrDefaultAsync(a => a.GoalId == goalId && a.AttemptNo == attemptNo && a.Goal.UserId == CurrentUser.Id && a.Goal.ArchivedAt == null);
+            if (rename == null)
+            {
+                // 一個欄位都沒送時，MVC 給的是 null，而且 ModelState 還是有效
+                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
+            }
+            Attempt attempt = await db.Attempts.SingleOrDefaultAsync(a => a.GoalId == rename.GoalId && a.AttemptNo == rename.AttemptNo && a.Goal.UserId == CurrentUser.Id && a.Goal.ArchivedAt == null);
             if (attempt == null)
             {
                 return HttpNotFound();
             }
-            if (string.IsNullOrWhiteSpace(newName))
-            {
-                ModelState.AddModelError("newName", "請輸入方法名稱");
-            }
-            else if (newName.Trim().Length > 30)
-            {
-                ModelState.AddModelError("newName", "方法名稱最多 30 字");
-            }
             if (!ModelState.IsValid)
             {
-                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
+                TryIndexViewModel model = await new TryPageService(db).BuildIndexAsync(CurrentUser, DateTime.UtcNow);
+                model.Rename = rename;              
+                model.OpenModal = OpenModal.Rename;   
+                return View("Index", model);
             }
-            attempt.Content = newName.Trim();
+            attempt.Content = rename.AttemptName.Trim();
             await db.SaveChangesAsync();
             return RedirectToAction("Index");
         }

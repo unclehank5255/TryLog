@@ -208,7 +208,52 @@ namespace TryLog.Service
                 row.DoneCount += Math.Min(done, target);
             }
         }
+        /// <summary>評估視窗的顯示資料；找不到或不是本人的就回傳 null。</summary>
+        public async Task<TryEvaluateViewModel> BuildEvaluateAsync(AppUser user, int goalId, int attemptNo, DateTime utcNow)
+        {
+            // 1. 算出使用者的今天
+            DateTime today = TimeZoneHelper.GetToday(user, utcNow);
+            // 2. 撈出 Attempt（要 Include Goal 和 Goal.Schedules，等一下算頻率和完成率要用）
+            //    條件跟 Evaluate 第 107 行一樣：GoalId、AttemptNo、本人、沒封存
+            Attempt attempt = await db.Attempts
+            .AsNoTracking()
+            .Include(a => a.Goal)
+            .Include(a => a.Goal.Schedules)
+            .SingleOrDefaultAsync(a => a.GoalId == goalId && a.AttemptNo == attemptNo && a.Goal.UserId == user.Id && a.Goal.ArchivedAt == null);
 
+            // 3. 找不到 → 回傳 null
+            if (attempt == null)
+            {
+                return null;
+            }
+            // 4. 填欄位（下一步再做）
+            // 4-1. 這個目標的打卡紀錄，整理成「日期 → 狀態」（跟 LoadRecordsAsync 一樣的格式，CountDone 要用）
+            Dictionary<DateTime, CheckInStatus> byDate = await db.CheckIns
+                .Where(c => c.GoalId == goalId && c.Status != null)
+                .ToDictionaryAsync(c => c.Date, c => c.Status.Value);
+
+            // 4-2. 算到哪一天：已經結束（待評估）算到 EndDate；還在進行（提前評估）只算到昨天
+            DateTime to = attempt.EndDate < today ? attempt.EndDate : today.AddDays(-1);
+
+            // 4-3. 借 CountDone 來算，跟列表用同一套規則，數字才會一致
+            //      CountDone 會把結果寫進 row 的 TargetCount、DoneCount
+            var counts = new AttemptRowViewModel();
+            CountDone(attempt.Goal, byDate, attempt.StartDate, to, today, counts);
+
+            // 4-4. 組出評估視窗要的資料（new 是立刻完成的，不用 await）
+            return new TryEvaluateViewModel
+            {
+                GoalId = attempt.GoalId,
+                AttemptNo = attempt.AttemptNo,
+                GoalName = attempt.Goal.Name,
+                AttemptContent = attempt.Content,
+                StartDate = attempt.StartDate,
+                EndDate = attempt.EndDate,
+                FrequencyText = GoalCalendar.FrequencyText(GoalCalendar.ScheduleOn(attempt.Goal.Schedules, today)),   // today，不是 utcNow
+                DoneCount = counts.DoneCount,
+                TargetCount = counts.TargetCount
+            };
+        }
         private static StatusEnum MapStatus(AttemptStatus status)
         {
             switch (status)
