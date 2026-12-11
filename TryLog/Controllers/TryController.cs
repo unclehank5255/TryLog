@@ -1,5 +1,6 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Data.Entity;
 using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
@@ -7,9 +8,9 @@ using System.Web;
 using System.Web.Mvc;
 using TryLog.Models;
 using TryLog.Service;
+using TryLog.ViewModels;
 using TryLog.ViewModels.Goals;
 using TryLog.ViewModels.Trys;
-using System.Data.Entity;
 
 namespace TryLog.Controllers
 {
@@ -72,7 +73,7 @@ namespace TryLog.Controllers
                 AttemptNo = TryPageService.NextAttemptNo(goal),
                 Content = form.Action.Trim(),
                 StartDate = today,
-                EndDate = today.AddDays(form.TrialDays - 1)
+                EndDate = today.AddDays(form.AttemptDays - 1)
             });
             await db.SaveChangesAsync();
 
@@ -81,9 +82,79 @@ namespace TryLog.Controllers
         }
 
         [HttpPost]
-        public async Task<ActionResult> Evaluate()
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> Evaluate([Bind(Prefix = "Evaluate")] TryEvaluateViewModel evaluate)
         {
-            return View();
+            if (evaluate == null)
+            {
+                // 一個欄位都沒送時，MVC 給的是 null，而且 ModelState 還是有效
+                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
+            }
+            if (evaluate.Choice == EvaluateChoice.Undetermined && evaluate.ExtendWeeks == null)
+            {
+                ModelState.AddModelError("Evaluate.ExtendWeeks", "請選擇再試週數");
+            }
+            if (!ModelState.IsValid)
+            {
+                // 暫時版：之後改成重畫 Index 並打開評估視窗、顯示錯誤（待辦）
+                return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
+            }
+            int goalId = evaluate.GoalId;
+            int attemptNo = evaluate.AttemptNo;
+            DateTime utcNow = DateTime.UtcNow;                              // 時間點：給 EvaluatedAt 用
+            DateTime today = TimeZoneHelper.GetToday(CurrentUser, utcNow);  // 使用者的日期：給日期比較用
+            Attempt attempt = await db.Attempts
+                .SingleOrDefaultAsync(a => a.GoalId == goalId && a.AttemptNo == attemptNo && a.Goal.UserId == CurrentUser.Id && a.Goal.ArchivedAt == null);
+            if (attempt == null)
+            {
+                return HttpNotFound();
+            }
+            AttemptStatus status = GoalCalendar.StatusOf(attempt, today);
+            if (status != AttemptStatus.InProgress && status != AttemptStatus.Pending)
+            {
+                return new HttpStatusCodeResult(HttpStatusCode.Conflict, "不允許這個操作");
+            }
+            DateTime yesterday = today.AddDays(-1);
+            if (yesterday < attempt.StartDate)
+            {
+                // 還沒過一天就評估，會讓使用者覺得不合理
+                return new HttpStatusCodeResult(HttpStatusCode.BadRequest, "不允許這個操作");
+            }
+            // 提前評估代表已經知道結果；看不出來就讓它繼續跑，不用評估（12/11 決定）
+            if (evaluate.Choice == EvaluateChoice.Undetermined && status == AttemptStatus.InProgress)
+            {
+                return new HttpStatusCodeResult(HttpStatusCode.BadRequest, "不允許這個操作");
+            }
+            switch (evaluate.Choice.Value)
+            {
+                case EvaluateChoice.Useful:
+                case EvaluateChoice.NotUseful:
+                    if (status == AttemptStatus.InProgress)
+                    {
+                        attempt.EndDate = yesterday;
+                    }
+                    attempt.Result = evaluate.Choice == EvaluateChoice.Useful
+                    ? AttemptResult.Useful
+                    : AttemptResult.NotUseful;
+                    attempt.EvaluatedAt = utcNow;   // 只有有用／沒用才填（11 月的設計決定）
+                    break;
+                case EvaluateChoice.Undetermined:
+                    // 同一筆延長，不開新的；Result、EvaluatedAt 維持 null
+                    // 從今天起算 N 週：今天是第 1 天，所以 -1（例：11/11 + 1 週 → 11/17）
+                    attempt.EndDate = today.AddDays(evaluate.ExtendWeeks.Value * 7 - 1);
+                    break;
+            }
+            attempt.Plus = evaluate.Plus;
+            attempt.Minus = evaluate.Minus;
+            await db.SaveChangesAsync();
+
+            if (evaluate.OpenNewAttempt)
+            {
+                // 回 Try 頁並告訴它：幫這個目標打開新方法視窗（Index 要接這個參數，待辦）
+                return RedirectToAction("Index", new { newTryGoalId = goalId });
+            }
+            return RedirectToAction("Index");
+
         }
     }
 }
