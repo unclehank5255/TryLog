@@ -33,7 +33,7 @@
   function md(d) { return (d.getMonth() + 1) + '/' + d.getDate(); }
 
   function selectedDays() {
-    var checked = form.querySelector('input[name="Form.AttemptDays"]:checked');
+    var checked = form.querySelector('input[name="NewAttempt.AttemptDays"]:checked');
     return checked ? +checked.value : 7;
   }
 
@@ -68,7 +68,7 @@
     dialog.dataset.show = 'false';
     if (!hasErrors) {
       what.value = '';
-      form.querySelector('input[name="Form.AttemptDays"][value="7"]').checked = true;
+      form.querySelector('input[name="NewAttempt.AttemptDays"][value="7"]').checked = true;
       form.querySelectorAll('.error').forEach(function (e) { e.textContent = ''; });
     }
 
@@ -97,12 +97,207 @@
     var btn = e.target.closest('[data-new-attempt]');
     if (btn && !btn.disabled) open(btn.dataset.newAttempt);
   });
-  // 點視窗外面也能關（11/25 決定）
-  dialog.addEventListener('click', function (e) { if (e.target === dialog) dialog.close(); });
   goal.addEventListener('change', render);
   what.addEventListener('input', render);
   form.addEventListener('change', render);
   form.addEventListener('submit', function () { $('nwGo').disabled = true; });
 
+  // 點視窗外面也能關（11/25 決定）
+  document.querySelectorAll('dialog.try-dlg').forEach(function (d) {
+    d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
+  });
+
+  // ---- 改名 ----
+  var rnDialog = $('renameDialog');
+  var rnName = $('rnName');
+  var rnOriginal = null;
+
+  function renderRename() {
+    var v = rnName.value.trim();
+    $('rnCnt').textContent = rnName.value.length;
+    $('rnSave').disabled = !v || v === rnOriginal;
+  }
+
+  // 按鈕要帶 data-goal-id、data-attempt-no、data-name（紀錄視窗的鉛筆會用到）
+  function openRename(btn) {
+    $('rnGoal').value = btn.dataset.goalId;
+    $('rnNo').value = btn.dataset.attemptNo;
+    rnName.value = rnOriginal = btn.dataset.name || '';
+    rnDialog.querySelectorAll('.error').forEach(function (e) { e.textContent = ''; });
+    renderRename();
+    rnDialog.showModal();
+    rnName.select();
+  }
+
+  rnName.addEventListener('input', renderRename);
+  $('renameForm').addEventListener('submit', function () { $('rnSave').disabled = true; });
+
+  // ---- 評估 ----
+  var evDialog = $('evaluateDialog');
+
+  function dateOf(s) {
+    var p = s.split('-');
+    return new Date(+p[0], +p[1] - 1, +p[2]);
+  }
+
+  // 評估的內容是後端畫的 Partial，每次換掉內容後都要重新接事件
+  function setupEvaluate() {
+    var root = evDialog.querySelector('.ev-root');
+    if (!root) return;
+    var evForm = $('evaluateForm');
+    var weekInputs = evForm.querySelectorAll('input[name="Evaluate.ExtendWeeks"]');
+
+    // 還沒到結束日就是提前評估：只算到昨天，而且不能選「還看不出來」（12/11 決定）
+    var early = dateOf(root.dataset.end) >= today;
+    var yesterday = new Date(today); yesterday.setDate(yesterday.getDate() - 1);
+    $('evEarly').hidden = !early;
+    $('evEarly').querySelector('span').textContent = md(yesterday);
+    $('evUndeterminedLabel').hidden = early;
+    $('evUndetermined').disabled = early;
+
+    function choice() {
+      var c = evForm.querySelector('input[name="Evaluate.Choice"]:checked');
+      return c && !c.disabled ? c.value : null;
+    }
+
+    function renderEval() {
+      var c = choice();
+      var ext = c === 'Undetermined';
+      $('evExt').hidden = !ext;
+      // 只有「還看不出來」才送週數
+      weekInputs.forEach(function (r) { r.disabled = !ext; });
+      if (ext && !evForm.querySelector('input[name="Evaluate.ExtendWeeks"]:checked')) weekInputs[0].checked = true;
+
+      var checked = evForm.querySelector('input[name="Evaluate.ExtendWeeks"]:checked');
+      var weeks = checked ? +checked.value : 1;
+      // 跟後端一樣從今天起算：今天是第 1 天
+      var newEnd = new Date(today); newEnd.setDate(newEnd.getDate() + weeks * 7 - 1);
+      $('evNewEnd').textContent = md(newEnd);
+      $('evExtGo').textContent = '送出，再試 ' + weeks + ' 週';
+      $('evExtGo').hidden = !ext;
+
+      evForm.querySelectorAll('[data-done-only]').forEach(function (b) {
+        b.hidden = ext;
+        b.disabled = !c;
+      });
+      $('evNoNext').textContent = c === 'Useful' ? '送出，繼續用這個方法' : '送出，先不試方法';
+      $('evHint').textContent = !c ? '選一個才能送出。送出後收進 Log。'
+        : ext ? '不收進 Log，這一輪往後延長。'
+        : c === 'Useful' ? '送出後收進 Log，標成「有用」。繼續用的話照樣在 Goal 打卡，這個目標會顯示「沿用中」。'
+        : '送出後收進 Log，標成「沒用」。要接著試下一個方法嗎？';
+    }
+
+    evForm.addEventListener('change', renderEval);
+    evForm.addEventListener('submit', function () {
+      // 等瀏覽器收完按下的那顆按鈕的值再鎖，不然 OpenNewAttempt 送不出去
+      setTimeout(function () {
+        evForm.querySelectorAll('button[type="submit"]').forEach(function (b) { b.disabled = true; });
+      }, 0);
+    });
+    renderEval();
+  }
+
+  function openEvaluate(btn) {
+    var url = evDialog.dataset.formUrl + '?goalId=' + encodeURIComponent(btn.dataset.goalId) + '&attemptNo=' + encodeURIComponent(btn.dataset.attemptNo);
+    btn.disabled = true;
+    fetch(url, { credentials: 'same-origin' })
+      .then(function (res) {
+        if (!res.ok) throw new Error(res.status);
+        return res.text();
+      })
+      .then(function (html) {
+        evDialog.innerHTML = html;
+        setupEvaluate();
+        evDialog.showModal();
+      })
+      .catch(function () { alert('現在打不開評估，請重新整理再試一次'); })
+      .then(function () { btn.disabled = false; });
+  }
+
+  // ---- 這輪紀錄 ----
+  var recDialog = $('recordDialog');
+  var recCancel = $('recCancel');
+
+  // 資料都從那一列的 data- 屬性拿，不另外跟後端要
+  function openRecord(row) {
+    var d = row.dataset;
+    var pending = d.pending === 'true';
+    var fresh = d.fresh === 'true';
+    var days = +d.days;
+
+    $('recName').textContent = d.name;
+    $('recMeta').textContent = d.goal + '・第 ' + d.attemptNo + ' 次實驗・' + d.start + '～' + d.end + '（' + d.weeks + ' 週）';
+    $('recRing').style.setProperty('--p', d.percent);
+    $('recRing').firstElementChild.innerHTML = d.done + '<small>/' + d.target + '</small>';
+    $('recGot').textContent = '這輪做到 ' + d.done + '／' + d.target + ' 天';
+    $('recLeft').textContent = pending ? '已結束 ' + days + ' 天' : days === 0 ? '今天最後一天' : '還剩 ' + days + ' 天';
+
+    // 入口按鈕都帶這一筆的目標和編號，點了交給改名、評估的視窗
+    [$('recPen'), $('recEarly'), $('recEval')].forEach(function (b) {
+      b.dataset.goalId = d.goalId;
+      b.dataset.attemptNo = d.attemptNo;
+    });
+    $('recPen').dataset.name = d.name;
+
+    // 待評估：直接評估、不改名。今天才開始：不能評估，只能改名或取消（後端也會擋）
+    $('recPen').hidden = pending;
+    $('recFresh').hidden = !fresh;
+    $('recEarly').hidden = pending || fresh;
+    $('recEval').hidden = !pending;
+    $('recClose').classList.toggle('primary', !pending);
+    recCancel.hidden = !fresh;
+    recCancel.textContent = '取消這個實驗';
+    delete recCancel.dataset.armed;
+    $('cancelGoal').value = d.goalId;
+    $('cancelNo').value = d.attemptNo;
+
+    recDialog.showModal();
+  }
+
+  // 按兩下才取消，避免誤觸就刪掉
+  recCancel.addEventListener('click', function () {
+    if (!recCancel.dataset.armed) {
+      recCancel.dataset.armed = 'true';
+      recCancel.textContent = '確定取消？';
+      return;
+    }
+    recCancel.disabled = true;
+    $('cancelForm').submit();
+  });
+
+  document.addEventListener('click', function (e) {
+    var ev = e.target.closest('[data-evaluate]');
+    if (ev && !ev.disabled) {
+      if (recDialog.open) recDialog.close();
+      openEvaluate(ev);
+      return;
+    }
+    var rn = e.target.closest('[data-rename]');
+    if (rn) {
+      if (recDialog.open) recDialog.close();
+      openRename(rn);
+      return;
+    }
+    // 列裡面的按鈕（例如「評估」）上面已經處理，這裡只管點列本身
+    var row = e.target.closest('[data-try="true"]');
+    if (row && !e.target.closest('button')) openRecord(row);
+  });
+
+  document.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter' && e.key !== ' ') return;
+    var row = e.target.closest && e.target.closest('[data-try="true"]');
+    if (row && e.target === row) { e.preventDefault(); openRecord(row); }
+  });
+
+  // ---- 送出有錯、後端重畫頁面時，打開對應的視窗 ----
   if (dialog.dataset.show === 'true') open(null);
+  if (rnDialog.dataset.show === 'true') {
+    // 原本的名稱不知道，有填就能存
+    renderRename();
+    rnDialog.showModal();
+  }
+  if (evDialog.dataset.show === 'true') {
+    setupEvaluate();
+    evDialog.showModal();
+  }
 })();

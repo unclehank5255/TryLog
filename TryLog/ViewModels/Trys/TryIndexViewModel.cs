@@ -1,6 +1,7 @@
 ﻿using System;
 using System.Collections.Generic;
 using System.ComponentModel.DataAnnotations;
+using TryLog.Models;
 using TryLog.ViewModels.Goals;
 
 namespace TryLog.ViewModels.Trys
@@ -151,8 +152,23 @@ namespace TryLog.ViewModels.Trys
         // 按的是「送出，試試新方法」→ true；其他送出按鈕 → false
         // 不影響資料庫，只決定第 6 站送出後要不要打開新方法視窗
         public bool OpenNewAttempt { get; set; }
+        // 這輪紀錄：每天一筆，新的在上面；畫到 to（待評估到 EndDate、提前評估到昨天）
+        public List<RecordDayViewModel> RecordDays { get; set; } = new List<RecordDayViewModel>();
     }
+    /// <summary>這輪紀錄裡的一天：結果、心情、心得、照片（CheckIn 和 DailyMood 合在一起）。</summary>
+    public class RecordDayViewModel
+    {
+        public DateTime Date { get; set; }
 
+        // null：只有心情、沒打卡；或打了卡又取消（心得還留著）
+        public CheckInStatus? Status { get; set; }
+
+        // null：那天沒記心情（心情在 DailyMood，一天一筆，不屬於任何目標）
+        public byte? Mood { get; set; }
+
+        public string Note { get; set; }
+        public string PhotoPath { get; set; }
+    }
     public enum DayDotsStatus
     {
         Empty,

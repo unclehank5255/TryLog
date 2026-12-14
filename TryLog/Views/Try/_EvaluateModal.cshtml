@@ -1,0 +1,78 @@
+﻿@using TryLog.ViewModels.Trys
+@model TryEvaluateViewModel
+@{
+    // 欄位名稱才會是 Evaluate.xxx，跟 Controller 的 [Bind(Prefix = "Evaluate")] 對上
+    ViewData.TemplateInfo.HtmlFieldPrefix = "Evaluate";
+    Func<DateTime, string> md = d => d.Month + "/" + d.Day;
+}
+@* 外層的 <dialog> 在 Index；這裡是裡面的內容，打開評估時由 try.js 換掉 *@
+<div class="ev-root" data-start="@Model.StartDate.ToString("yyyy-MM-dd")" data-end="@Model.EndDate.ToString("yyyy-MM-dd")">
+    <div class="dlg-head">
+        <div>
+            <h3 id="evaluateTitle">評估「@Model.AttemptContent」</h3>
+            <div class="dlg-meta">@Model.GoalName・第 @Model.AttemptNo 次實驗・@md(Model.StartDate)～@md(Model.EndDate)・@Model.FrequencyText</div>
+        </div>
+        <button type="button" class="dlg-x" data-close aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-close" /></svg></button>
+    </div>
+    @using (Html.BeginForm("Evaluate", "Try", FormMethod.Post, new { id = "evaluateForm", @class = "dlg-body" }))
+    {
+        @Html.AntiForgeryToken()
+        @Html.HiddenFor(m => m.GoalId)
+        @Html.HiddenFor(m => m.AttemptNo)
+        @Html.ValidationMessageFor(m => m.GoalId, null, new { @class = "error" })
+        @Html.ValidationMessageFor(m => m.AttemptNo, null, new { @class = "error" })
+
+        <div class="warnbox" id="evEarly" hidden><b>提早結束</b>：只算到昨天 <span></span>，今天起的打卡不算這次實驗。</div>
+
+        <div class="sumbox">
+            <div class="ring2" style="--p: @Model.Percent"><span>@Model.Percent<small>%</small></span></div>
+            <div>
+                <b>完成率 @Model.Percent%</b>
+                <em>成功 @Model.DoneCount ÷ 應該做到 @Model.TargetCount 天</em>
+            </div>
+        </div>
+
+        <div class="field">
+            <label class="field-label" for="evPlus">Plus<span class="opt">選填・做得好的</span></label>
+            @Html.TextAreaFor(m => m.Plus, new { rows = "2", @class = "input", id = "evPlus", maxlength = "200", placeholder = "這個方法哪裡有幫助？" })
+            @Html.ValidationMessageFor(m => m.Plus, null, new { @class = "error" })
+        </div>
+        <div class="field">
+            <label class="field-label" for="evMinus">Minus<span class="opt">選填・卡住的</span></label>
+            @Html.TextAreaFor(m => m.Minus, new { rows = "2", @class = "input", id = "evMinus", maxlength = "200", placeholder = "哪裡卡住？下一個方法可以從這裡改" })
+            @Html.ValidationMessageFor(m => m.Minus, null, new { @class = "error" })
+        </div>
+
+        <div class="field">
+            <span class="field-label" id="evChoiceLabel">這個方法有用嗎？</span>
+            <div class="seg ev-choice" role="radiogroup" aria-labelledby="evChoiceLabel">
+                <label>@Html.RadioButtonFor(m => m.Choice, EvaluateChoice.Useful, new { id = "evUseful" })有用</label>
+                <label>@Html.RadioButtonFor(m => m.Choice, EvaluateChoice.NotUseful, new { id = "evNotUseful" })沒用</label>
+                <label id="evUndeterminedLabel">@Html.RadioButtonFor(m => m.Choice, EvaluateChoice.Undetermined, new { id = "evUndetermined" })還看不出來</label>
+            </div>
+            <div class="hint" id="evHint">選一個才能送出。送出後收進 Log。</div>
+            @Html.ValidationMessageFor(m => m.Choice, null, new { @class = "error" })
+        </div>
+
+        <div class="extbox" id="evExt" hidden>
+            <span class="field-label" id="evWeeksLabel">再試幾週</span>
+            <div class="seg" role="radiogroup" aria-labelledby="evWeeksLabel">
+                @for (int w = 1; w <= 4; w++)
+                {
+                    <label>@Html.RadioButtonFor(m => m.ExtendWeeks, w, new { id = "evWeeks" + w })@w 週</label>
+                }
+            </div>
+            <div class="extprev">結束日 <s>@md(Model.EndDate)</s> → <b id="evNewEnd"></b><small>同一輪延長，不算新的實驗；從今天起算，評估前沒實驗的那幾天也會算進這一輪；Plus、Minus 先存著，下次評估還看得到。</small></div>
+            @Html.ValidationMessageFor(m => m.ExtendWeeks, null, new { @class = "error" })
+        </div>
+
+        <div class="dlg-foot ev-foot">
+            <button type="button" class="btn" data-close>取消</button>
+            <span class="sp"></span>
+            @* 只有按下的那個送出按鈕會帶上 name／value，後端用它決定送出後要不要打開新方法視窗 *@
+            <button type="submit" class="btn" id="evNoNext" name="Evaluate.OpenNewAttempt" value="false" data-done-only>送出，先不試方法</button>
+            <button type="submit" class="btn primary" id="evNext" name="Evaluate.OpenNewAttempt" value="true" data-done-only>送出，試試新方法</button>
+            <button type="submit" class="btn primary" id="evExtGo" name="Evaluate.OpenNewAttempt" value="false" hidden>送出，再試 1 週</button>
+        </div>
+    }
+</div>

@@ -22,9 +22,15 @@ namespace TryLog.Controllers
     public class TryController : AppController
     {
         /// <summary>Try 頁：統計卡和每個目標目前的方法。</summary>
-        public async Task<ActionResult> Index()
+        public async Task<ActionResult> Index(int? newTryGoalId)
         {
             TryIndexViewModel model = await new TryPageService(db).BuildIndexAsync(CurrentUser, DateTime.UtcNow);
+            if (newTryGoalId != null
+            && model.Choices.Any(c => c.GoalId == newTryGoalId.Value && c.BlockedReason == null))
+            {
+                model.OpenModal = OpenModal.NewTry;              // 告訴畫面：打開新方法視窗
+                model.NewAttempt.GoalId = newTryGoalId.Value;    // 預先選好剛剛評估的那個目標
+            }
             return View(model);
         }
 
@@ -181,7 +187,7 @@ namespace TryLog.Controllers
         public async Task<ActionResult> EvaluateForm(int goalId, int attemptNo)
         {
             TryEvaluateViewModel evaluate = await new TryPageService(db).BuildEvaluateAsync(CurrentUser, goalId, attemptNo, DateTime.UtcNow);
-            if(evaluate == null)
+            if (evaluate == null)
             {
                 return HttpNotFound();
             }
@@ -230,8 +236,8 @@ namespace TryLog.Controllers
             if (!ModelState.IsValid)
             {
                 TryIndexViewModel model = await new TryPageService(db).BuildIndexAsync(CurrentUser, DateTime.UtcNow);
-                model.Rename = rename;              
-                model.OpenModal = OpenModal.Rename;   
+                model.Rename = rename;
+                model.OpenModal = OpenModal.Rename;
                 return View("Index", model);
             }
             attempt.Content = rename.AttemptName.Trim();

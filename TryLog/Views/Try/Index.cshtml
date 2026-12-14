@@ -91,7 +91,7 @@
             <div class="grp pend"><span><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg>待評估</span><em>@pending.Count</em></div>
             foreach (var row in pending)
             {
-                @AttemptRow(row, md)
+                @AttemptRow(row, md, Model.Today)
             }
         }
         if (running.Count > 0)
@@ -99,7 +99,7 @@
             <div class="grp"><span><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg>進行中</span><em>@running.Count</em></div>
             foreach (var row in running)
             {
-                @AttemptRow(row, md)
+                @AttemptRow(row, md, Model.Today)
             }
         }
         if (Model.NoAttemptGoals.Count > 0)
@@ -128,11 +128,65 @@
 }
 
 @Html.Partial("_NewAttemptDialog", Model)
+@Html.Partial("_RenameDialog", Model)
 
-@helper AttemptRow(AttemptRowViewModel row, Func<DateTime, string> md)
+@* 這輪紀錄：點進行中、待評估的列打開，內容由 try.js 從那一列的 data- 屬性帶入。每日紀錄之後再做 *@
+<dialog id="recordDialog" class="try-dlg rec-dlg" aria-labelledby="recTitle">
+    <div class="dlg-head">
+        <div>
+            <h3 id="recTitle"><span id="recName"></span><button type="button" class="rn-pen" id="recPen" data-rename aria-label="改方法名稱"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M230.14,70.54,185.46,25.85a20,20,0,0,0-28.29,0L33.86,149.17A19.85,19.85,0,0,0,28,163.31V208a20,20,0,0,0,20,20H92.69a19.86,19.86,0,0,0,14.14-5.86L230.14,98.82a20,20,0,0,0,0-28.28ZM91,204H52V165l84-84,39,39ZM192,103,153,64l18.34-18.34,39,39Z" /></svg></button></h3>
+            <div class="dlg-meta" id="recMeta"></div>
+        </div>
+        <button type="button" class="dlg-x" data-close aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-close" /></svg></button>
+    </div>
+    <div class="dlg-body">
+        <div class="rn-fresh" id="recFresh" hidden>
+            <svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20Zm0,192a84,84,0,1,1,84-84A84.09,84.09,0,0,1,128,212Zm12-84v40a12,12,0,0,1-24,0V128a12,12,0,0,1,0-24A12,12,0,0,1,140,128ZM112,84a16,16,0,1,1,16,16A16,16,0,0,1,112,84Z" /></svg>
+            <span>今天剛開始，還沒有紀錄可以評估。想換方法就按名稱旁的鉛筆改名；不想試了，按「取消這個實驗」。</span>
+        </div>
+        <div class="sumbox">
+            <div class="ring2" id="recRing"><span></span></div>
+            <div>
+                <b id="recGot"></b>
+                <em id="recLeft"></em>
+            </div>
+        </div>
+        <div class="dlg-foot">
+            <button type="button" class="btn danger-text" id="recCancel" hidden>取消這個實驗</button>
+            <span class="sp"></span>
+            <button type="button" class="btn" id="recEarly" data-evaluate>提前評估</button>
+            <button type="button" class="btn primary" id="recEval" data-evaluate>評估</button>
+            <button type="button" class="btn primary" id="recClose" data-close>關閉</button>
+        </div>
+    </div>
+</dialog>
+@* 取消實驗沒有欄位前綴，參數直接叫 goalId、attemptNo *@
+@using (Html.BeginForm("Cancel", "Try", FormMethod.Post, new { id = "cancelForm", hidden = "hidden" }))
+{
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="goalId" id="cancelGoal">
+    <input type="hidden" name="attemptNo" id="cancelNo">
+}
+@* 評估視窗的內容是 Partial：點「評估」時用 GET /Try/EvaluateForm 換掉；送出有錯重畫時直接畫在這裡。放最後，因為 Partial 會設定欄位前綴 *@
+<dialog id="evaluateDialog" class="try-dlg ev-dlg" aria-labelledby="evaluateTitle" data-form-url="@Url.Action("EvaluateForm")"
+        data-today="@Model.Today.ToString("yyyy-MM-dd")" data-show="@(Model.OpenModal == OpenModal.Evaluate ? "true" : "false")">
+    @if (Model.OpenModal == OpenModal.Evaluate)
+    {
+        @Html.Partial("_EvaluateModal", Model.Evaluate)
+    }
+</dialog>
+
+@helper AttemptRow(AttemptRowViewModel row, Func<DateTime, string> md, DateTime today)
 {
     bool adopted = row.Status == StatusEnum.StillInUse;
-    <div class="tr click" data-try="@row.Id" tabindex="0">
+    // 沿用中的紀錄視窗要看最近 21 天，資料還沒有，先不能點；data- 屬性給 null 仍會輸出成空字串，所以 JS 只認 "true"
+    string clickable = adopted ? null : "true";
+    @* 這輪紀錄視窗上方的資料直接用這一列的，try.js 讀這些 data- 屬性 *@
+    <div class="tr@(adopted ? null : " click")" tabindex="@(adopted ? null : "0")" role="@(adopted ? null : "button")" data-try="@clickable"
+         data-goal-id="@row.GoalId" data-attempt-no="@row.AttemptNo" data-name="@row.AttemptContent" data-goal="@row.GoalName"
+         data-start="@md(row.StartDate)" data-end="@md(row.EndDate)" data-weeks="@(((row.EndDate - row.StartDate).Days + 1) / 7)"
+         data-done="@row.DoneCount" data-target="@row.TargetCount" data-percent="@row.Percent" data-days="@row.DayCount"
+         data-pending="@(row.Status == StatusEnum.PendingEvaluation ? "true" : null)" data-fresh="@(row.StartDate == today ? "true" : null)">
         <div class="m">
             <b>@row.AttemptContent @if (adopted)
             {<span class="adopt-box">沿用中</span>}</b>
@@ -174,7 +228,7 @@
         <div class="act">
             @if (row.Status == StatusEnum.PendingEvaluation)
             {
-                <button type="button" class="sbtn w" data-evaluate="@row.Id">評估</button>
+                <button type="button" class="sbtn w" data-evaluate data-goal-id="@row.GoalId" data-attempt-no="@row.AttemptNo">評估</button>
             }
             else if (adopted)
             {

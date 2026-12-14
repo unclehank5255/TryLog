@@ -1,12 +1,12 @@
 ﻿@using TryLog.ViewModels.Trys
 @model TryIndexViewModel
 @{
-    var form = Model.Form;
+    var form = Model.NewAttempt;
     // 送出有錯、重新畫頁面時，選單停在送出時選的目標；第一次打開由 try.js 決定
     int? picked = form.GoalId;
 }
 @* 頁首按鈕：自己選目標；列上的按鈕：目標自動帶入。切換由 try.js 處理 *@
-<dialog id="newAttemptDialog" class="try-dlg" aria-labelledby="newAttemptTitle" data-show="@(Model.ShowForm ? "true" : "false")"
+<dialog id="newAttemptDialog" class="try-dlg" aria-labelledby="newAttemptTitle" data-show="@(Model.OpenModal == OpenModal.NewTry ? "true" : "false")"
         data-today="@Model.Today.ToString("yyyy-MM-dd")">
     <div class="dlg-head">
         <div>
@@ -23,7 +23,7 @@
 
         <div class="field">
             <label class="field-label" for="nwGoal">目標</label>
-            <select class="input" id="nwGoal" name="Form.GoalId">
+            <select class="input" id="nwGoal" name="NewAttempt.GoalId">
                 @foreach (var c in Model.Choices)
                 {
                     <option value="@c.GoalId" disabled="@(c.BlockedReason != null)" selected="@(picked == c.GoalId)"
@@ -32,16 +32,16 @@
                 }
             </select>
             @* 選單鎖住時 disabled 的欄位不會送出，改用這個帶目標 *@
-            <input type="hidden" id="nwGoalFixed" name="Form.GoalId" disabled>
+            <input type="hidden" id="nwGoalFixed" name="NewAttempt.GoalId" disabled>
             <div class="hint" id="nwGoalHint">一個目標一次只試一個方法，正在試的目標不能選。</div>
-            @Html.ValidationMessageFor(m => m.Form.GoalId, null, new { @class = "error" })
+            @Html.ValidationMessageFor(m => m.NewAttempt.GoalId, null, new { @class = "error" })
         </div>
 
         <div class="field">
             <label class="field-label" for="nwWhat">我會…</label>
-            <input class="input" id="nwWhat" name="Form.Action" maxlength="30" required autocomplete="off" placeholder="在什麼時候，做什麼小動作？" value="@form.Action">
+            <input class="input" id="nwWhat" name="NewAttempt.Action" maxlength="30" required autocomplete="off" placeholder="在什麼時候，做什麼小動作？" value="@form.Action">
             <div class="hint"><span id="nwCnt">0</span>／30 字</div>
-            @Html.ValidationMessageFor(m => m.Form.Action, null, new { @class = "error" })
+            @Html.ValidationMessageFor(m => m.NewAttempt.Action, null, new { @class = "error" })
         </div>
 
         <div class="field">
@@ -49,10 +49,10 @@
             <div class="seg" role="radiogroup" aria-labelledby="nwWeeksLabel">
                 @foreach (int days in TryFormViewModel.AllowedDays)
                 {
-                    <label><input type="radio" name="Form.AttemptDays" value="@days" checked="@(form.AttemptDays == days)">@(days / 7) 週</label>
+                    <label><input type="radio" name="NewAttempt.AttemptDays" value="@days" checked="@(form.AttemptDays == days)">@(days / 7) 週</label>
                 }
             </div>
-            @Html.ValidationMessageFor(m => m.Form.AttemptDays, null, new { @class = "error" })
+            @Html.ValidationMessageFor(m => m.NewAttempt.AttemptDays, null, new { @class = "error" })
         </div>
 
         <div class="field">
