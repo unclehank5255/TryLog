@@ -25,12 +25,18 @@
         <div class="warnbox" id="evEarly" hidden><b>提早結束</b>：只算到昨天 <span></span>，今天起的打卡不算這次實驗。</div>
 
         <div class="sumbox">
-            <div class="ring2" style="--p: @Model.Percent"><span>@Model.Percent<small>%</small></span></div>
-            <div>
-                <b>完成率 @Model.Percent%</b>
-                <em>成功 @Model.DoneCount ÷ 應該做到 @Model.TargetCount 天</em>
+            <div class="sumtop">
+                <div class="ring2" style="--p: @Model.Percent"><span>@Model.Percent<small>%</small></span></div>
+                <div>
+                    <b>完成率 @Model.Percent%</b>
+                    <em>成功 @Model.DoneCount ÷ 應該做到 @Model.TargetCount 天</em>
+                </div>
             </div>
+            @Html.Partial("_AttemptFacts", Model.Facts)
         </div>
+
+        @* 每日紀錄跟這輪紀錄視窗共用 _RecordDays；評估時先收起來（照預覽），只到昨天所以不給 Today *@
+        @Html.Partial("_RecordDays", new RecordListViewModel { GoalId = Model.GoalId, From = Model.StartDate, Title = "這輪紀錄", Open = false, ShowWeekNo = true, Days = Model.RecordDays })
 
         <div class="field">
             <label class="field-label" for="evPlus">Plus<span class="opt">選填・做得好的</span></label>

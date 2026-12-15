@@ -200,7 +200,7 @@
     <Compile Include="ViewModels\Goals\GoalFormViewModel.cs" />
     <Compile Include="ViewModels\Goals\GoalIndexViewModel.cs" />
     <Compile Include="ViewModels\LayoutUserViewModel.cs" />
-    <Compile Include="ViewModels\MethodStatus.cs" />
+    <Compile Include="ViewModels\AttemptStatus.cs" />
     <Compile Include="ViewModels\Trys\TryFormViewModel.cs" />
     <Compile Include="ViewModels\Trys\TryIndexViewModel.cs" />
   </ItemGroup>
@@ -281,7 +281,9 @@
     <Content Include="Views\Home\Contact.cshtml" />
     <Content Include="Views\Home\Index.cshtml" />
     <Content Include="Views\Try\Index.cshtml" />
-    <Content Include="Views\Try\_EvaluateDialog.cshtml" />
+    <Content Include="Views\Try\_EvaluateModal.cshtml" />
+    <Content Include="Views\Try\_NewAttemptDialog.cshtml" />
+    <Content Include="Views\Try\_RenameDialog.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />

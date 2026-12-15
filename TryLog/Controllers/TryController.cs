@@ -193,6 +193,19 @@ namespace TryLog.Controllers
             }
             return PartialView("_EvaluateModal", evaluate);
         }
+
+        /// <summary>打開這輪紀錄視窗時，JS 呼叫這裡拿圓環和每日紀錄（回傳一小塊 HTML）。</summary>
+        [HttpGet]
+        public async Task<ActionResult> RecordForm(int goalId, int attemptNo)
+        {
+            // 找不到、不是本人、已封存都回 404，條件跟 EvaluateForm 一樣
+            TryRecordViewModel record = await new TryPageService(db).BuildRecordAsync(CurrentUser, goalId, attemptNo, DateTime.UtcNow);
+            if (record == null)
+            {
+                return HttpNotFound();
+            }
+            return PartialView("_RecordBody", record);
+        }
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<ActionResult> Cancel(int goalId, int attemptNo)

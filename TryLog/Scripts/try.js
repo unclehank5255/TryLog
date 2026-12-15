@@ -197,6 +197,42 @@
     renderEval();
   }
 
+  // 每日紀錄（_RecordDays）：整塊、每一週都能展開收合，點縮圖在那一天下面放大照片
+  // 評估視窗和這輪紀錄視窗都有，而且內容每次打開都會換掉，所以掛在 document
+  document.addEventListener('click', function (e) {
+    if (!e.target.closest('.recs')) return;
+    var h = e.target.closest('.recs-h, .wk-h');
+    if (h) {
+      var box = h.parentElement;
+      box.classList.toggle('open');
+      h.setAttribute('aria-expanded', box.classList.contains('open'));
+      return;
+    }
+    var close = e.target.closest('.phx');
+    if (close) {
+      var big = close.closest('.phbig');
+      big.previousElementSibling.querySelector('.thumb').setAttribute('aria-expanded', 'false');
+      big.remove();
+      return;
+    }
+    var t = e.target.closest('.thumb');
+    if (!t) return;
+    var row = t.closest('.day');
+    var next = row.nextElementSibling;
+    if (next && next.classList.contains('phbig')) {
+      next.remove();
+      t.setAttribute('aria-expanded', 'false');
+      return;
+    }
+    var div = document.createElement('div');
+    div.className = 'phbig';
+    div.innerHTML = '<img alt=""><button type="button" class="btn phx">收起照片</button>';
+    div.querySelector('img').src = t.dataset.src;
+    div.querySelector('img').alt = t.getAttribute('aria-label').replace('放大 ', '');
+    row.after(div);
+    t.setAttribute('aria-expanded', 'true');
+  });
+
   function openEvaluate(btn) {
     var url = evDialog.dataset.formUrl + '?goalId=' + encodeURIComponent(btn.dataset.goalId) + '&attemptNo=' + encodeURIComponent(btn.dataset.attemptNo);
     btn.disabled = true;
@@ -218,33 +254,93 @@
   var recDialog = $('recordDialog');
   var recCancel = $('recCancel');
 
-  // 資料都從那一列的 data- 屬性拿，不另外跟後端要
+  var recBody = $('recBody');
+  var recLoading = 0;   // 連點兩列時，只放最後一次拿回來的內容
+
+  // ---- 原地改名：點鉛筆，標題換成輸入框（照預覽，不另外開視窗） ----
+  var recRename = $('recRename');
+  var recRnName = $('recRnName');
+  var recRnOk = $('recRnOk');
+
+  function renderRecRename() {
+    var v = recRnName.value.trim();
+    recRnOk.disabled = !v || v === recRename.dataset.name;
+  }
+
+  function startRename() {
+    $('recTitle').hidden = true;
+    recRename.hidden = false;
+    $('recRnHint').textContent = recRename.dataset.fresh === 'true'
+      ? '今天剛開始的方法還沒有紀錄，想換方法直接改名就好。'
+      : '改名不會新增紀錄。要換方法，請先評估目前這個。';
+    recRnName.value = recRename.dataset.name;
+    recRnOk.disabled = true;
+    recRnName.focus();
+    recRnName.select();
+  }
+
+  function stopRename() {
+    recRename.hidden = true;
+    $('recTitle').hidden = false;
+  }
+
+  $('recPen').addEventListener('click', startRename);
+  $('recRnCancel').addEventListener('click', stopRename);
+  recRnName.addEventListener('input', renderRecRename);
+  recRnName.addEventListener('keydown', function (e) {
+    // Esc 只收起改名，不要連紀錄視窗一起關掉
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); stopRename(); }
+  });
+  recRename.addEventListener('submit', function (e) {
+    // 沒改或空白不送（Enter 也會觸發送出）
+    if (recRnOk.disabled) { e.preventDefault(); return; }
+    setTimeout(function () { recRnOk.disabled = true; }, 0);
+  });
+
+  // 標題和按鈕用那一列的 data- 屬性先畫好；圓環和每日紀錄跟後端拿（範圍依狀態不同，後端算）
   function openRecord(row) {
     var d = row.dataset;
     var pending = d.pending === 'true';
     var fresh = d.fresh === 'true';
-    var days = +d.days;
+    var adopted = d.adopted === 'true';
 
     $('recName').textContent = d.name;
-    $('recMeta').textContent = d.goal + '・第 ' + d.attemptNo + ' 次實驗・' + d.start + '～' + d.end + '（' + d.weeks + ' 週）';
-    $('recRing').style.setProperty('--p', d.percent);
-    $('recRing').firstElementChild.innerHTML = d.done + '<small>/' + d.target + '</small>';
-    $('recGot').textContent = '這輪做到 ' + d.done + '／' + d.target + ' 天';
-    $('recLeft').textContent = pending ? '已結束 ' + days + ' 天' : days === 0 ? '今天最後一天' : '還剩 ' + days + ' 天';
+    $('recAdopt').hidden = !adopted;
+    $('recMeta').textContent = adopted
+      ? d.goal + '・第 ' + d.attemptNo + ' 次實驗・' + d.adoptedFrom + ' 起沿用'
+      : d.goal + '・第 ' + d.attemptNo + ' 次實驗・' + d.start + '～' + d.end + '（' + d.weeks + ' 週）';
 
-    // 入口按鈕都帶這一筆的目標和編號，點了交給改名、評估的視窗
-    [$('recPen'), $('recEarly'), $('recEval')].forEach(function (b) {
+    // 入口按鈕都帶這一筆的目標和編號，點了交給改名、評估、新方法的視窗
+    [$('recEarly'), $('recEval')].forEach(function (b) {
       b.dataset.goalId = d.goalId;
       b.dataset.attemptNo = d.attemptNo;
     });
-    $('recPen').dataset.name = d.name;
+    stopRename();
+    $('recRnGoal').value = d.goalId;
+    $('recRnNo').value = d.attemptNo;
+    recRename.dataset.name = d.name;
+    recRename.dataset.fresh = fresh ? 'true' : '';
+    $('recNew').dataset.newAttempt = d.goalId;
 
     // 待評估：直接評估、不改名。今天才開始：不能評估，只能改名或取消（後端也會擋）
-    $('recPen').hidden = pending;
+    // 沿用中：不用再評估、不改名，可以換新方法（照預覽）
+    $('recPen').hidden = pending || adopted;
     $('recFresh').hidden = !fresh;
-    $('recEarly').hidden = pending || fresh;
+    $('recEarly').hidden = pending || fresh || adopted;
     $('recEval').hidden = !pending;
+    $('recNew').hidden = !adopted;
     $('recClose').classList.toggle('primary', !pending);
+
+    var no = ++recLoading;
+    recBody.innerHTML = '<p class="rec-msg">載入中…</p>';
+    var url = recDialog.dataset.formUrl + '?goalId=' + encodeURIComponent(d.goalId) + '&attemptNo=' + encodeURIComponent(d.attemptNo);
+    fetch(url, { credentials: 'same-origin' })
+      .then(function (res) {
+        if (!res.ok) throw new Error(res.status);
+        return res.text();
+      })
+      .then(function (html) { if (no === recLoading) recBody.innerHTML = html; })
+      .catch(function () { if (no === recLoading) recBody.innerHTML = '<p class="rec-msg">現在拿不到紀錄，請重新整理再試一次</p>'; });
     recCancel.hidden = !fresh;
     recCancel.textContent = '取消這個實驗';
     delete recCancel.dataset.armed;
@@ -276,6 +372,11 @@
     if (rn) {
       if (recDialog.open) recDialog.close();
       openRename(rn);
+      return;
+    }
+    // 新方法視窗由上面 [data-new-attempt] 的監聽打開，這裡只負責把紀錄視窗關掉
+    if (e.target.closest('#recNew')) {
+      recDialog.close();
       return;
     }
     // 列裡面的按鈕（例如「評估」）上面已經處理，這裡只管點列本身

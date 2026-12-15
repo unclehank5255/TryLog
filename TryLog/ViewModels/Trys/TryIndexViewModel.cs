@@ -152,9 +152,71 @@ namespace TryLog.ViewModels.Trys
         // 按的是「送出，試試新方法」→ true；其他送出按鈕 → false
         // 不影響資料庫，只決定第 6 站送出後要不要打開新方法視窗
         public bool OpenNewAttempt { get; set; }
+        public AttemptFactsViewModel Facts { get; set; } = new AttemptFactsViewModel();
         // 這輪紀錄：每天一筆，新的在上面；畫到 to（待評估到 EndDate、提前評估到昨天）
         public List<RecordDayViewModel> RecordDays { get; set; } = new List<RecordDayViewModel>();
     }
+    /// <summary>
+    /// 這輪紀錄視窗：圓環和每日紀錄。
+    /// 兩者用同一個 From～To 算，數字才會對得上（進行中到今天、待評估到 EndDate、沿用中最近 21 天）。
+    /// </summary>
+    public class TryRecordViewModel
+    {
+        public int GoalId { get; set; }
+        public int AttemptNo { get; set; }
+        public StatusEnum Status { get; set; }
+        public DateTime StartDate { get; set; }
+        public DateTime EndDate { get; set; }
+        /// <summary>沿用中：從哪天開始沿用。</summary>
+        public DateTime AdoptedFrom { get; set; }
+        public DateTime Today { get; set; }
+        public DateTime From { get; set; }
+        public DateTime To { get; set; }
+        public int DoneCount { get; set; }
+        public int TargetCount { get; set; }
+        public int Percent
+        {
+            get { return TargetCount == 0 ? 0 : Math.Min(100, DoneCount * 100 / TargetCount); }
+        }
+        public AttemptFactsViewModel Facts { get; set; } = new AttemptFactsViewModel();
+        /// <summary>From～To 每天一筆，新的在前。</summary>
+        public List<RecordDayViewModel> RecordDays { get; set; } = new List<RecordDayViewModel>();
+    }
+
+    /// <summary>
+    /// 圓環下面的事實列（_AttemptFacts），評估視窗和這輪紀錄視窗共用。
+    /// 數字在 TryPageService.BuildFacts 算好；0 次的項目畫面上不顯示。
+    /// </summary>
+    public class AttemptFactsViewModel
+    {
+        /// <summary>試了幾天：開始日到昨天（已結束到 EndDate）；沿用中不顯示，是 null。</summary>
+        public int? TriedDays { get; set; }
+        public int Done { get; set; }
+        public int Missed { get; set; }
+        public int Skipped { get; set; }
+        /// <summary>有記心情的日子取平均（1～5）；都沒記就是 null。</summary>
+        public byte? AverageMood { get; set; }
+    }
+
+    /// <summary>
+    /// 每日紀錄清單（_RecordDays），評估視窗和這輪紀錄視窗共用。
+    /// 只管怎麼畫，範圍和資料由呼叫的那一頁準備好。
+    /// </summary>
+    public class RecordListViewModel
+    {
+        public int GoalId { get; set; }
+        /// <summary>分週從這天起算，每 7 天一組。</summary>
+        public DateTime From { get; set; }
+        /// <summary>範圍包含今天才給；今天沒打卡時顯示「還沒打卡」那一行。</summary>
+        public DateTime? Today { get; set; }
+        public string Title { get; set; }
+        /// <summary>一打開就展開（評估視窗先收起來）。</summary>
+        public bool Open { get; set; }
+        /// <summary>週標題要不要寫「第 N 週」；沿用中不是從方法開始日算，不寫。</summary>
+        public bool ShowWeekNo { get; set; }
+        public List<RecordDayViewModel> Days { get; set; } = new List<RecordDayViewModel>();
+    }
+
     /// <summary>這輪紀錄裡的一天：結果、心情、心得、照片（CheckIn 和 DailyMood 合在一起）。</summary>
     public class RecordDayViewModel
     {

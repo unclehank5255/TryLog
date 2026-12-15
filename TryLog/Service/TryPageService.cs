@@ -162,10 +162,10 @@ namespace TryLog.Service
                     row.DayCount = (today - attempt.EndDate).Days;
                     break;
                 default:
-                    // 評估當天就是 EndDate，那天還算這輪；當天就沿用的話先從今天算第 1 天
-                    row.AdoptedFrom = attempt.EndDate < today ? attempt.EndDate.AddDays(1) : today;
+                    // 範圍跟這輪紀錄視窗（BuildRecordAsync）共用同一套算法
+                    row.AdoptedFrom = AdoptedFrom(attempt, today);
                     row.DayCount = (today - row.AdoptedFrom).Days + 1;
-                    from = today.AddDays(-Math.Min(row.DayCount, AdoptedWindowDays) + 1);
+                    from = AdoptedWindowStart(row.AdoptedFrom, today);
                     to = today;
                     break;
             }
@@ -226,7 +226,7 @@ namespace TryLog.Service
             {
                 return null;
             }
-            // 4. 填欄位（下一步再做）
+            // 4. 填欄位
             // 4-1. 這個目標的打卡紀錄，整理成「日期 → 狀態」（跟 LoadRecordsAsync 一樣的格式，CountDone 要用）
             Dictionary<DateTime, CheckInStatus> byDate = await db.CheckIns
                 .Where(c => c.GoalId == goalId && c.Status != null)
@@ -234,6 +234,9 @@ namespace TryLog.Service
 
             // 4-2. 算到哪一天：已經結束（待評估）算到 EndDate；還在進行（提前評估）只算到昨天
             DateTime to = attempt.EndDate < today ? attempt.EndDate : today.AddDays(-1);
+
+            // 每日紀錄跟「這輪紀錄」視窗共用同一個方法，範圍是 StartDate～to
+            List<RecordDayViewModel> days = await BuildRecordDaysAsync(user, goalId, attempt.StartDate, to);
 
             // 4-3. 借 CountDone 來算，跟列表用同一套規則，數字才會一致
             //      CountDone 會把結果寫進 row 的 TargetCount、DoneCount
@@ -251,9 +254,163 @@ namespace TryLog.Service
                 EndDate = attempt.EndDate,
                 FrequencyText = GoalCalendar.FrequencyText(GoalCalendar.ScheduleOn(attempt.Goal.Schedules, today)),   // today，不是 utcNow
                 DoneCount = counts.DoneCount,
-                TargetCount = counts.TargetCount
+                TargetCount = counts.TargetCount,
+                // 事實列跟清單同一段：StartDate～to（只到昨天或 EndDate）
+                Facts = BuildFacts(days, attempt.StartDate, to, true),
+                RecordDays = days
             };
         }
+        /// <summary>「這輪紀錄」視窗的圓環和每日紀錄；找不到、不是本人、不是目標目前的方法就回傳 null。</summary>
+        public async Task<TryRecordViewModel> BuildRecordAsync(AppUser user, int goalId, int attemptNo, DateTime utcNow)
+        {
+            // 1. 算出使用者的今天
+            DateTime today = TimeZoneHelper.GetToday(user, utcNow);
+
+            // 2. 撈出 Attempt，條件跟 BuildEvaluateAsync 一樣：GoalId、AttemptNo、本人、沒封存
+            Attempt attempt = await db.Attempts
+                .AsNoTracking()
+                .Include(a => a.Goal)
+                .Include(a => a.Goal.Schedules)
+                .SingleOrDefaultAsync(a => a.GoalId == goalId && a.AttemptNo == attemptNo && a.Goal.UserId == user.Id && a.Goal.ArchivedAt == null);
+            if (attempt == null)
+            {
+                return null;
+            }
+
+            // 3. 只有列表上那一列（目標目前的方法）有紀錄視窗；舊的方法算「最近 21 天」沒有意義
+            //    目標的全部方法另外撈：AsNoTracking 下從 Attempt 再 Include 回 Goal.Attempts，EF6 會丟例外
+            List<Attempt> goalAttempts = await db.Attempts
+                .AsNoTracking()
+                .Where(a => a.GoalId == goalId)
+                .ToListAsync();
+            Attempt current = GoalCalendar.CurrentAttempt(goalAttempts, today);
+            AttemptStatus attemptStatus = GoalCalendar.StatusOf(attempt, today);
+            if (current == null || current.Id != attempt.Id
+                || attemptStatus == AttemptStatus.NotStarted || attemptStatus == AttemptStatus.Paused)
+            {
+                return null;
+            }
+
+            // 4. 範圍跟列表那一列一樣：進行中 StartDate～今天、待評估 StartDate～EndDate、沿用中最近 21 天
+            StatusEnum status = MapStatus(attemptStatus);
+            DateTime from = attempt.StartDate;
+            DateTime to = attempt.EndDate;
+            DateTime adoptedFrom = AdoptedFrom(attempt, today);
+            switch (status)
+            {
+                case StatusEnum.InProgress:
+                    to = today;
+                    break;
+                case StatusEnum.StillInUse:
+                    from = AdoptedWindowStart(adoptedFrom, today);
+                    to = today;
+                    break;
+            }
+
+            // 5. 圓環跟列表那一列一樣：進行中用整輪（StartDate～EndDate）當分母，不是只到今天
+            //    待評估、沿用中的範圍本來就跟清單一樣
+            DateTime countTo = status == StatusEnum.InProgress ? attempt.EndDate : to;
+            Dictionary<DateTime, CheckInStatus> byDate = await db.CheckIns
+                .Where(c => c.GoalId == goalId && c.Status != null)
+                .ToDictionaryAsync(c => c.Date, c => c.Status.Value);
+            var counts = new AttemptRowViewModel();
+            CountDone(attempt.Goal, byDate, from, countTo, today, counts);
+
+            // 6. 事實列：進行中只算到昨天（今天還沒過完）；待評估到 EndDate；沿用中是最近 21 天，不顯示「試了幾天」
+            List<RecordDayViewModel> days = await BuildRecordDaysAsync(user, goalId, from, to);
+            DateTime factsTo = status == StatusEnum.InProgress ? today.AddDays(-1) : to;
+            AttemptFactsViewModel facts = BuildFacts(days, from, factsTo, status != StatusEnum.StillInUse);
+
+            return new TryRecordViewModel
+            {
+                GoalId = attempt.GoalId,
+                AttemptNo = attempt.AttemptNo,
+                Status = status,
+                StartDate = attempt.StartDate,
+                EndDate = attempt.EndDate,
+                AdoptedFrom = adoptedFrom,
+                Today = today,
+                From = from,
+                To = to,
+                DoneCount = counts.DoneCount,
+                TargetCount = counts.TargetCount,
+                Facts = facts,
+                RecordDays = days
+            };
+        }
+
+        /// <summary>
+        /// 圓環下面的事實列：試了幾天、成功／沒做到／跳過幾次、平均心情。
+        /// 從已經撈好的每日紀錄裡數 from～to 這段，不另外查資料庫。
+        /// </summary>
+        private static AttemptFactsViewModel BuildFacts(List<RecordDayViewModel> days, DateTime from, DateTime to, bool showTriedDays)
+        {
+            // to 比 from 早（今天才開始、只算到昨天）就是 0 天，下面也數不到任何一天
+            List<RecordDayViewModel> range = days.Where(d => d.Date >= from && d.Date <= to).ToList();
+            List<byte> moods = range.Where(d => d.Mood != null).Select(d => d.Mood.Value).ToList();
+            return new AttemptFactsViewModel
+            {
+                TriedDays = showTriedDays ? Math.Max(0, (to - from).Days + 1) : (int?)null,
+                Done = range.Count(d => d.Status == CheckInStatus.Done),
+                Missed = range.Count(d => d.Status == CheckInStatus.Missed),
+                Skipped = range.Count(d => d.Status == CheckInStatus.Skipped),
+                // 有記心情的日子取平均，四捨五入成 1～5 才能對到表情；都沒記就是 null
+                AverageMood = moods.Count == 0 ? (byte?)null : (byte)Math.Round(moods.Average(m => m), MidpointRounding.AwayFromZero)
+            };
+        }
+
+        /// <summary>
+        /// from～to 每天一筆的紀錄（新的在前），合併打卡和心情。
+        /// 評估視窗和這輪紀錄視窗共用，範圍由呼叫的人決定。
+        /// </summary>
+        private async Task<List<RecordDayViewModel>> BuildRecordDaysAsync(AppUser user, int goalId, DateTime from, DateTime to)
+        {
+            // 1. 這段期間的心情，整理成「日期 → 心情」
+            //     心情屬於人（UserId），不屬於目標，所以用 user.Id 篩
+            //     同一人同一天只有一筆（IX_User_Date），日期當鑰匙不會重複
+            Dictionary<DateTime, byte> moodByDate = await db.DailyMoods
+                .Where(m => m.UserId == user.Id && m.Date >= from && m.Date <= to)
+                .ToDictionaryAsync(m => m.Date, m => m.Mood);
+
+            // 2. 這段期間的打卡（整筆），整理成「日期 → 那天的打卡」
+            //     打卡屬於目標（GoalId），所以用 goalId 篩
+            //     不篩 Status != null：取消結果但留著心得的那天也要顯示
+            //     同一目標同一天只有一筆（IX_Goal_Date），日期當鑰匙不會重複
+            Dictionary<DateTime, CheckIn> checkInByDate = await db.CheckIns
+                .Where(c => c.GoalId == goalId && c.Date >= from && c.Date <= to)
+                .ToDictionaryAsync(c => c.Date, c => c);
+
+            // 3. 從 to 往回走到 from，每天做一個便當盒（新的在上面）
+            var days = new List<RecordDayViewModel>();
+            for (DateTime d = to; d >= from; d = d.AddDays(-1))
+            {
+                bool hasCheckIn = checkInByDate.TryGetValue(d, out CheckIn checkIn);
+                bool hasMood = moodByDate.TryGetValue(d, out byte mood);
+                days.Add(new RecordDayViewModel
+                {
+                    Date = d,
+                    Status = hasCheckIn ? checkIn.Status : null,
+                    Mood = hasMood ? (byte?)mood : null,
+                    Note = hasCheckIn ? checkIn.Note : null,
+                    PhotoPath = hasCheckIn ? checkIn.PhotoPath : null
+                });
+            }
+            return days;
+        }
+
+        // 評估當天就是 EndDate，那天還算這輪；當天就沿用的話先從今天算第 1 天
+        private static DateTime AdoptedFrom(Attempt attempt, DateTime today)
+        {
+            return attempt.EndDate < today ? attempt.EndDate.AddDays(1) : today;
+        }
+
+        // 沿用中只看最近 21 天；沿用還不到 21 天就從開始沿用那天算
+        private static DateTime AdoptedWindowStart(DateTime adoptedFrom, DateTime today)
+        {
+            int dayCount = (today - adoptedFrom).Days + 1;
+            return today.AddDays(-Math.Min(dayCount, AdoptedWindowDays) + 1);
+        }
+
         private static StatusEnum MapStatus(AttemptStatus status)
         {
             switch (status)
