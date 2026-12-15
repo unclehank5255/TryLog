@@ -1,0 +1,45 @@
+﻿@using TryLog.ViewModels.Trys
+@model TryRecordViewModel
+@{
+    bool adopted = Model.Status == StatusEnum.StillInUse;
+    int rangeDays = (Model.To - Model.From).Days + 1;
+
+    // 圓環下面那行：跟列表那一列的「期間」欄同一套說法
+    string left;
+    switch (Model.Status)
+    {
+        case StatusEnum.PendingEvaluation:
+            left = "已結束 " + (Model.Today - Model.EndDate).Days + " 天";
+            break;
+        case StatusEnum.StillInUse:
+            left = "沿用第 " + ((Model.Today - Model.AdoptedFrom).Days + 1) + " 天・不用再評估，照常在 Goal 頁打卡";
+            break;
+        default:
+            int daysLeft = (Model.EndDate - Model.Today).Days;
+            left = daysLeft == 0 ? "今天最後一天" : "還剩 " + daysLeft + " 天";
+            break;
+    }
+    // 圓環跟列表那一列一樣用整輪當分母，所以進行中也是「這輪做到」
+    string got = adopted ? "最近 " + rangeDays + " 天做到" : "這輪做到";
+}
+@* 這輪紀錄視窗的內容：打開時 try.js 用 GET /Try/RecordForm 拿這一塊放進去 *@
+<div class="sumbox">
+    <div class="sumtop">
+        <div class="ring2" style="--p: @Model.Percent"><span>@Model.DoneCount<small>/@Model.TargetCount</small></span></div>
+        <div>
+            <b>@got @Model.DoneCount／@Model.TargetCount 天</b>
+            <em>@left</em>
+        </div>
+    </div>
+    @Html.Partial("_AttemptFacts", Model.Facts)
+</div>
+@Html.Partial("_RecordDays", new RecordListViewModel
+{
+    GoalId = Model.GoalId,
+    From = Model.From,
+    Today = Model.To == Model.Today ? Model.Today : (DateTime?)null,
+    Title = adopted ? "最近 " + rangeDays + " 天紀錄" : "這輪紀錄",
+    Open = true,
+    ShowWeekNo = !adopted,
+    Days = Model.RecordDays
+})

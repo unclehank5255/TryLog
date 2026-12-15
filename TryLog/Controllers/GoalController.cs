@@ -146,10 +146,10 @@ namespace TryLog.Controllers
 
             DateTime utcNow = DateTime.UtcNow;
             DateTime today = TimeZoneHelper.GetToday(CurrentUser, utcNow);
-            Attempt method = GoalCalendar.CurrentAttempt(goal.Attempts, today);
-            if (GoalCalendar.StatusOf(method, today) == MethodStatus.InProgress && method.StartDate == today)
+            Attempt attempt = GoalCalendar.CurrentAttempt(goal.Attempts, today);
+            if (GoalCalendar.StatusOf(attempt, today) == AttemptStatus.InProgress && attempt.StartDate == today)
             {
-                db.Attempts.Remove(method);
+                db.Attempts.Remove(attempt);
             }
             goal.ArchivedAt = utcNow;
             await db.SaveChangesAsync();

@@ -1,0 +1,30 @@
+﻿@using TryLog.ViewModels.Trys
+@model TryIndexViewModel
+@{
+    var rename = Model.Rename;
+}
+@* 由 data-rename 按鈕打開（紀錄視窗的鉛筆），try.js 帶入目標和目前的名稱 *@
+<dialog id="renameDialog" class="try-dlg confirm" aria-labelledby="renameTitle" data-show="@(Model.OpenModal == OpenModal.Rename ? "true" : "false")">
+    <div class="dlg-head">
+        <h3 id="renameTitle">改方法名稱</h3>
+        <button type="button" class="dlg-x" data-close aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-close" /></svg></button>
+    </div>
+    @using (Html.BeginForm("Rename", "Try", FormMethod.Post, new { id = "renameForm", @class = "dlg-body" }))
+    {
+        @Html.AntiForgeryToken()
+        <input type="hidden" id="rnGoal" name="Rename.GoalId" value="@rename.GoalId">
+        <input type="hidden" id="rnNo" name="Rename.AttemptNo" value="@rename.AttemptNo">
+        @Html.ValidationMessageFor(m => m.Rename.GoalId, null, new { @class = "error" })
+        @Html.ValidationMessageFor(m => m.Rename.AttemptNo, null, new { @class = "error" })
+        <div class="field">
+            <label class="field-label" for="rnName">方法名稱</label>
+            <input class="input" id="rnName" name="Rename.AttemptName" maxlength="30" required autocomplete="off" value="@rename.AttemptName">
+            <div class="hint"><span id="rnCnt">0</span>／30 字・改名不會新增紀錄。要換方法，請先評估目前這個。</div>
+            @Html.ValidationMessageFor(m => m.Rename.AttemptName, null, new { @class = "error" })
+        </div>
+        <div class="dlg-foot">
+            <button type="button" class="btn" data-close>取消</button>
+            <button type="submit" class="btn primary" id="rnSave">儲存</button>
+        </div>
+    }
+</dialog>

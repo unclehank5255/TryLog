@@ -1,0 +1,140 @@
+﻿@using TryLog.Models
+@using TryLog.ViewModels.Goals
+@using TryLog.ViewModels.Trys
+@model RecordListViewModel
+@{
+    Func<DateTime, string> md = d => d.Month + "/" + d.Day;
+    Func<DateTime, string> dl = d => md(d) + "（" + "日一二三四五六"[(int)d.DayOfWeek] + "）";
+
+    // 照片走 Goal 頁同一個網址；檔名當版本，跟 Goal 頁一樣可以讓瀏覽器快取
+    Func<RecordDayViewModel, string> photoUrl = d => Url.Action("Photo", "Goal", new { goalId = Model.GoalId, date = d.Date.ToString("yyyy-MM-dd"), v = System.IO.Path.GetFileNameWithoutExtension(d.PhotoPath) });
+
+    // 從 From 起每 7 天一組；Days 新的在前，所以分出來的週也是新的在前
+    var weeks = Model.Days
+        .GroupBy(d => (d.Date - Model.From).Days / 7)
+        .ToList();
+}
+@helper GapLine(List<DateTime> gap, Func<DateTime, string> md)
+{
+    // gap 是新的在前，所以範圍是「最後一筆～第一筆」
+    if (gap.Count == 1)
+    {
+        <div class="day gapline">@md(gap[0]) 沒記錄</div>
+    }
+    else if (gap.Count > 1)
+    {
+        <div class="day gapline">@md(gap[gap.Count - 1])～@md(gap[0])　@gap.Count 天沒記錄</div>
+    }
+}
+@helper MoodIcon(RecordDayViewModel day)
+{
+    if (day.Mood >= 1 && day.Mood <= 5)
+    {
+        string moodLab = MoodDayViewModel.Labels[day.Mood.Value - 1];
+        <svg class="m@(day.Mood)" role="img" aria-label="心情：@moodLab"><title>@moodLab</title><use href="#m-@day.Mood" /></svg>
+    }
+}
+@helper DayRow(RecordDayViewModel day, Func<DateTime, string> dl, Func<RecordDayViewModel, string> photoUrl, bool isToday)
+{
+    string res = day.Status == CheckInStatus.Done ? "ok" : day.Status == CheckInStatus.Missed ? "no" : day.Status == CheckInStatus.Skipped ? "skip" : "none";
+    string sym = day.Status == CheckInStatus.Done ? "✓" : day.Status == CheckInStatus.Missed ? "×" : day.Status == CheckInStatus.Skipped ? "—" : "";
+    string lab = day.Status == CheckInStatus.Done ? "做到" : day.Status == CheckInStatus.Missed ? "沒做到" : day.Status == CheckInStatus.Skipped ? "跳過" : "沒有結果";
+    <div class="day@(isToday ? " today" : null)">
+        <div class="d"><b>@dl(day.Date)</b>@if (isToday) {<br><small>今天</small>}</div>
+        <div class="res @res" role="img" aria-label="@lab">@sym</div>
+        <div class="mood">@MoodIcon(day)</div>
+        <div class="txt@(string.IsNullOrWhiteSpace(day.Note) ? " empty" : null)">@(string.IsNullOrWhiteSpace(day.Note) ? "（沒寫心得）" : day.Note)</div>
+        @if (day.PhotoPath != null)
+        {
+            <button type="button" class="thumb" aria-label="放大 @dl(day.Date) 的照片" aria-expanded="false" data-src="@photoUrl(day)"><img src="@photoUrl(day)" alt="" loading="lazy"></button>
+        }
+        else
+        {
+            <div></div>
+        }
+    </div>
+}
+@helper TodoRow(RecordDayViewModel day, Func<DateTime, string> dl, Func<RecordDayViewModel, string> photoUrl)
+{
+    @* 今天還沒打卡：結果格是空框；心得、心情、照片有的話照樣顯示 *@
+    <div class="day today">
+        <div class="d"><b>@dl(day.Date)</b><br><small>今天</small></div>
+        <div class="res todo" role="img" aria-label="還沒打卡"></div>
+        <div class="mood">@MoodIcon(day)</div>
+        <div class="txt">
+            @if (!string.IsNullOrWhiteSpace(day.Note))
+            {
+                @day.Note<br>
+            }
+            <small class="todo-hint">還沒打卡，請到 Goal 頁打卡</small>
+        </div>
+        @if (day.PhotoPath != null)
+        {
+            <button type="button" class="thumb" aria-label="放大 @dl(day.Date) 的照片" aria-expanded="false" data-src="@photoUrl(day)"><img src="@photoUrl(day)" alt="" loading="lazy"></button>
+        }
+        else
+        {
+            <div></div>
+        }
+    </div>
+}
+@if (weeks.Count > 0)
+{
+    @* 整塊和每一週都能展開收合（try.js）；展開時最新的一週是打開的 *@
+    <div class="recs@(Model.Open ? " open" : null)">
+        <button type="button" class="recs-h" aria-expanded="@(Model.Open ? "true" : "false")"><span>@Model.Title</span><small>每天的結果、心情、心得和照片</small><i aria-hidden="true">▾</i></button>
+        <div class="recs-b">
+            @for (int i = 0; i < weeks.Count; i++)
+            {
+                var week = weeks[i];
+                DateTime from = Model.From.AddDays(week.Key * 7);
+                int done = week.Count(d => d.Status == CheckInStatus.Done);
+                int missed = week.Count(d => d.Status == CheckInStatus.Missed);
+                int skipped = week.Count(d => d.Status == CheckInStatus.Skipped);
+                <div class="wk@(i == 0 ? " open" : null)">
+                    <button type="button" class="wk-h" aria-expanded="@(i == 0 ? "true" : "false")">
+                        <span class="arr" aria-hidden="true">›</span>
+                        @if (Model.ShowWeekNo)
+                        {
+                            <b>第 @(week.Key + 1) 週</b>
+                        }
+                        <em>@md(from)～@md(from.AddDays(6))</em>
+                        <span class="cnt">
+                            <span aria-label="做到 @done 天">✓ @done</span>
+                            <span aria-label="沒做到 @missed 天">× @missed</span>
+                            <span aria-label="跳過 @skipped 天">— @skipped</span>
+                        </span>
+                    </button>
+                    <div class="wk-b">
+                        @{
+                            // 連續完全沒資料的日子先存著，遇到有資料的一天（或這週結束）再收成一行灰字
+                            var gap = new List<DateTime>();
+                        }
+                        @foreach (var day in week)
+                        {
+                            bool isToday = Model.Today == day.Date;
+                            // 今天還沒打卡要提醒，不能收進灰字
+                            if (isToday && day.Status == null)
+                            {
+                                @GapLine(gap, md)
+                                gap.Clear();
+                                @TodoRow(day, dl, photoUrl)
+                                continue;
+                            }
+                            bool blank = day.Status == null && day.Mood == null && string.IsNullOrWhiteSpace(day.Note) && day.PhotoPath == null;
+                            if (blank)
+                            {
+                                gap.Add(day.Date);
+                                continue;
+                            }
+                            @GapLine(gap, md)
+                            gap.Clear();
+                            @DayRow(day, dl, photoUrl, isToday)
+                        }
+                        @GapLine(gap, md)
+                    </div>
+                </div>
+            }
+        </div>
+    </div>
+}

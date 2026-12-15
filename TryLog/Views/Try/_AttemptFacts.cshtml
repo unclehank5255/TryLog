@@ -1,0 +1,35 @@
+﻿@using TryLog.ViewModels.Goals
+@using TryLog.ViewModels.Trys
+@model AttemptFactsViewModel
+@* 圓環下面的事實列（照預覽）：試了 0 天、0 次的項目不顯示，沒記心情就不顯示平均心情 *@
+@{
+    bool hasMood = Model.AverageMood >= 1 && Model.AverageMood <= 5;
+    // 一項都沒有（例如今天才開始）就整列不畫，不然會留一塊空白
+    if (!(Model.TriedDays > 0 || Model.Done > 0 || Model.Missed > 0 || Model.Skipped > 0 || hasMood))
+    {
+        return;
+    }
+}
+<div class="facts">
+    @if (Model.TriedDays > 0)
+    {
+        <span>試了 <b>@Model.TriedDays</b> 天</span>
+    }
+    @if (Model.Done > 0)
+    {
+        <span>成功 <b>@Model.Done</b></span>
+    }
+    @if (Model.Missed > 0)
+    {
+        <span>沒做到 <b>@Model.Missed</b></span>
+    }
+    @if (Model.Skipped > 0)
+    {
+        <span>跳過 <b>@Model.Skipped</b></span>
+    }
+    @if (hasMood)
+    {
+        string moodLab = MoodDayViewModel.Labels[Model.AverageMood.Value - 1];
+        <span>平均心情 <svg class="m@(Model.AverageMood)" role="img" aria-label="@moodLab"><title>@moodLab</title><use href="#m-@Model.AverageMood" /></svg></span>
+    }
+</div>
