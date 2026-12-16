@@ -201,6 +201,16 @@
     <Compile Include="ViewModels\Goals\GoalIndexViewModel.cs" />
     <Compile Include="ViewModels\LayoutUserViewModel.cs" />
     <Compile Include="ViewModels\AttemptStatus.cs" />
+    <Compile Include="ViewModels\Logs\LogAttemptDetailViewModel.cs" />
+    <Compile Include="ViewModels\Logs\LogRecentAttemptState.cs" />
+    <Compile Include="ViewModels\Logs\LogRecentAttemptViewModel.cs" />
+    <Compile Include="ViewModels\Logs\LogCurrentAttemptViewModel.cs" />
+    <Compile Include="ViewModels\Logs\LogAttemptRowViewModel.cs" />
+    <Compile Include="ViewModels\Logs\LogFilter.cs" />
+    <Compile Include="ViewModels\Logs\LogGoalRowViewModel.cs" />
+    <Compile Include="ViewModels\Logs\LogGoalViewModel.cs" />
+    <Compile Include="ViewModels\Logs\LogIndexViewModel.cs" />
+    <Compile Include="ViewModels\Logs\LogWeekViewModel.cs" />
     <Compile Include="ViewModels\Trys\TryFormViewModel.cs" />
     <Compile Include="ViewModels\Trys\TryIndexViewModel.cs" />
   </ItemGroup>

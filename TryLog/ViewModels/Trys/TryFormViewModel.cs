@@ -17,7 +17,7 @@ namespace TryLog.ViewModels.Trys
 
         [Required(ErrorMessage = "請輸入具體作法")]
         [StringLength(30, ErrorMessage = "具體作法最多 30 個字")]
-        public string Action { get; set; } = string.Empty;
+        public string AttemptContent { get; set; } = string.Empty;
 
         public int AttemptDays { get; set; } = 7;
 

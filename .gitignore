@@ -370,3 +370,6 @@ docs/
 TryLog/AppSecrets.config
 TryLog/App_Data/mail/
 TryLog/App_Data/photos/
+
+# ! 代表「例外，不要忽略」；**/ 代表前面不管有幾層資料夾
+!**/ViewModels/Logs/
