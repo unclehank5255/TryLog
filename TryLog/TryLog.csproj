@@ -245,10 +245,12 @@
     <Content Include="Content\app.css" />
     <Content Include="Content\goal.css" />
     <Content Include="Content\log.css" />
+    <Content Include="Content\try.css" />
     <Content Include="Scripts\app.js" />
     <Content Include="Scripts\goal-checkin.js" />
     <Content Include="Scripts\goal.js" />
     <Content Include="Scripts\log.js" />
+    <Content Include="Scripts\try.js" />
     <Content Include="Scripts\bootstrap.bundle.js" />
     <Content Include="Scripts\bootstrap.bundle.min.js" />
     <Content Include="Scripts\bootstrap.esm.js" />
@@ -280,6 +282,7 @@
     <Content Include="Views\Shared\_AccountLayout.cshtml" />
     <Content Include="Views\Shared\_AppLayout.cshtml" />
     <Content Include="Views\Shared\_Icons.cshtml" />
+    <Content Include="Views\Shared\_MoodIcons.cshtml" />
     <Content Include="Views\Goal\Index.cshtml" />
     <Content Include="Views\Goal\_GoalDialog.cshtml" />
     <Content Include="Views\Goal\_GoalHero.cshtml" />
@@ -302,6 +305,9 @@
     <Content Include="Views\Try\_EvaluateModal.cshtml" />
     <Content Include="Views\Try\_NewAttemptDialog.cshtml" />
     <Content Include="Views\Try\_RenameDialog.cshtml" />
+    <Content Include="Views\Try\_AttemptFacts.cshtml" />
+    <Content Include="Views\Try\_RecordBody.cshtml" />
+    <Content Include="Views\Try\_RecordDays.cshtml" />
     <Content Include="Views\Log\Index.cshtml" />
   </ItemGroup>
   <ItemGroup>
