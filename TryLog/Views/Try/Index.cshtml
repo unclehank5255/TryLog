@@ -31,20 +31,20 @@
 </div>
 
 <div class="try-stats">
-    <div class="stat@(Model.PendingEvaluation > 0 ? " warn" : null)">
+    <div class="stat@(Model.PendingCount > 0 ? " warn" : null)">
         <small>待評估</small>
-        <b>@Model.PendingEvaluation<span> 個</span></b>
-        <em>@(Model.PendingEvaluation > 0 ? "試完了，等你決定有沒有用" : "試完的方法會在這裡等你評估")</em>
+        <b>@Model.PendingCount<span> 個</span></b>
+        <em>@(Model.PendingCount > 0 ? "試完了，等你決定有沒有用" : "試完的方法會在這裡等你評估")</em>
     </div>
     <div class="stat">
         <small>進行中</small>
-        <b>@Model.InProgress<span> 個</span></b>
-        <em>@(Model.SoonestDaysLeft == null ? (Model.InProgress > 0 ? "都在沿用中" : "還沒有在試的方法")
+        <b>@Model.InProgressCount<span> 個</span></b>
+        <em>@(Model.SoonestDaysLeft == null ? (Model.InProgressCount > 0 ? "都在沿用中" : "還沒有在試的方法")
              : Model.SoonestDaysLeft == 0 ? "最快今天結束" : "最快 " + Model.SoonestDaysLeft + " 天後結束")</em>
     </div>
     <div class="stat">
         <small><span class="dk">目前沒有方法</span><span class="mo">沒方法</span></small>
-        <b>@Model.NoAttempt<span> 個目標</span></b>
+        <b>@Model.NoAttemptGoalCount<span> 個目標</span></b>
         <em>@(!Model.HasGoals ? "先到 Goal 新增目標" : isEmpty ? "幫它挑一個方法試試看" : "還沒在試任何方法")</em>
     </div>
 </div>
@@ -141,7 +141,7 @@
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="Rename.GoalId" id="recRnGoal">
                 <input type="hidden" name="Rename.AttemptNo" id="recRnNo">
-                <input type="text" name="Rename.AttemptName" id="recRnName" maxlength="30" required aria-label="方法名稱" aria-describedby="recRnHint" autocomplete="off">
+                <input type="text" name="Rename.AttemptContent" id="recRnName" maxlength="30" required aria-label="方法名稱" aria-describedby="recRnHint" autocomplete="off">
                 <div class="rn-hint" id="recRnHint"></div>
                 <button type="button" class="rn-no" id="recRnCancel">取消</button>
                 <button type="submit" class="rn-ok" id="recRnOk">儲存</button>

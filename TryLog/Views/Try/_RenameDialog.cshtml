@@ -18,9 +18,9 @@
         @Html.ValidationMessageFor(m => m.Rename.AttemptNo, null, new { @class = "error" })
         <div class="field">
             <label class="field-label" for="rnName">方法名稱</label>
-            <input class="input" id="rnName" name="Rename.AttemptName" maxlength="30" required autocomplete="off" value="@rename.AttemptName">
+            <input class="input" id="rnName" name="Rename.AttemptContent" maxlength="30" required autocomplete="off" value="@rename.AttemptContent">
             <div class="hint"><span id="rnCnt">0</span>／30 字・改名不會新增紀錄。要換方法，請先評估目前這個。</div>
-            @Html.ValidationMessageFor(m => m.Rename.AttemptName, null, new { @class = "error" })
+            @Html.ValidationMessageFor(m => m.Rename.AttemptContent, null, new { @class = "error" })
         </div>
         <div class="dlg-foot">
             <button type="button" class="btn" data-close>取消</button>

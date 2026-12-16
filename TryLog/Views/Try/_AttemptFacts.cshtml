@@ -5,27 +5,27 @@
 @{
     bool hasMood = Model.AverageMood >= 1 && Model.AverageMood <= 5;
     // 一項都沒有（例如今天才開始）就整列不畫，不然會留一塊空白
-    if (!(Model.TriedDays > 0 || Model.Done > 0 || Model.Missed > 0 || Model.Skipped > 0 || hasMood))
+    if (!(Model.TriedDayCount > 0 || Model.ActualDoneCount > 0 || Model.MissedCount > 0 || Model.SkippedCount > 0 || hasMood))
     {
         return;
     }
 }
 <div class="facts">
-    @if (Model.TriedDays > 0)
+    @if (Model.TriedDayCount > 0)
     {
-        <span>試了 <b>@Model.TriedDays</b> 天</span>
+        <span>試了 <b>@Model.TriedDayCount</b> 天</span>
     }
-    @if (Model.Done > 0)
+    @if (Model.ActualDoneCount > 0)
     {
-        <span>成功 <b>@Model.Done</b></span>
+        <span>成功 <b>@Model.ActualDoneCount</b></span>
     }
-    @if (Model.Missed > 0)
+    @if (Model.MissedCount > 0)
     {
-        <span>沒做到 <b>@Model.Missed</b></span>
+        <span>沒做到 <b>@Model.MissedCount</b></span>
     }
-    @if (Model.Skipped > 0)
+    @if (Model.SkippedCount > 0)
     {
-        <span>跳過 <b>@Model.Skipped</b></span>
+        <span>跳過 <b>@Model.SkippedCount</b></span>
     }
     @if (hasMood)
     {

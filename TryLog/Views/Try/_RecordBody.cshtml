@@ -39,7 +39,7 @@
     From = Model.From,
     Today = Model.To == Model.Today ? Model.Today : (DateTime?)null,
     Title = adopted ? "最近 " + rangeDays + " 天紀錄" : "這輪紀錄",
-    Open = true,
+    IsOpen = true,
     ShowWeekNo = !adopted,
     Days = Model.RecordDays
 })

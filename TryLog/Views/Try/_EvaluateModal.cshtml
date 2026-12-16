@@ -36,7 +36,7 @@
         </div>
 
         @* 每日紀錄跟這輪紀錄視窗共用 _RecordDays；評估時先收起來（照預覽），只到昨天所以不給 Today *@
-        @Html.Partial("_RecordDays", new RecordListViewModel { GoalId = Model.GoalId, From = Model.StartDate, Title = "這輪紀錄", Open = false, ShowWeekNo = true, Days = Model.RecordDays })
+        @Html.Partial("_RecordDays", new RecordListViewModel { GoalId = Model.GoalId, From = Model.StartDate, Title = "這輪紀錄", IsOpen = false, ShowWeekNo = true, Days = Model.RecordDays })
 
         <div class="field">
             <label class="field-label" for="evPlus">Plus<span class="opt">選填・做得好的</span></label>

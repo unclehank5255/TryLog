@@ -78,7 +78,7 @@ namespace TryLog.Controllers
             {
                 GoalId = goal.Id,
                 AttemptNo = TryPageService.NextAttemptNo(goal),
-                Content = form.Action.Trim(),
+                Content = form.AttemptContent.Trim(),
                 StartDate = today,
                 EndDate = today.AddDays(form.AttemptDays - 1)
             });
@@ -253,7 +253,7 @@ namespace TryLog.Controllers
                 model.OpenModal = OpenModal.Rename;
                 return View("Index", model);
             }
-            attempt.Content = rename.AttemptName.Trim();
+            attempt.Content = rename.AttemptContent.Trim();
             await db.SaveChangesAsync();
             return RedirectToAction("Index");
         }

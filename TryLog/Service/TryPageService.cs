@@ -56,9 +56,9 @@ namespace TryLog.Service
             List<AttemptRowViewModel> running = attemptRows.Where(t => t.Status == StatusEnum.InProgress).ToList();
             return new TryIndexViewModel
             {
-                PendingEvaluation = attemptRows.Count(t => t.Status == StatusEnum.PendingEvaluation),
-                InProgress = attemptRows.Count(t => t.Status != StatusEnum.PendingEvaluation),
-                NoAttempt = noAttemptGoals.Count,
+                PendingCount = attemptRows.Count(t => t.Status == StatusEnum.PendingEvaluation),
+                InProgressCount = attemptRows.Count(t => t.Status != StatusEnum.PendingEvaluation),
+                NoAttemptGoalCount = noAttemptGoals.Count,
                 SoonestDaysLeft = running.Count == 0 ? (int?)null : running.Min(t => t.DayCount),
                 HasGoals = goals.Count > 0,
                 Attempts = attemptRows,
@@ -140,8 +140,7 @@ namespace TryLog.Service
             Dictionary<DateTime, CheckInStatus> byDate = records.ToDictionary(r => r.Date, r => r.Status);
 
             var row = new AttemptRowViewModel
-            {
-                Id = attempt.Id,
+            {
                 GoalId = goal.Id,
                 GoalName = goal.Name,
                 AttemptContent = attempt.Content,
@@ -257,7 +256,9 @@ namespace TryLog.Service
                 TargetCount = counts.TargetCount,
                 // 事實列跟清單同一段：StartDate～to（只到昨天或 EndDate）
                 Facts = BuildFacts(days, attempt.StartDate, to, true),
-                RecordDays = days
+                RecordDays = days,
+                Plus = attempt.Plus,      // 把上次存的 Plus 放進評估視窗
+                Minus = attempt.Minus     // 把上次存的 Minus 放進評估視窗
             };
         }
         /// <summary>「這輪紀錄」視窗的圓環和每日紀錄；找不到、不是本人、不是目標目前的方法就回傳 null。</summary>
@@ -350,10 +351,10 @@ namespace TryLog.Service
             List<byte> moods = range.Where(d => d.Mood != null).Select(d => d.Mood.Value).ToList();
             return new AttemptFactsViewModel
             {
-                TriedDays = showTriedDays ? Math.Max(0, (to - from).Days + 1) : (int?)null,
-                Done = range.Count(d => d.Status == CheckInStatus.Done),
-                Missed = range.Count(d => d.Status == CheckInStatus.Missed),
-                Skipped = range.Count(d => d.Status == CheckInStatus.Skipped),
+                TriedDayCount = showTriedDays ? Math.Max(0, (to - from).Days + 1) : (int?)null,
+                ActualDoneCount = range.Count(d => d.Status == CheckInStatus.Done),
+                MissedCount = range.Count(d => d.Status == CheckInStatus.Missed),
+                SkippedCount = range.Count(d => d.Status == CheckInStatus.Skipped),
                 // 有記心情的日子取平均，四捨五入成 1～5 才能對到表情；都沒記就是 null
                 AverageMood = moods.Count == 0 ? (byte?)null : (byte)Math.Round(moods.Average(m => m), MidpointRounding.AwayFromZero)
             };
