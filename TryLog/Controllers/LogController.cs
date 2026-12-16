@@ -33,8 +33,8 @@ namespace TryLog.Controllers
             LogPageService service = new LogPageService(db);
             LogIndexViewModel model = await service.BuildIndexAsync(CurrentUser, DateTime.UtcNow, selected);
 
-            // 3. 回：暫時印出數字檢查，畫面做好後改成 return View(model)
-            return Json(model, JsonRequestBehavior.AllowGet);
+            // 3. 回：交給 View 畫出來
+            return View(model);
         }
     }
 }

@@ -244,9 +244,11 @@
     <Content Include="Content\account.css" />
     <Content Include="Content\app.css" />
     <Content Include="Content\goal.css" />
+    <Content Include="Content\log.css" />
     <Content Include="Scripts\app.js" />
     <Content Include="Scripts\goal-checkin.js" />
     <Content Include="Scripts\goal.js" />
+    <Content Include="Scripts\log.js" />
     <Content Include="Scripts\bootstrap.bundle.js" />
     <Content Include="Scripts\bootstrap.bundle.min.js" />
     <Content Include="Scripts\bootstrap.esm.js" />
@@ -300,10 +302,10 @@
     <Content Include="Views\Try\_EvaluateModal.cshtml" />
     <Content Include="Views\Try\_NewAttemptDialog.cshtml" />
     <Content Include="Views\Try\_RenameDialog.cshtml" />
+    <Content Include="Views\Log\Index.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />
-    <Folder Include="Views\Log\" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="Content\bootstrap.rtl.min.css.map" />

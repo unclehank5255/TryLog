@@ -43,8 +43,21 @@ namespace TryLog.Service
             model.UsefulGoalCount =goals.Count(g=>g.Attempts.Any(a=>a.Result==AttemptResult.Useful));
             model.EvaluatedGoalCount = goals.Count(g => g.Attempts.Any(a => a.Result != null));
 
+            //翻譯filter
+            AttemptResult? wanted = null;
+            if (filter == LogFilter.Useful)
+            {
+                wanted = AttemptResult.Useful;
+            }
+            else if (filter == LogFilter.NotUseful)
+            {
+                wanted = AttemptResult.NotUseful;
+            }
 
-            model.Goals = goals.Where(g => g.Attempts.Any(a => a.Result != null)).Select(g => new LogGoalRowViewModel
+            //裝目標清單
+            model.Goals = goals.Where(g => g.Attempts.Any(a => a.Result != null))
+                .Where(g => wanted == null || g.Attempts.Any(a => a.Result == wanted))
+                .Select(g => new LogGoalRowViewModel
             {
                 GoalId = g.Id,
                 Name = g.Name,
