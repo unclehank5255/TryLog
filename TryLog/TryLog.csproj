@@ -153,6 +153,7 @@
     <Compile Include="Controllers\AppController.cs" />
     <Compile Include="Controllers\GoalController.cs" />
     <Compile Include="Controllers\HomeController.cs" />
+    <Compile Include="Controllers\LogController.cs" />
     <Compile Include="Controllers\TryController.cs" />
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>
@@ -191,6 +192,7 @@
     <Compile Include="Service\EmailSender.cs" />
     <Compile Include="Service\GoalCalendar.cs" />
     <Compile Include="Service\GoalPageService.cs" />
+    <Compile Include="Service\LogPageService.cs" />
     <Compile Include="Service\PasswordHasher.cs" />
     <Compile Include="Service\PhotoService.cs" />
     <Compile Include="Service\TimeZoneHelper.cs" />
@@ -301,6 +303,7 @@
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />
+    <Folder Include="Views\Log\" />
   </ItemGroup>
   <ItemGroup>
     <Content Include="Content\bootstrap.rtl.min.css.map" />
