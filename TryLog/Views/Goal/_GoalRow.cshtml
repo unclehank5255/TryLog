@@ -41,7 +41,7 @@
         <button type="button" class="more" data-menu="goalMenu" aria-haspopup="menu" aria-expanded="false" aria-label="@Model.Name 的選單"><svg class="ic" aria-hidden="true"><use href="#i-dots" /></svg></button>
         <div class="goal-title">
             <b>@Model.Name@if (Model.IsPinned) {<svg class="pin" aria-label="已釘選"><use href="#i-pin" /></svg>}</b>
-            <span class="grass" title="已達標幾週"><svg class="ic" aria-hidden="true"><use href="#i-plant" /></svg>@Model.ReachedWeeks 週</span>
+            <span class="grass" title="已達標幾週"><svg class="ic" aria-hidden="true"><use href="#i-plant" /></svg>@Model.ReachedWeekCount 週</span>
         </div>
 
         @switch (Model.AttemptStatus)
@@ -101,7 +101,7 @@
                  data-note="@(live ? cell.Note : null)"
                  data-photo="@(live ? cell.PhotoVersion : null)"
                  data-rest="@(live && !cell.IsScheduled ? "true" : null)"
-                 data-pending="@cell.PendingAttempt"
+                 data-pending="@cell.PendingAttemptContent"
                  data-lock="@cell.LockReason">
                 @if (mark != null)
                 {

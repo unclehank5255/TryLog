@@ -74,7 +74,7 @@ namespace TryLog.ViewModels.Goals
         public string WeekLabel { get; set; }
         public int WeekDone { get; set; }
         public int WeekTarget { get; set; }
-        public int ReachedWeeks { get; set; }
+        public int ReachedWeekCount { get; set; }
         public AttemptStatus AttemptStatus { get; set; }
         public string AttemptContent { get; set; }
         public int AttemptDone { get; set; }
@@ -118,7 +118,7 @@ namespace TryLog.ViewModels.Goals
         public string LockReason { get; set; }
 
         /// <summary>這天屬於待評估的方法時是方法名稱，補記時提醒要再去評估。</summary>
-        public string PendingAttempt { get; set; }
+        public string PendingAttemptContent { get; set; }
 
         /// <summary>是不是還沒到的日子（不能點，也不用提示）。</summary>
         public bool IsFuture { get; set; }
@@ -145,7 +145,7 @@ namespace TryLog.ViewModels.Goals
         public int TodayPercent { get; set; }
 
         /// <summary>上週同一天的完成率；那天沒有要做的目標就是 null（不顯示）。</summary>
-        public int? LastWeekPercent { get; set; }
+        public int? LastWeekSameDayPercent { get; set; }
 
         /// <summary>今天還沒記、有設提醒的目標，照時間排。哪個算「已過」由前端照時鐘決定。</summary>
         public List<ReminderViewModel> Reminders { get; set; }
@@ -159,8 +159,8 @@ namespace TryLog.ViewModels.Goals
         public bool IsPreviousWeek { get; set; }
 
         /// <summary>這週有要做的目標數，和其中已達標的數目。</summary>
-        public int WeekGoals { get; set; }
-        public int WeekReached { get; set; }
+        public int WeekGoalCount { get; set; }
+        public int ReachedGoalCount { get; set; }
 
         public List<WeekBarViewModel> Bars { get; set; }
 
@@ -170,7 +170,7 @@ namespace TryLog.ViewModels.Goals
         /// <summary>本週卡「已達標」圓環的長度（0～100）。</summary>
         public int WeekRingPercent
         {
-            get { return WeekGoals == 0 ? 0 : WeekReached * 100 / WeekGoals; }
+            get { return WeekGoalCount == 0 ? 0 : ReachedGoalCount * 100 / WeekGoalCount; }
         }
     }
 
