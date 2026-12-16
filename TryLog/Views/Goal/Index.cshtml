@@ -9,7 +9,7 @@
     var days = Enumerable.Range(0, GoalCalendar.DaysInWeek).Select(i => Model.WeekStart.AddDays(i)).ToList();
 }
 @section Styles {
-    <link href="~/Content/goal.css" rel="stylesheet">
+    <link href="@Url.Asset("~/Content/goal.css")" rel="stylesheet">
 }
 
 <header class="banner">
@@ -108,9 +108,10 @@
 </section>
 
 <div class="icon-legend">
-    <span><svg class="ic try" aria-hidden="true"><use href="#i-try" /></svg>正在試的方法</span>
+    <span><svg class="ic try" aria-hidden="true"><use href="#i-try" /></svg>正在試的方法（點了到 Try）</span>
     <span><svg class="ic wait" aria-hidden="true"><use href="#i-try" /></svg>這輪結束了，等你評估</span>
     <span><svg class="ic plant" aria-hidden="true"><use href="#i-plant" /></svg>已達標幾週（做到設定天數的週）</span>
+    <span><span class="cam-dot" aria-hidden="true"><svg><use href="#i-camera" /></svg></span>這格有照片</span>
 </div>
 
 <div class="pop" id="checkPop" role="menu" aria-label="記錄結果" hidden>
@@ -244,6 +245,6 @@
 @Html.Partial("_GoalDialog", Model)
 
 @section Scripts {
-    <script src="~/Scripts/goal.js"></script>
-    <script src="~/Scripts/goal-checkin.js"></script>
+    <script src="@Url.Asset("~/Scripts/goal.js")"></script>
+    <script src="@Url.Asset("~/Scripts/goal-checkin.js")"></script>
 }

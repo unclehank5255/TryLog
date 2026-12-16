@@ -44,22 +44,30 @@
             <span class="grass" title="已達標幾週"><svg class="ic" aria-hidden="true"><use href="#i-plant" /></svg>@Model.ReachedWeekCount 週</span>
         </div>
 
+        @* 有方法：連到 Try 打開這輪紀錄；沒有方法：連到 Try 打開新方法視窗；目標還沒開始：純文字 *@
         @switch (Model.AttemptStatus)
         {
             case AttemptStatus.InProgress:
-                <div class="method"><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg><em title="@Model.AttemptContent">@Model.AttemptContent</em></div>
+                <a class="method link" href="@Url.Action("Index", "Try", new { openGoalId = Model.Id })"><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg><em title="@Model.AttemptContent">@Model.AttemptContent</em></a>
                 break;
             case AttemptStatus.Pending:
-                <div class="method pending"><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg><em title="@Model.AttemptContent">@Model.AttemptContent</em><span class="badge">待評估</span></div>
+                <a class="method link pending" href="@Url.Action("Index", "Try", new { openGoalId = Model.Id })"><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg><em title="@Model.AttemptContent">@Model.AttemptContent</em><span class="badge">待評估</span></a>
                 break;
             case AttemptStatus.Adopted:
-                <div class="method adopted"><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg><em title="@Model.AttemptContent">@Model.AttemptContent</em><span class="badge">沿用中</span></div>
+                <a class="method link adopted" href="@Url.Action("Index", "Try", new { openGoalId = Model.Id })"><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg><em title="@Model.AttemptContent">@Model.AttemptContent</em><span class="badge">沿用中</span></a>
                 break;
             case AttemptStatus.Paused:
-                <div class="method none"><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg><em>目前沒有方法</em></div>
+                <div class="method none"><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg><em>目前沒有方法</em><a class="method-add" href="@Url.Action("Index", "Try", new { newTryGoalId = Model.Id })" title="到 Try 幫「@Model.Name」試個方法">試個方法 ›</a></div>
                 break;
             default:
-                <div class="method none"><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg><em>@(Model.HasStarted ? "還沒用方法（第 " + Model.DayNumber + " 天）" : startText + " 開始")</em></div>
+                if (Model.HasStarted)
+                {
+                    <div class="method none"><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg><em>還沒用方法（第 @Model.DayNumber 天）</em><a class="method-add" href="@Url.Action("Index", "Try", new { newTryGoalId = Model.Id })" title="到 Try 幫「@Model.Name」試個方法">試個方法 ›</a></div>
+                }
+                else
+                {
+                    <div class="method none"><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg><em>@startText 開始</em></div>
+                }
                 break;
         }
         @if (Model.AttemptStatus == AttemptStatus.InProgress || Model.AttemptStatus == AttemptStatus.Pending)

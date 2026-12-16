@@ -31,6 +31,8 @@ namespace TryLog.ViewModels.Trys
         public TryRenameViewModel Rename { get; set; } = new TryRenameViewModel();
         public TryEvaluateViewModel Evaluate { get; set; } = new TryEvaluateViewModel();
         public OpenModal OpenModal { get; set; }
+        /// <summary>從 Goal 頁點方法進來時，要自動打開哪個目標的「這輪紀錄」；沒有就是 null。</summary>
+        public int? OpenRecordGoalId { get; set; }
     }
     public class TryRenameViewModel
     {

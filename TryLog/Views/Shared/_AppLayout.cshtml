@@ -11,7 +11,7 @@
     <title>TryLog - @ViewBag.Title</title>
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
-    <link href="~/Content/app.css" rel="stylesheet">
+    <link href="@Url.Asset("~/Content/app.css")" rel="stylesheet">
     @RenderSection("Styles", required: false)
     <script>
         // 等 app.js 才收合的話，換頁時側邊欄會先展開再縮回去
@@ -65,7 +65,7 @@
         }
     </div>
 
-    <script src="~/Scripts/app.js"></script>
+    <script src="@Url.Asset("~/Scripts/app.js")"></script>
     @RenderSection("Scripts", required: false)
 </body>
 </html>

@@ -401,4 +401,19 @@
     setupEvaluate();
     evDialog.showModal();
   }
+
+  // ---- 從 Goal 頁點方法進來：打開那個目標的「這輪紀錄」（後端已確認是本人、有目前方法） ----
+  var openGoal = recDialog.dataset.openGoal;
+  var openRow = openGoal && document.querySelector('[data-try="true"][data-goal-id="' + openGoal + '"]');
+  if (openRow) openRecord(openRow);
+
+  // 視窗打開後拿掉網址上的參數，重新整理才不會又跳出來
+  if (window.URLSearchParams && history.replaceState) {
+    var url = new URL(location.href);
+    if (url.searchParams.has('openGoalId') || url.searchParams.has('newTryGoalId')) {
+      url.searchParams.delete('openGoalId');
+      url.searchParams.delete('newTryGoalId');
+      history.replaceState(history.state, '', url.pathname + url.search + url.hash);
+    }
+  }
 })();
