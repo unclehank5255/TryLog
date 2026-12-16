@@ -89,7 +89,7 @@ namespace TryLog.Service
                     string end = attempt.EndDate.Month + "/" + attempt.EndDate.Day;
                     return "「" + attempt.Content + "」還在試，到 " + end + " 結束。封存期間不用打卡，但這幾天會算沒做到。" + end + " 前恢復可以繼續試。";
                 case AttemptStatus.Pending:
-                    return "「" + attempt.Content + "」這輪已經結束，還沒評估。封存後一樣可以到 Log 評估。恢復目標後，它還是待評估。";
+                    return "「" + attempt.Content + "」這輪已經結束，還沒評估。封存期間不能評估，恢復目標後再到 Try 評估。";
                 case AttemptStatus.Adopted:
                     return "「" + attempt.Content + "」評估過有用，現在沿用中。封存後不用再打卡，評估結果都留在 Log。恢復目標後會繼續沿用。";
                 default:

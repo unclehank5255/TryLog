@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -39,5 +39,7 @@ namespace TryLog.Models
 
         [ForeignKey("GoalId")]
         public virtual Goal Goal { get; set; }
+        // 提前評估：方法還在進行中就評估有用／沒用。Log 用它標「參考就好」
+        public bool IsEarlyEvaluated { get; set; }
     }
 }

@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Web;
 using TryLog.Models;
+using TryLog.ViewModels.Trys;
 
 namespace TryLog.ViewModels.Logs
 {
@@ -29,17 +30,14 @@ namespace TryLog.ViewModels.Logs
             get { return TargetCount == 0 ? (int?)null : Math.Min(100, DoneCount * 100 / TargetCount); }
         }
 
-        // 「記錄 12 天・失敗 5・跳過 1・平均心情」
-        public int RecordedDayCount { get; set; }        // 有結果（✓ × —）的天數
-        public bool IsEarlyEvaluated { get; set; }   // 記錄天數後加「參考就好」
-        public int MissedCount { get; set; }
-        public int SkippedCount { get; set; }
-        public byte? AverageMood { get; set; }       // 四捨五入成 1～5；都沒記是 null
+        // 事實列（共用 _AttemptFacts，用字照 Try）
+        public AttemptFactsViewModel Facts { get; set; }
+        public bool IsEarlyEvaluated { get; set; }   // 事實列旁邊標「參考就好」
 
         public string Plus { get; set; }
         public string Minus { get; set; }
 
-        // 新的週在上
-        public List<LogWeekViewModel> Weeks { get; set; } = new List<LogWeekViewModel>();
+        // StartDate～EndDate 每天一筆，新的在前；交給共用的 _RecordDays 分週
+        public List<RecordDayViewModel> RecordDays { get; set; } = new List<RecordDayViewModel>();
     }
 }

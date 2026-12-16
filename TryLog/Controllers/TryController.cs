@@ -158,6 +158,8 @@ namespace TryLog.Controllers
                     if (status == AttemptStatus.InProgress)
                     {
                         attempt.EndDate = yesterday;
+                        // EndDate 被改成昨天後，原本預定到哪天就查不到了，只能在這裡記下是提前評估
+                        attempt.IsEarlyEvaluated = true;
                     }
                     attempt.Result = evaluate.Choice == EvaluateChoice.Useful
                     ? AttemptResult.Useful
