@@ -80,7 +80,7 @@
 }
 @if (weeks.Count > 0)
 {
-    @* 整塊和每一週都能展開收合（try.js）；展開時最新的一週是打開的 *@
+    @* 整塊和每一週都能展開收合（record-days.js）；展開時最新的一週是打開的 *@
     <div class="recs@(Model.IsOpen ? " open" : null)">
         <button type="button" class="recs-h" aria-expanded="@(Model.IsOpen ? "true" : "false")"><span>@Model.Title</span><small>每天的結果、心情、心得和照片</small><i aria-hidden="true">▾</i></button>
         <div class="recs-b">

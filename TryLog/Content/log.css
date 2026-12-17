@@ -51,13 +51,17 @@ a.tr.g:focus-visible { outline-offset: -2px; }
 .stat b.stat-txt { display: -webkit-box; margin: 6px 0 3px; overflow: hidden; font-size: 16px; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
 .stat b.muted { color: var(--faint); }
 .stat em.late { color: var(--wait); }
+/* 方法名稱自己一行，下面的「第 N 次・…」靠左對齊名稱 */
+.stat b.stat-txt + em { margin-left: 0; }
 
 .tr.mth { grid-template-columns: 64px minmax(240px, 2.4fr) 150px 120px 70px 30px; align-items: start; }
 .tr.mth > div { padding-top: 2px; }
 .nth { color: var(--sub); font-size: 13px; }
 .m b .adopt-tag { display: inline-block; margin-left: 6px; vertical-align: 2px; }
-.minus { margin-top: 6px; color: var(--text-2); font-size: 13px; line-height: 1.6; }
-.minus b { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 4px; background: light-dark(#FBEDE7, #3A2420); color: light-dark(#A8432E, #F07F6A); font-size: 11px; font-weight: 700; line-height: 18px; }
+/* 標籤和文字排成兩欄：文字換行時第二行對齊文字，不跑到標籤下面 */
+.minus { display: flex; align-items: baseline; gap: 6px; margin-top: 6px; color: var(--text-2); font-size: 13px; line-height: 1.6; }
+.minus > span { min-width: 0; overflow-wrap: anywhere; }
+.minus b { flex: none; padding: 0 6px; border-radius: 4px; background: light-dark(#FBEDE7, #3A2420); color: light-dark(#A8432E, #F07F6A); font-size: 11px; font-weight: 700; line-height: 18px; }
 
 .pct b { font-size: 16px; font-weight: 700; }
 .pct b.muted { color: var(--faint); }
@@ -65,7 +69,8 @@ a.tr.g:focus-visible { outline-offset: -2px; }
 .pct small { display: block; }
 .pct .pb { width: 90px; }
 .pct .lb { display: none; margin-right: 2px; color: var(--sub); font-size: 12px; font-style: normal; }
-.pct .ref { width: fit-content; margin-top: 4px; padding: 0 6px; border-radius: 4px; background: light-dark(#FFF4E5, #2E2414); color: var(--wait); font-size: 11px; font-weight: 600; line-height: 1.6; }
+/* 跟完成率同一行，不另外佔一行 */
+.pct .ref { display: inline-block; margin-left: 6px; vertical-align: 1px; padding: 0 6px; white-space: nowrap; border-radius: 4px; background: light-dark(#FFF4E5, #2E2414); color: var(--wait); font-size: 11px; font-weight: 600; line-height: 1.6; }
 
 .pill2 { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: light-dark(#F2F2F7, #2C2C2F); font-size: 12px; font-weight: 600; white-space: nowrap; }
 .pill2.no { color: light-dark(#A8432E, #F07F6A); }
@@ -111,3 +116,30 @@ a.tr.g:focus-visible { outline-offset: -2px; }
   .tr.mth > :nth-child(6) { display: none; }
   .pct .lb { display: inline; }
 }
+
+/* ---- 詳細視窗（樣式大多沿用 Try 的這輪紀錄視窗和 record-days.css） ---- */
+.log-dlg { width: min(560px, calc(100% - 32px)); }
+.log-dlg h3 { flex-wrap: wrap; }
+.res-tag { margin-left: 6px; padding: 0 7px; border-radius: 6px; background: var(--fill); font-size: 12px; font-weight: 700; line-height: 1.7; }
+.res-tag.yes { color: var(--ok); }
+.res-tag.no { color: var(--no); }
+.det-sum { padding: 4px 20px 0; }
+.det-sum .sumbox { margin-bottom: 0; }
+.det-sum .sumtop b { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.det-sum .ref { padding: 0 6px; border-radius: 4px; background: light-dark(#FFF4E5, #2E2414); color: var(--wait); font-size: 11px; font-weight: 600; line-height: 1.6; }
+.ring2.none { background: var(--dlg-fill); }
+.ring2.none > span { color: var(--sub); }
+.pm { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.pm > div { padding: 8px 11px; border-radius: 8px; background: var(--dlg-field); color: var(--text-2); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.pm small { display: block; font-size: 12px; font-weight: 700; }
+.pm .p small { color: var(--ok); }
+.pm .m small { color: var(--wait); }
+.pm .empty { color: var(--faint); }
+.det-days { padding: 0 20px; }
+.det-days .recs { margin-bottom: 0; }
+.det-foot { padding: 0 20px; }
+
+/* 上面（結果、完成率、Plus、Minus）固定，每日紀錄在中間捲動；手機也一樣（照預覽） */
+.log-dlg[open] { display: flex; flex-direction: column; overflow: hidden; }
+.det-top, .det-foot { flex: none; }
+.det-days { flex: 1; min-height: 0; overflow-y: auto; }

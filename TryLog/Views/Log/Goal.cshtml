@@ -17,6 +17,7 @@
 }
 @section Styles {
     <link href="@Url.Asset("~/Content/try.css")" rel="stylesheet">
+    <link href="@Url.Asset("~/Content/record-days.css")" rel="stylesheet">
     <link href="@Url.Asset("~/Content/log.css")" rel="stylesheet">
 }
 
@@ -90,7 +91,7 @@
         <div class="grp"><span>評估完</span><em>@Model.Attempts.Count</em></div>
         foreach (var row in Model.Attempts)
         {
-            @AttemptRow(row, md)
+            @AttemptRow(row, md, Url.Action("AttemptDetail", "Log", new { goalId = Model.GoalId, attemptNo = row.AttemptNo }))
         }
     }
     else if (Model.EvaluatedCount > 0)
@@ -107,17 +108,26 @@
     }
 </div>
 
-@* 評估完的一列。詳細視窗還沒做，所以先不放連結和箭頭 *@
-@helper AttemptRow(LogAttemptRowViewModel row, Func<DateTime, string> md)
+@Html.Partial("_MoodIcons")
+@* 詳細視窗：點「評估完」的一列打開，內容由 log.js 用 GET /Log/AttemptDetail 拿 *@
+<dialog id="detailDialog" class="try-dlg rec-dlg log-dlg" aria-labelledby="detTitle"></dialog>
+
+@section Scripts {
+    <script src="@Url.Asset("~/Scripts/record-days.js")"></script>
+    <script src="@Url.Asset("~/Scripts/log.js")"></script>
+}
+
+@* 評估完的一列：滑鼠點或鍵盤 Enter／空白鍵打開詳細視窗（網址放在 data-detail-url） *@
+@helper AttemptRow(LogAttemptRowViewModel row, Func<DateTime, string> md, string detailUrl)
 {
-    <div class="tr mth">
+    <div class="tr mth click" tabindex="0" role="button" aria-haspopup="dialog" data-detail-url="@detailUrl">
         <div class="nth">第 @row.AttemptNo 次</div>
         <div class="m">
             <b title="@row.AttemptContent"><span>@row.AttemptContent</span>@if (row.IsAdopted)
             {<span class="adopt-tag">沿用中</span>}</b>
             @if (!string.IsNullOrWhiteSpace(row.Minus))
             {
-                <div class="minus"><b>卡在</b>@row.Minus</div>
+                <div class="minus"><b>卡在</b><span>@row.Minus</span></div>
             }
         </div>
         <div class="when">
@@ -128,13 +138,10 @@
             @if (row.Percent != null)
             {
                 <div class="pct">
-                    <em class="lb">完成率 </em><b>@row.Percent</b><span>%</span>
+                    <em class="lb">完成率 </em><b>@row.Percent</b><span>%</span>@if (row.IsEarlyEvaluated)
+                    {<span class="ref" title="提前評估，天數比較少">參考就好</span>}
                     <small>@row.DoneCount ÷ @row.TargetCount 天</small>
                     <div class="pb"><i style="width:@(row.Percent)%"></i></div>
-                    @if (row.IsEarlyEvaluated)
-                    {
-                        <small class="ref" title="提前評估，天數比較少">參考就好</small>
-                    }
                 </div>
             }
             else
@@ -148,6 +155,6 @@
             }
         </div>
         <div><span class="pill2 @(row.Result == AttemptResult.Useful ? "yes" : "no")">@(row.Result == AttemptResult.Useful ? "✓ 有用" : "× 沒用")</span></div>
-        <div></div>
+        <div class="act"><span class="chev" aria-hidden="true">›</span></div>
     </div>
 }

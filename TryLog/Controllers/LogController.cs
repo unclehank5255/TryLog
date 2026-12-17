@@ -64,8 +64,8 @@ namespace TryLog.Controllers
             {
                 return HttpNotFound();
             }
-            // 2. 回：暫時印出來檢查，畫面做好後改成 PartialView
-            return Json(model, JsonRequestBehavior.AllowGet);
+            // 2. 回：只回視窗裡面那一塊，由 log.js 放進 <dialog>
+            return PartialView("_AttemptDetail", model);
         }
         private static LogFilter ToLogFilter(string filter)
         {
