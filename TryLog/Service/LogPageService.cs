@@ -1,11 +1,13 @@
 ﻿using System;
 using System.Collections.Generic;
+using System.Data.Entity;
 using System.Linq;
+using System.Runtime.Remoting.Metadata.W3cXsd2001;
+using System.Threading.Tasks;
 using System.Web;
 using TryLog.Models;
+using TryLog.ViewModels;
 using TryLog.ViewModels.Logs;
-using System.Data.Entity;
-using System.Threading.Tasks;
 
 namespace TryLog.Service
 {
@@ -40,7 +42,7 @@ namespace TryLog.Service
             model.UnevaluatedCount = goals.SelectMany(g => g.Attempts).Count(a => a.Result == null);
 
             // 數目標
-            model.UsefulGoalCount =goals.Count(g=>g.Attempts.Any(a=>a.Result==AttemptResult.Useful));
+            model.UsefulGoalCount = goals.Count(g => g.Attempts.Any(a => a.Result == AttemptResult.Useful));
             model.EvaluatedGoalCount = goals.Count(g => g.Attempts.Any(a => a.Result != null));
 
             //翻譯filter
@@ -58,16 +60,17 @@ namespace TryLog.Service
             model.Goals = goals.Where(g => g.Attempts.Any(a => a.Result != null))
                 .Where(g => wanted == null || g.Attempts.Any(a => a.Result == wanted))
                 .Select(g => new LogGoalRowViewModel
-            {
-                GoalId = g.Id,
-                Name = g.Name,
-                IsArchived = g.ArchivedAt != null,
-                EvaluatedCount = g.Attempts.Count(a => a.Result != null),
-                UsefulCount = g.Attempts.Count(a => a.Result == AttemptResult.Useful),
-                NotUsefulCount = g.Attempts.Count(a => a.Result == AttemptResult.NotUseful),
-                LatestResult = g.Attempts.Where(a => a.Result != null).OrderByDescending(a => a.EvaluatedAt).First().Result.Value,
-                // 最近 3 個方法：新的排前面 → 拿 3 個 → 再排回舊到新
-                RecentAttempts = g.Attempts
+                {
+                    GoalId = g.Id,
+                    Name = g.Name,
+                    IsArchived = g.ArchivedAt != null,
+                    EvaluatedCount = g.Attempts.Count(a => a.Result != null),
+                    UsefulCount = g.Attempts.Count(a => a.Result == AttemptResult.Useful),
+                    NotUsefulCount = g.Attempts.Count(a => a.Result == AttemptResult.NotUseful),
+                    LatestResult = g.Attempts.Where(a => a.Result != null).OrderByDescending(a => a.EvaluatedAt).First().Result.Value,
+                    // 最近 3 個方法：新的排前面 → 拿 3 個 → 再排回舊到新
+                    RecentAttempts = g.Attempts
+                        .Where(a => wanted == null || a.Result == wanted)
                         .OrderByDescending(a => a.AttemptNo)
                         .Take(3)
                         .OrderBy(a => a.AttemptNo)
@@ -86,8 +89,81 @@ namespace TryLog.Service
                                 && a == GoalCalendar.CurrentAttempt(g.Attempts, today)
                         })
                         .ToList()
-            })
+                })
                 .ToList();
+            return model;
+        }
+
+        public async Task<LogGoalViewModel> BuildGoalAsync(AppUser user, int goalId, DateTime utcNow, LogFilter filter)
+        {
+            DateTime today = TimeZoneHelper.GetToday(user, utcNow);
+
+            // 1. 撈：只找這一個目標，連同它的方法和頻率設定
+            Goal goal = await db.Goals.AsNoTracking()
+                .Include(g => g.Attempts)
+                .Include(g => g.Schedules)
+                .Where(g => g.UserId == user.Id && g.Id == goalId)
+                .SingleOrDefaultAsync();
+
+            if (goal == null)
+            {
+                return null;
+            }
+
+            // 2. 標題
+            var model = new LogGoalViewModel();
+
+            model.Filter = filter;
+            model.GoalId = goal.Id;
+            model.GoalName = goal.Name;
+            model.IsArchived = goal.ArchivedAt != null;
+            model.GoalStartDate = goal.StartDate;
+
+            // 先找出今天用的頻率，再轉成一句話
+            GoalSchedule schedule = GoalCalendar.ScheduleOn(goal.Schedules, today);
+            model.FrequencyText = GoalCalendar.FrequencyText(schedule);
+
+            // 3. 統計卡 1：數這個目標的方法
+            model.EvaluatedCount = goal.Attempts.Count(a => a.Result != null);
+            model.UsefulCount = goal.Attempts.Count(a => a.Result == AttemptResult.Useful);
+            model.NotUsefulCount = goal.Attempts.Count(a => a.Result == AttemptResult.NotUseful);
+
+
+            // 4. 統計卡 2：最好的一次，不算提前評估的；沒有就是 null
+            //5. 統計卡 3：現在在試
+            Attempt current = GoalCalendar.CurrentAttempt(goal.Attempts, today);
+            AttemptStatus status = GoalCalendar.StatusOf(current, today);
+
+            var card3 = new LogCurrentAttemptViewModel();
+            card3.State = status;
+
+            // 這三種才有方法可以顯示；其他是「目前沒有在試的方法」，下面留空
+            if (status == AttemptStatus.InProgress || status == AttemptStatus.Pending || status == AttemptStatus.Adopted)
+            {
+                card3.AttemptContent = current.Content;
+                card3.StartDate = current.StartDate;
+                card3.EndDate = current.EndDate;
+                card3.AttemptNo = current.AttemptNo;
+            }
+
+            // 兩個日期相減後，用 .Days 取出天數
+            if (status == AttemptStatus.InProgress)
+            {
+                card3.DayCount = (current.EndDate - today).Days;     // 還剩幾天
+            }
+            else if (status == AttemptStatus.Pending)
+            {
+                card3.DayCount = (today - current.EndDate).Days;     // 已結束幾天
+            }
+            else if (status == AttemptStatus.Adopted)
+            {
+                card3.DayCount = (today - current.EndDate).Days;     // 沿用第幾天
+            }
+
+            model.Current = card3;
+
+            // 「還在 Try」那一列：選「全部」，而且是進行中或待評估才顯示
+            model.ShowTryingRow = filter == LogFilter.All && (status == AttemptStatus.InProgress || status == AttemptStatus.Pending);   
             return model;
         }
     }

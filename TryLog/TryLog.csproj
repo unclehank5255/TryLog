@@ -175,6 +175,10 @@
     <Compile Include="Migrations\202612160832453_AddAttemptIsEarlyEvaluated.Designer.cs">
       <DependentUpon>202612160832453_AddAttemptIsEarlyEvaluated.cs</DependentUpon>
     </Compile>
+    <Compile Include="Migrations\202612171439244_AddAttemptCompletion.cs" />
+    <Compile Include="Migrations\202612171439244_AddAttemptCompletion.Designer.cs">
+      <DependentUpon>202612171439244_AddAttemptCompletion.cs</DependentUpon>
+    </Compile>
     <Compile Include="Migrations\Configuration.cs" />
     <Compile Include="Models\AppUser.cs" />
     <Compile Include="Models\Attempt.cs" />
@@ -352,6 +356,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="Migrations\202612160832453_AddAttemptIsEarlyEvaluated.resx">
       <DependentUpon>202612160832453_AddAttemptIsEarlyEvaluated.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Migrations\202612171439244_AddAttemptCompletion.resx">
+      <DependentUpon>202612171439244_AddAttemptCompletion.cs</DependentUpon>
     </EmbeddedResource>
   </ItemGroup>
   <PropertyGroup>
