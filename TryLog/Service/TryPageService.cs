@@ -345,7 +345,7 @@ namespace TryLog.Service
         /// 圓環下面的事實列：試了幾天、成功／沒做到／跳過幾次、平均心情。
         /// 從已經撈好的每日紀錄裡數 from～to 這段，不另外查資料庫。
         /// </summary>
-        private static AttemptFactsViewModel BuildFacts(List<RecordDayViewModel> days, DateTime from, DateTime to, bool showTriedDays)
+        public static AttemptFactsViewModel BuildFacts(List<RecordDayViewModel> days, DateTime from, DateTime to, bool showTriedDays)
         {
             // to 比 from 早（今天才開始、只算到昨天）就是 0 天，下面也數不到任何一天
             List<RecordDayViewModel> range = days.Where(d => d.Date >= from && d.Date <= to).ToList();
@@ -365,7 +365,7 @@ namespace TryLog.Service
         /// from～to 每天一筆的紀錄（新的在前），合併打卡和心情。
         /// 評估視窗和這輪紀錄視窗共用，範圍由呼叫的人決定。
         /// </summary>
-        private async Task<List<RecordDayViewModel>> BuildRecordDaysAsync(AppUser user, int goalId, DateTime from, DateTime to)
+        public async Task<List<RecordDayViewModel>> BuildRecordDaysAsync(AppUser user, int goalId, DateTime from, DateTime to)
         {
             // 1. 這段期間的心情，整理成「日期 → 心情」
             //     心情屬於人（UserId），不屬於目標，所以用 user.Id 篩

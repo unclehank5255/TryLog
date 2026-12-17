@@ -4,6 +4,9 @@ using System.ComponentModel.DataAnnotations.Schema;
 
 namespace TryLog.Models
 {
+    /// <summary>
+    /// 因為過去的頻率可能和未來的不一樣所以要額外開一個 table 去儲存 不然改未來會改到過去
+    /// </summary>
     public class GoalSchedule
     {
         [Key]
