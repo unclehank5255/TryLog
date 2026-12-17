@@ -313,6 +313,7 @@
     <Content Include="Views\Try\_RecordBody.cshtml" />
     <Content Include="Views\Try\_RecordDays.cshtml" />
     <Content Include="Views\Log\Index.cshtml" />
+    <Content Include="Views\Log\Goal.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />

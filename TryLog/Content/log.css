@@ -39,6 +39,39 @@
 .cnt2 small { display: block; color: var(--sub); font-size: 12px; }
 .tag-arch { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px; background: light-dark(#EEEAE5, #2C2C2E); color: var(--sub); font-size: 11px; font-weight: 600; vertical-align: 2px; }
 .grp.arch .ic { color: var(--sub); }
+/* 第一層的目標列整列是連結，平常看起來跟一般列一樣 */
+a.tr.g { color: inherit; text-decoration: none; }
+a.tr.g:hover { background: var(--hover); }
+a.tr.g:focus-visible { outline-offset: -2px; }
+
+/* ---- 第二層 ---- */
+.back2 { display: inline-flex; margin-bottom: 6px; color: var(--blue); font-size: 13px; font-weight: 600; text-decoration: none; }
+.back2:hover { text-decoration: underline; }
+.log-head h1 .tag-arch { font-size: 12px; vertical-align: 6px; }
+.stat b.stat-txt { display: -webkit-box; margin: 6px 0 3px; overflow: hidden; font-size: 16px; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.stat b.muted { color: var(--faint); }
+.stat em.late { color: var(--wait); }
+
+.tr.mth { grid-template-columns: 64px minmax(240px, 2.4fr) 150px 120px 70px 30px; align-items: start; }
+.tr.mth > div { padding-top: 2px; }
+.nth { color: var(--sub); font-size: 13px; }
+.m b .adopt-tag { display: inline-block; margin-left: 6px; vertical-align: 2px; }
+.minus { margin-top: 6px; color: var(--text-2); font-size: 13px; line-height: 1.6; }
+.minus b { display: inline-block; margin-right: 6px; padding: 0 6px; border-radius: 4px; background: light-dark(#FBEDE7, #3A2420); color: light-dark(#A8432E, #F07F6A); font-size: 11px; font-weight: 700; line-height: 18px; }
+
+.pct b { font-size: 16px; font-weight: 700; }
+.pct b.muted { color: var(--faint); }
+.pct span, .pct small { color: var(--sub); font-size: 12px; }
+.pct small { display: block; }
+.pct .pb { width: 90px; }
+.pct .lb { display: none; margin-right: 2px; color: var(--sub); font-size: 12px; font-style: normal; }
+.pct .ref { width: fit-content; margin-top: 4px; padding: 0 6px; border-radius: 4px; background: light-dark(#FFF4E5, #2E2414); color: var(--wait); font-size: 11px; font-weight: 600; line-height: 1.6; }
+
+.pill2 { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: light-dark(#F2F2F7, #2C2C2F); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.pill2.no { color: light-dark(#A8432E, #F07F6A); }
+.pill2.yes { color: var(--ok); }
+.pill2.now { background: none; box-shadow: inset 0 0 0 1px light-dark(#DEDBD4, #48484B); color: var(--sub); }
+.pill2.wait { background: none; box-shadow: inset 0 0 0 1px light-dark(#F3C98B, #6B4A1E); color: var(--wait); }
 
 /* 篩選後沒有結果 */
 .log-none { padding: 22px 20px 24px; color: var(--text-2); font-size: 14px; }
@@ -67,4 +100,14 @@
   .tr.g > :nth-child(2) { grid-area: 2 / 1 / auto / -1; }
   .tr.g > :nth-child(3) { grid-area: 3 / 1; }
   .tr.g > :nth-child(4) { grid-area: 1 / 2; }
+
+  /* 第二層一列：第幾次＋結果／方法／期間＋完成率（照預覽） */
+  .tr.mth { grid-template-columns: 1fr auto; }
+  .tr.mth > :nth-child(1) { grid-area: 1 / 1; }
+  .tr.mth > :nth-child(2) { grid-area: 2 / 1 / auto / -1; }
+  .tr.mth > :nth-child(3) { grid-area: 3 / 1; }
+  .tr.mth > :nth-child(4) { grid-area: 3 / 2; }
+  .tr.mth > :nth-child(5) { grid-area: 1 / 2; text-align: right; }
+  .tr.mth > :nth-child(6) { display: none; }
+  .pct .lb { display: inline; }
 }

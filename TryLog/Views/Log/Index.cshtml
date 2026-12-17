@@ -80,7 +80,7 @@
             <div class="grp"><span><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg>進行中的目標</span><em>@activeGoals.Count</em></div>
             foreach (var goal in activeGoals)
             {
-                @GoalRow(goal)
+                @GoalRow(goal, Url.Action("Goal", "Log", new { id = goal.GoalId }))
             }
         }
         if (archivedGoals.Count > 0)
@@ -88,7 +88,7 @@
             <div class="grp arch"><span><svg class="ic" aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M224,44H32A20,20,0,0,0,12,64V88a20,20,0,0,0,16,19.6V192a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V107.6A20,20,0,0,0,244,88V64A20,20,0,0,0,224,44ZM36,68H220V84H36ZM52,188V108H204v80Zm112-52a12,12,0,0,1-12,12H104a12,12,0,0,1,0-24h48A12,12,0,0,1,164,136Z" /></svg>已封存</span><em>@archivedGoals.Count</em></div>
             foreach (var goal in archivedGoals)
             {
-                @GoalRow(goal)
+                @GoalRow(goal, Url.Action("Goal", "Log", new { id = goal.GoalId }))
             }
         }
     }
@@ -98,10 +98,10 @@
     <script src="@Url.Asset("~/Scripts/log.js")"></script>
 }
 
-@* 一個目標一列。第二層還沒做，所以先不放連結和箭頭 *@
-@helper GoalRow(LogGoalRowViewModel goal)
+@* 一個目標一列，整列連到第二層（@helper 裡拿不到 Url，所以網址從外面傳進來） *@
+@helper GoalRow(LogGoalRowViewModel goal, string href)
 {
-    <div class="tr g">
+    <a class="tr g" href="@href">
         <div class="m">
             <b title="@goal.Name"><span>@goal.Name</span>@if (goal.IsArchived)
             {<span class="tag-arch">已封存</span>}</b>
@@ -137,6 +137,6 @@
             }
         </div>
         <div class="cnt2">有用 @goal.UsefulCount・沒用 @goal.NotUsefulCount<small>最近：@(goal.LatestResult == AttemptResult.Useful ? "有用" : "沒用")</small></div>
-        <div></div>
-    </div>
+        <div class="act"><span class="chev" aria-hidden="true">›</span></div>
+    </a>
 }

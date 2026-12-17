@@ -1,0 +1,153 @@
+﻿@using TryLog.Models
+@using TryLog.ViewModels
+@using TryLog.ViewModels.Logs
+@model LogGoalViewModel
+@{
+    ViewBag.Title = "Log - " + Model.GoalName;
+    ViewBag.Nav = "log";
+    Layout = "~/Views/Shared/_AppLayout.cshtml";
+    Func<DateTime, string> md = d => d.Month + "/" + d.Day;
+    var current = Model.Current;
+    bool isPending = current.State == AttemptStatus.Pending;
+    bool hasCurrent = current.State == AttemptStatus.InProgress || isPending || current.State == AttemptStatus.Adopted;
+    // 卡 3 和「還在 Try」共用，用字跟 Try 一樣
+    string currentLeft = current.State == AttemptStatus.InProgress ? (current.DayCount == 0 ? "今天最後一天" : "還剩 " + current.DayCount + " 天")
+        : isPending ? "已結束 " + current.DayCount + " 天"
+        : "沿用第 " + current.DayCount + " 天";
+}
+@section Styles {
+    <link href="@Url.Asset("~/Content/try.css")" rel="stylesheet">
+    <link href="@Url.Asset("~/Content/log.css")" rel="stylesheet">
+}
+
+<a class="back2" href="@Url.Action("Index", "Log")">‹ Log</a>
+<div class="log-head">
+    <div>
+        <h1>@Model.GoalName@if (Model.IsArchived)
+        {<span class="tag-arch">已封存</span>}</h1>
+        <p>@Model.FrequencyText・從 @md(Model.GoalStartDate) 開始</p>
+    </div>
+    <nav class="seg2" aria-label="篩選">
+        <a href="@Url.Action("Goal", "Log", new { id = Model.GoalId })" class="@(Model.Filter == LogFilter.All ? "on" : null)" aria-current="@(Model.Filter == LogFilter.All ? "page" : null)">全部</a>
+        <a href="@Url.Action("Goal", "Log", new { id = Model.GoalId, filter = "useful" })" class="@(Model.Filter == LogFilter.Useful ? "on" : null)" aria-current="@(Model.Filter == LogFilter.Useful ? "page" : null)">有用</a>
+        <a href="@Url.Action("Goal", "Log", new { id = Model.GoalId, filter = "notuseful" })" class="@(Model.Filter == LogFilter.NotUseful ? "on" : null)" aria-current="@(Model.Filter == LogFilter.NotUseful ? "page" : null)">沒用</a>
+    </nav>
+</div>
+
+<div class="log-stats">
+    <div class="stat">
+        <small>評估過的方法</small>
+        <b>@Model.EvaluatedCount<span> 個</span></b>
+        <em>有用 @Model.UsefulCount・沒用 @Model.NotUsefulCount</em>
+    </div>
+    <div class="stat">
+        <small>最好的一次</small>
+        @if (Model.BestPercent == null)
+        {
+            <b class="muted">—</b>
+            <em>還沒有可以比較的方法</em>
+        }
+        else
+        {
+            <b>@Model.BestPercent<span>%</span></b>
+            <em title="@Model.BestAttemptContent">@Model.BestAttemptContent</em>
+        }
+    </div>
+    <div class="stat">
+        <small>現在在試</small>
+        @if (hasCurrent)
+        {
+            <b class="stat-txt" title="@current.AttemptContent">@current.AttemptContent</b>
+            <em class="@(isPending ? "late" : null)">第 @current.AttemptNo 次・@currentLeft@(isPending && Model.IsArchived ? "，恢復目標後才能評估" : null)</em>
+        }
+        else
+        {
+            <b class="stat-txt muted">目前沒有方法</b>
+            <em>@(Model.IsArchived ? "目標已封存" : "可以到 Try 試個方法")</em>
+        }
+    </div>
+</div>
+
+<div class="log-table">
+    <div class="tr mth th"><div>第幾次</div><div>方法・卡在哪裡</div><div>期間</div><div>完成率</div><div>結果</div><div></div></div>
+
+    @* 要不要顯示「還在 Try」由後端決定（篩選是全部，而且是進行中或待評估） *@
+    @if (Model.ShowTryingRow)
+    {
+        <div class="grp"><span><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg>還在 Try</span><em>1</em></div>
+        <div class="tr mth">
+            <div class="nth">第 @current.AttemptNo 次</div>
+            <div class="m"><b title="@current.AttemptContent">@current.AttemptContent</b><small>還沒評估，評估完才會有結果</small></div>
+            <div class="when">@md(current.StartDate.Value)～@md(current.EndDate.Value)<small class="@(isPending ? "late" : null)">@currentLeft</small></div>
+            <div class="muted">—</div>
+            <div><span class="pill2 @(isPending ? "wait" : "now")">@(isPending ? "待評估" : "試行中")</span></div>
+            <div></div>
+        </div>
+    }
+
+    @if (Model.Attempts.Count > 0)
+    {
+        <div class="grp"><span>評估完</span><em>@Model.Attempts.Count</em></div>
+        foreach (var row in Model.Attempts)
+        {
+            @AttemptRow(row, md)
+        }
+    }
+    else if (Model.EvaluatedCount > 0)
+    {
+        @* 跟第一層一樣的提示 *@
+        <div class="log-none">
+            @(Model.Filter == LogFilter.Useful ? "還沒找到有用的方法。" : "還沒有沒用的方法。")
+            <a href="@Url.Action("Goal", "Log", new { id = Model.GoalId })">看全部</a>
+        </div>
+    }
+    else
+    {
+        <div class="log-none">還沒有評估完的方法，評估完才會收進來。</div>
+    }
+</div>
+
+@* 評估完的一列。詳細視窗還沒做，所以先不放連結和箭頭 *@
+@helper AttemptRow(LogAttemptRowViewModel row, Func<DateTime, string> md)
+{
+    <div class="tr mth">
+        <div class="nth">第 @row.AttemptNo 次</div>
+        <div class="m">
+            <b title="@row.AttemptContent"><span>@row.AttemptContent</span>@if (row.IsAdopted)
+            {<span class="adopt-tag">沿用中</span>}</b>
+            @if (!string.IsNullOrWhiteSpace(row.Minus))
+            {
+                <div class="minus"><b>卡在</b>@row.Minus</div>
+            }
+        </div>
+        <div class="when">
+            @md(row.StartDate)～@md(row.EndDate)
+            <small>@(row.PeriodDayCount % 7 == 0 ? row.PeriodDayCount / 7 + " 週" : row.PeriodDayCount + " 天")@(row.RecordedDayCount == null ? null : "・記錄 " + row.RecordedDayCount + " 天")</small>
+        </div>
+        <div>
+            @if (row.Percent != null)
+            {
+                <div class="pct">
+                    <em class="lb">完成率 </em><b>@row.Percent</b><span>%</span>
+                    <small>@row.DoneCount ÷ @row.TargetCount 天</small>
+                    <div class="pb"><i style="width:@(row.Percent)%"></i></div>
+                    @if (row.IsEarlyEvaluated)
+                    {
+                        <small class="ref" title="提前評估，天數比較少">參考就好</small>
+                    }
+                </div>
+            }
+            else
+            {
+                <div class="pct"><em class="lb">完成率 </em><b class="muted">—</b>
+                    @if (row.TargetCount == 0)
+                    {
+                        <small>這段期間沒有排到要做的日子</small>
+                    }
+                </div>
+            }
+        </div>
+        <div><span class="pill2 @(row.Result == AttemptResult.Useful ? "yes" : "no")">@(row.Result == AttemptResult.Useful ? "✓ 有用" : "× 沒用")</span></div>
+        <div></div>
+    </div>
+}

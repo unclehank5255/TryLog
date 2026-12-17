@@ -46,15 +46,7 @@ namespace TryLog.Service
             model.EvaluatedGoalCount = goals.Count(g => g.Attempts.Any(a => a.Result != null));
 
             //翻譯filter
-            AttemptResult? wanted = null;
-            if (filter == LogFilter.Useful)
-            {
-                wanted = AttemptResult.Useful;
-            }
-            else if (filter == LogFilter.NotUseful)
-            {
-                wanted = AttemptResult.NotUseful;
-            }
+            AttemptResult? wanted = ToWantedResult(filter);
 
             //裝目標清單
             model.Goals = goals.Where(g => g.Attempts.Any(a => a.Result != null))
@@ -143,6 +135,7 @@ namespace TryLog.Service
                 model.BestPercent = best.Percent;
                 model.BestAttemptContent = best.Content;
             }
+
             //5. 統計卡 3：現在在試
             Attempt current = GoalCalendar.CurrentAttempt(goal.Attempts, today);
             AttemptStatus status = GoalCalendar.StatusOf(current, today);
@@ -177,7 +170,52 @@ namespace TryLog.Service
 
             // 「還在 Try」那一列：選「全部」，而且是進行中或待評估才顯示
             model.ShowTryingRow = filter == LogFilter.All && (status == AttemptStatus.InProgress || status == AttemptStatus.Pending);
+
+            // 6. 表格：評估完的方法，每個做成一列
+            AttemptResult? wanted = ToWantedResult(filter);
+
+            model.Attempts = goal.Attempts
+                .Where(a => a.Result != null)  // 評估完的
+                .Where(a => wanted == null || a.Result == wanted)
+                .OrderByDescending(a => a.AttemptNo)
+                .Select(a => new LogAttemptRowViewModel
+                {
+                    AttemptNo = a.AttemptNo,
+                    AttemptContent = a.Content,
+                    Minus = a.Minus,
+                    StartDate = a.StartDate,
+                    EndDate = a.EndDate,
+                    IsEarlyEvaluated = a.IsEarlyEvaluated,
+                    Result = a.Result.Value,
+
+                    // 評估時存好的成績
+                    DoneCount = a.DoneCount,
+                    TargetCount = a.TargetCount,
+                    RecordedDayCount = a.RecordedDayCount,
+                    Percent = a.Percent,
+
+                    // 共幾天：頭尾都算，所以要 +1
+                    PeriodDayCount = (a.EndDate - a.StartDate).Days + 1,
+
+                    // 沿用中：有用，而且是最近的那個方法
+                    IsAdopted = a.Result == AttemptResult.Useful && a == current
+                })
+                .ToList();
             return model;
+        }
+
+        /// <summary>把篩選換成要找的結果，null 代表全部都要。</summary>
+        private static AttemptResult? ToWantedResult(LogFilter filter)
+        {
+            if (filter == LogFilter.Useful)
+            {
+                return AttemptResult.Useful;
+            }
+            if (filter == LogFilter.NotUseful)
+            {
+                return AttemptResult.NotUseful;
+            }
+            return null;
         }
     }
 }

@@ -47,7 +47,7 @@ namespace TryLog.Controllers
                 return HttpNotFound();
             }
             // 3. 回：交給 View 畫出來
-            return Json(model, JsonRequestBehavior.AllowGet);
+            return View(model);
         }
 
         private static LogFilter ToLogFilter(string filter)
