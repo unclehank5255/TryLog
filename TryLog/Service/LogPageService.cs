@@ -130,6 +130,19 @@ namespace TryLog.Service
 
 
             // 4. 統計卡 2：最好的一次，不算提前評估的；沒有就是 null
+            Attempt best = goal.Attempts
+                .Where(a => a.Result != null) //不能null 
+                .Where(a => !a.IsEarlyEvaluated) //且不能提前評估
+                .Where(a => a.TargetCount > 0) // 有成績，而且應做天數不是 0
+                .OrderByDescending(a => a.Percent) // 完成率高的在前
+                .ThenByDescending(a => a.EvaluatedAt)  // 一樣高，比較新的在前
+                .FirstOrDefault();
+
+            if (best != null)
+            {
+                model.BestPercent = best.Percent;
+                model.BestAttemptContent = best.Content;
+            }
             //5. 統計卡 3：現在在試
             Attempt current = GoalCalendar.CurrentAttempt(goal.Attempts, today);
             AttemptStatus status = GoalCalendar.StatusOf(current, today);
@@ -163,7 +176,7 @@ namespace TryLog.Service
             model.Current = card3;
 
             // 「還在 Try」那一列：選「全部」，而且是進行中或待評估才顯示
-            model.ShowTryingRow = filter == LogFilter.All && (status == AttemptStatus.InProgress || status == AttemptStatus.Pending);   
+            model.ShowTryingRow = filter == LogFilter.All && (status == AttemptStatus.InProgress || status == AttemptStatus.Pending);
             return model;
         }
     }

@@ -40,6 +40,18 @@ namespace TryLog.Models
         public int? TargetCount { get; set; }        // 應該做到幾天
         public int? RecordedDayCount { get; set; }   // 記錄了幾天
 
+        [NotMapped]
+        public int? Percent
+        {
+            get
+            {
+                if (TargetCount == null || TargetCount == 0 || DoneCount == null)
+                {
+                    return null;
+                }
+                return DoneCount.Value * 100 / TargetCount.Value;
+            }
+        }
         [ForeignKey("GoalId")]
         public virtual Goal Goal { get; set; }
         // 提前評估：方法還在進行中就評估有用／沒用。Log 用它標「參考就好」
