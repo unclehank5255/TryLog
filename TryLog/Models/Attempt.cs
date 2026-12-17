@@ -36,6 +36,9 @@ namespace TryLog.Models
 
         [Column(TypeName = "datetime2")]
         public DateTime? EvaluatedAt { get; set; }
+        public int? DoneCount { get; set; }          // 做到幾天（每週有上限）
+        public int? TargetCount { get; set; }        // 應該做到幾天
+        public int? RecordedDayCount { get; set; }   // 記錄了幾天
 
         [ForeignKey("GoalId")]
         public virtual Goal Goal { get; set; }

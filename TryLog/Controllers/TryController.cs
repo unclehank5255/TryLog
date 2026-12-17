@@ -170,6 +170,15 @@ namespace TryLog.Controllers
                     ? AttemptResult.Useful
                     : AttemptResult.NotUseful;
                     attempt.EvaluatedAt = utcNow;   // 只有有用／沒用才填（11 月的設計決定）
+
+                    // 算成績：跟評估視窗用同一個方法，數字才會跟使用者看到的一樣
+                    TryPageService service = new TryPageService(db);
+                    TryEvaluateViewModel score = await service.BuildEvaluateAsync(CurrentUser, goalId, attemptNo, utcNow);
+
+                    attempt.DoneCount = score.DoneCount;
+                    attempt.TargetCount = score.TargetCount;
+                    attempt.RecordedDayCount = score.Facts.ActualDoneCount + score.Facts.MissedCount + score.Facts.SkippedCount;
+
                     break;
                 case EvaluateChoice.Undetermined:
                     // 同一筆延長，不開新的；Result、EvaluatedAt 維持 null

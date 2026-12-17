@@ -140,7 +140,8 @@ namespace TryLog.Service
             Dictionary<DateTime, CheckInStatus> byDate = records.ToDictionary(r => r.Date, r => r.Status);
 
             var row = new AttemptRowViewModel
-            {
+            {
+
                 GoalId = goal.Id,
                 GoalName = goal.Name,
                 AttemptContent = attempt.Content,
