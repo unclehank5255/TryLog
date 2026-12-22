@@ -213,6 +213,7 @@
     <Compile Include="ViewModels\LayoutUserViewModel.cs" />
     <Compile Include="ViewModels\AttemptStatus.cs" />
     <Compile Include="ViewModels\Logs\LogAttemptDetailViewModel.cs" />
+    <Compile Include="ViewModels\Logs\LogGoalExportViewModel.cs" />
     <Compile Include="ViewModels\Logs\LogRecentAttemptState.cs" />
     <Compile Include="ViewModels\Logs\LogRecentAttemptViewModel.cs" />
     <Compile Include="ViewModels\Logs\LogCurrentAttemptViewModel.cs" />

@@ -205,6 +205,31 @@ namespace TryLog.Service
             return model;
         }
 
+        /// <summary>「匯出這個目標」的報告；找不到目標就回傳 null。</summary>
+        public async Task<LogGoalExportViewModel> BuildGoalExportAsync(AppUser user, int goalId, DateTime utcNow, LogFilter filter)
+        {
+            LogGoalViewModel goal = await BuildGoalAsync(user, goalId, utcNow, filter);
+            if (goal == null)
+            {
+                return null;
+            }
+            var model = new LogGoalExportViewModel();
+            model.Goal = goal;
+            model.ExportDate = TimeZoneHelper.GetToday(user, utcNow);
+
+            foreach (var attempt in goal.Attempts.OrderBy(a => a.AttemptNo))
+            {
+                LogAttemptDetailViewModel detail = await BuildLogAttemptDetailAsync(user, goalId, attempt.AttemptNo);
+                if (detail != null)
+                {
+                    detail.RecordDays.Reverse();    // 原本新的在前，報告要舊的在前，所以反過來
+                    model.Attempts.Add(detail);
+                }
+            }
+            return model;
+        }
+
+
         /// <summary>把篩選換成要找的結果，null 代表全部都要。</summary>
         private static AttemptResult? ToWantedResult(LogFilter filter)
         {

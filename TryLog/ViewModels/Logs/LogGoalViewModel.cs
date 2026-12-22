@@ -10,6 +10,8 @@ namespace TryLog.ViewModels.Logs
     {
         public int GoalId { get; set; }
         public string GoalName { get; set; }
+        public string GoalWhy { get; set; }          // 為什麼想做，選填，沒填是 null；匯出報告用
+
         public bool IsArchived { get; set; }
         public string FrequencyText { get; set; }    // 今天生效的頻率
         public DateTime GoalStartDate { get; set; }
