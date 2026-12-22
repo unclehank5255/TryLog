@@ -250,12 +250,14 @@
     <Content Include="Content\app.css" />
     <Content Include="Content\goal.css" />
     <Content Include="Content\log.css" />
+    <Content Include="Content\log-export.css" />
     <Content Include="Content\record-days.css" />
     <Content Include="Content\try.css" />
     <Content Include="Scripts\app.js" />
     <Content Include="Scripts\goal-checkin.js" />
     <Content Include="Scripts\goal.js" />
     <Content Include="Scripts\log.js" />
+    <Content Include="Scripts\log-export.js" />
     <Content Include="Scripts\record-days.js" />
     <Content Include="Scripts\try.js" />
     <Content Include="Scripts\bootstrap.bundle.js" />
@@ -318,6 +320,8 @@
     <Content Include="Views\Log\Index.cshtml" />
     <Content Include="Views\Log\Goal.cshtml" />
     <Content Include="Views\Log\_AttemptDetail.cshtml" />
+    <Content Include="Views\Log\ExportGoal.cshtml" />
+    <Content Include="Views\Log\_GoalExport.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />

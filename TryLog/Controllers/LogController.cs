@@ -88,8 +88,8 @@ namespace TryLog.Controllers
                 return HttpNotFound();
             }
 
-            // 3. 回：畫面還沒做，先把資料印成文字檢查；之後換成 return View(model);
-            return Content(Newtonsoft.Json.JsonConvert.SerializeObject(model, Newtonsoft.Json.Formatting.Indented), "application/json");
+            // 3. 回
+            return View(model);
         }
         private static LogFilter ToLogFilter(string filter)
         {

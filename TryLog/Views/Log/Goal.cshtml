@@ -14,6 +14,9 @@
     string currentLeft = current.State == AttemptStatus.InProgress ? (current.DayCount == 0 ? "今天最後一天" : "還剩 " + current.DayCount + " 天")
         : isPending ? "已結束 " + current.DayCount + " 天"
         : "沿用第 " + current.DayCount + " 天";
+    // 匯出帶上目前的篩選；選「全部」時網址不帶
+    string exportUrl = Url.Action("ExportGoal", "Log", new { id = Model.GoalId, filter = Model.Filter == LogFilter.All ? null : Model.Filter.ToString().ToLowerInvariant() });
+    bool canExport = Model.Attempts.Count > 0;
 }
 @section Styles {
     <link href="@Url.Asset("~/Content/try.css")" rel="stylesheet">
@@ -22,7 +25,7 @@
 }
 
 <a class="back2" href="@Url.Action("Index", "Log")">‹ Log</a>
-<div class="log-head">
+<div class="log-head has-more">
     <div>
         <h1>@Model.GoalName@if (Model.IsArchived)
         {<span class="tag-arch">已封存</span>}</h1>
@@ -33,6 +36,27 @@
         <a href="@Url.Action("Goal", "Log", new { id = Model.GoalId, filter = "useful" })" class="@(Model.Filter == LogFilter.Useful ? "on" : null)" aria-current="@(Model.Filter == LogFilter.Useful ? "page" : null)">有用</a>
         <a href="@Url.Action("Goal", "Log", new { id = Model.GoalId, filter = "notuseful" })" class="@(Model.Filter == LogFilter.NotUseful ? "on" : null)" aria-current="@(Model.Filter == LogFilter.NotUseful ? "page" : null)">沒用</a>
     </nav>
+    @* 匯出：電腦是按鈕，手機收進右上角「⋯」；篩選後沒有方法就不能按 *@
+    @if (canExport)
+    {
+        <a class="btn log-export" href="@exportUrl" target="_blank" rel="noopener">匯出這個目標</a>
+    }
+    else
+    {
+        <button type="button" class="btn log-export" disabled>匯出這個目標</button>
+    }
+    <button type="button" class="log-more" data-menu="logMenu" data-menu-align="end" aria-haspopup="menu" aria-expanded="false" aria-label="更多選項"><svg class="ic" aria-hidden="true"><use href="#i-dots" /></svg></button>
+</div>
+
+<div class="menu" id="logMenu" role="menu" hidden>
+    @if (canExport)
+    {
+        <a role="menuitem" href="@exportUrl" target="_blank" rel="noopener">匯出這個目標</a>
+    }
+    else
+    {
+        <button type="button" role="menuitem" disabled>匯出這個目標</button>
+    }
 </div>
 
 <div class="log-stats">

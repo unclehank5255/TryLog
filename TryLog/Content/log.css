@@ -10,6 +10,12 @@
 .seg2 a:hover:not(.on) { color: var(--text); }
 .seg2 a.on { background: light-dark(#FFFFFF, #1C1C1E); box-shadow: 0 1px 2px rgba(60, 50, 30, .08); color: var(--text); font-weight: 600; }
 .seg2.off { opacity: .45; pointer-events: none; }
+/* 匯出：次要動作，用灰底膠囊；手機改用「⋯」選單 */
+.log-export { flex: none; }
+.log-more { display: none; }
+#logMenu a { display: flex; padding: 9px 12px; border-radius: 6px; color: var(--text); font-size: .9rem; text-decoration: none; }
+#logMenu a:hover { background: var(--fill); }
+#logMenu button:disabled { opacity: .45; cursor: not-allowed; }
 
 /* ---- 統計卡、圖例 ---- */
 .log-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
@@ -95,6 +101,12 @@ a.tr.g:focus-visible { outline-offset: -2px; }
   .log-head h1 { font-size: 34px; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; }
   .log-head p { color: var(--faint); font-size: 15px; }
   .seg2 { display: flex; width: 100%; margin: 12px 0 0; }
+  .log-export { display: none; }
+  .log-head.has-more { position: relative; }
+  .log-head.has-more h1 { padding-right: 52px; overflow-wrap: anywhere; }
+  .log-more { position: absolute; top: 0; right: 0; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--fill-2); color: var(--text); }
+  .log-more .ic { width: 20px; height: 20px; }
+  #logMenu a { padding: 11px 12px; font-size: 15px; }
   .seg2 a { flex: 1; padding: 7px 9px; text-align: center; }
 
   .log-stats { gap: 8px; }

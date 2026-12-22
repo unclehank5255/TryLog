@@ -10,6 +10,15 @@
     });
   }
 
+  // ---- 第二層：手機「⋯」選單的匯出會開新分頁，回來時選單不要還開著 ----
+  var exportLink = document.querySelector('#logMenu a');
+  if (exportLink) {
+    exportLink.addEventListener('click', function () {
+      document.getElementById('logMenu').hidden = true;
+      document.querySelector('[data-menu="logMenu"]').setAttribute('aria-expanded', 'false');
+    });
+  }
+
   // ---- 第二層：點「評估完」的一列，打開詳細視窗 ----
   var dialog = document.getElementById('detailDialog');
   if (!dialog) return;
