@@ -51,6 +51,12 @@
 .wk-b .thumb img { width: 100%; height: 100%; display: block; object-fit: cover; }
 .phbig { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 4px 0 10px; border-bottom: 1px solid var(--line); }
 .phbig img { width: 100%; max-height: 360px; object-fit: contain; border-radius: 8px; background: var(--line); }
+.phrow { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.phrow small { color: var(--faint); font-size: 12px; }
+.phrow .phx { margin-left: auto; }
+.phrow .phdel { background: light-dark(#FDF1EF, #3A2420); color: var(--no); }
+.phrow .phdel.sure { background: var(--no); color: #fff; }
+.phbig .error { margin: 0; }
 .m1 { fill: #D9614C; }
 .m2 { fill: #E39A4F; }
 .m3 { fill: #A1A1A8; }

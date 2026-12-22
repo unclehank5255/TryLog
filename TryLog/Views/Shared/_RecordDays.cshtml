@@ -46,7 +46,7 @@
         <div class="txt@(string.IsNullOrWhiteSpace(day.Note) ? " empty" : null)">@(string.IsNullOrWhiteSpace(day.Note) ? "（沒寫心得）" : day.Note)</div>
         @if (day.PhotoPath != null)
         {
-            <button type="button" class="thumb" aria-label="放大 @dl(day.Date) 的照片" aria-expanded="false" data-src="@photoUrl(day)"><img src="@photoUrl(day)" alt="" loading="lazy"></button>
+            <button type="button" class="thumb" aria-label="放大 @dl(day.Date) 的照片" aria-expanded="false" data-date="@day.Date.ToString("yyyy-MM-dd")" data-src="@photoUrl(day)"><img src="@photoUrl(day)" alt="" loading="lazy"></button>
         }
         else
         {
@@ -70,7 +70,7 @@
         </div>
         @if (day.PhotoPath != null)
         {
-            <button type="button" class="thumb" aria-label="放大 @dl(day.Date) 的照片" aria-expanded="false" data-src="@photoUrl(day)"><img src="@photoUrl(day)" alt="" loading="lazy"></button>
+            <button type="button" class="thumb" aria-label="放大 @dl(day.Date) 的照片" aria-expanded="false" data-date="@day.Date.ToString("yyyy-MM-dd")" data-src="@photoUrl(day)"><img src="@photoUrl(day)" alt="" loading="lazy"></button>
         }
         else
         {
@@ -81,7 +81,7 @@
 @if (weeks.Count > 0)
 {
     @* 整塊和每一週都能展開收合（record-days.js）；展開時最新的一週是打開的 *@
-    <div class="recs@(Model.IsOpen ? " open" : null)">
+    <div class="recs@(Model.IsOpen ? " open" : null)" data-goal-id="@Model.GoalId" data-delete-photo-url="@Url.Action("DeleteRecordPhoto", "Goal")">
         <button type="button" class="recs-h" aria-expanded="@(Model.IsOpen ? "true" : "false")"><span>@Model.Title</span><small>每天的結果、心情、心得和照片</small><i aria-hidden="true">▾</i></button>
         <div class="recs-b">
             @for (int i = 0; i < weeks.Count; i++)
