@@ -1,0 +1,124 @@
+﻿@using TryLog.Models
+@using TryLog.Service
+@model TryLog.ViewModels.LayoutUserViewModel
+@*
+    個人資料與設定視窗：放在 _AppLayout，每一頁都能原地打開。
+    電腦版左邊選單、右邊一次看一頁；手機版沒有左邊選單，全部一路往下捲。
+*@
+@{
+    var zone = Model.TimeZone;
+    var pendingName = zone.Options.First(o => o.Id == zone.SelectedId).Name;
+}
+@helper About()
+{
+    <div class="set-brand"><svg viewBox="0 0 46 46" aria-hidden="true"><path d="M37 14 A17 17 0 1 0 39 27" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round" /><circle cx="38.5" cy="20.5" r="4" fill="#F08A00" /></svg><b>TryLog</b></div>
+    <small>Find your goal, try your habit.</small>
+    <small>版本 0.1.0</small>
+    <small><button type="button" data-open-terms>隱私權政策</button>・<button type="button" data-open-terms>服務條款</button></small>
+    <small>© 2026 Hank Wang</small>
+}
+@helper ThemeOption(ThemeName value, string text, string swatch)
+{
+    <label class="set-look">
+        <input type="radio" name="settingsTheme" value="@value" @(Model.Theme == value ? "checked" : null)>
+        <span>@text</span>
+        @if (swatch != null)
+        {
+            <span class="set-sw @swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        }
+    </label>
+}
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+    <symbol id="i-user" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="8" r="4" /><path d="M4 21c1.6-3.6 4.5-5.5 8-5.5s6.4 1.9 8 5.5" /></symbol>
+    <symbol id="i-look" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="8.5" /><path d="M12 3.5a8.5 8.5 0 0 1 0 17z" fill="currentColor" /></symbol>
+</svg>
+
+<dialog id="settingsDialog" aria-labelledby="settingsTitle"
+        data-name-url="@Url.Action("SaveUserName", "Settings")"
+        data-theme-url="@Url.Action("SaveTheme", "Settings")"
+        data-zone-url="@Url.Action("SaveTimeZone", "Settings")">
+    <nav class="set-nav" aria-label="設定選單">
+        <button type="button" class="set-me" data-go="profile" title="到個人資料">
+            <span class="avatar av-@Model.AvatarColor" data-user-initial>@Model.Initial</span>
+            <span><b data-user-name>@Model.UserName</b><small title="@Model.Email">@Model.Email</small></span>
+        </button>
+        <div class="set-grp">使用者設定</div>
+        <button type="button" class="set-it" data-page="account" data-go="profile"><svg class="ic" aria-hidden="true"><use href="#i-user" /></svg>我的帳號</button>
+        <div class="set-subs"><button type="button" class="set-sub" data-go="profile">帳號</button></div>
+        <div class="set-grp">App 設定</div>
+        <button type="button" class="set-it" data-page="app" data-go="look"><svg class="ic" aria-hidden="true"><use href="#i-look" /></svg>外觀</button>
+        <div class="set-sep"></div>
+        @using (Html.BeginForm("Logout", "Account", FormMethod.Post))
+        {
+            @Html.AntiForgeryToken()
+            <button type="submit" class="set-it out"><svg class="ic" aria-hidden="true"><use href="#i-logout" /></svg>登出</button>
+        }
+        <div class="set-about">@About()</div>
+    </nav>
+
+    <div class="set-main">
+        <div class="set-head">
+            <h3 id="settingsTitle">我的帳號</h3>
+            <button type="button" class="dlg-x" data-close aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-close" /></svg></button>
+        </div>
+        <div class="set-tabs">
+            <button type="button" class="set-sub" data-go="profile">帳號</button>
+            <button type="button" class="set-sub" data-go="look">外觀</button>
+            <i id="settingsLine"></i>
+        </div>
+
+        <div class="set-body" id="settingsBody">
+            <section data-page="account" data-section="profile">
+                <h4>帳號</h4>
+                <div class="set-group">
+                    <div class="set-row"><span>頭貼</span><span class="avatar av-@Model.AvatarColor" data-user-initial>@Model.Initial</span></div>
+                    <label class="set-row">
+                        <span>顯示名稱</span>
+                        <input id="settingsName" maxlength="20" value="@Model.UserName" autocomplete="nickname" aria-describedby="settingsNameMsg">
+                    </label>
+                    <div class="set-row"><span>Email</span><em title="@Model.Email">@Model.Email</em></div>
+                    <label class="set-row pick">
+                        <span>時區</span>
+                        <select id="settingsZone" aria-describedby="settingsZoneMsg">
+                            @foreach (var option in zone.Options)
+                            {
+                                <option value="@option.Id" data-iana="@string.Join(" ", TimeZoneHelper.IanaNames(option.Id))" selected="@(option.Id == zone.SelectedId)">@option.Name</option>
+                            }
+                        </select>
+                        <i aria-hidden="true">›</i>
+                    </label>
+                </div>
+                <p class="set-msg" id="settingsNameMsg" role="status"></p>
+                <p class="set-msg" id="settingsZoneMsg" role="status">
+                    @if (zone.PendingEffectiveDate == null)
+                    {
+                        @:決定「今天」幾點結束
+                    }
+                    else
+                    {
+                        @:明天（@zone.PendingEffectiveDate.Value.ToString("M'/'d")）起改用「@(pendingName)」算「今天」。今天的打卡照舊。
+                    }
+                </p>
+            </section>
+
+            <section data-page="app" data-section="look">
+                <h4>外觀</h4>
+                <div role="radiogroup" aria-label="外觀">
+                    @ThemeOption(ThemeName.Auto, "跟著裝置", null)
+                    @ThemeOption(ThemeName.Light, "淺色", "light")
+                    @ThemeOption(ThemeName.Dark, "深色", "dark")
+                </div>
+                <p class="set-msg" id="settingsThemeMsg" role="status"></p>
+            </section>
+
+            <div class="set-end">
+                @using (Html.BeginForm("Logout", "Account", FormMethod.Post))
+                {
+                    @Html.AntiForgeryToken()
+                    <button type="submit" class="set-out">登出</button>
+                }
+                <div class="set-about">@About()</div>
+            </div>
+        </div>
+    </div>
+</dialog>

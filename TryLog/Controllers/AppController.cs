@@ -1,4 +1,5 @@
-﻿using System.Linq;
+﻿using System;
+using System.Linq;
 using System.Web.Mvc;
 using TryLog.Models;
 using TryLog.Service;
@@ -32,7 +33,8 @@ namespace TryLog.Controllers
                 UserName = CurrentUser.UserName,
                 Email = CurrentUser.Email,
                 AvatarColor = CurrentUser.AvatarColor,
-                Theme = CurrentUser.Theme
+                Theme = CurrentUser.Theme,
+                TimeZone = TimeZoneHelper.BuildSetting(CurrentUser, DateTime.UtcNow)
             };
             base.OnActionExecuting(filterContext);
         }
