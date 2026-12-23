@@ -22,7 +22,7 @@ namespace TryLog.Controllers
     public class TryController : AppController
     {
         /// <summary>Try 頁：統計卡和每個目標目前的方法。</summary>
-        public async Task<ActionResult> Index(int? newTryGoalId)
+        public async Task<ActionResult> Index(int? newTryGoalId, int? openGoalId)
         {
             TryIndexViewModel model = await new TryPageService(db).BuildIndexAsync(CurrentUser, DateTime.UtcNow);
             if (newTryGoalId != null
@@ -30,6 +30,11 @@ namespace TryLog.Controllers
             {
                 model.OpenModal = OpenModal.NewTry;              // 告訴畫面：打開新方法視窗
                 model.NewAttempt.GoalId = newTryGoalId.Value;    // 預先選好剛剛評估的那個目標
+            }
+            // 列表只有本人、沒封存、有目前方法的目標；不在裡面就當沒帶參數，照常顯示
+            if (openGoalId != null && model.Attempts.Any(a => a.GoalId == openGoalId.Value))
+            {
+                model.OpenRecordGoalId = openGoalId.Value;
             }
             return View(model);
         }
@@ -78,7 +83,7 @@ namespace TryLog.Controllers
             {
                 GoalId = goal.Id,
                 AttemptNo = TryPageService.NextAttemptNo(goal),
-                Content = form.Action.Trim(),
+                Content = form.AttemptContent.Trim(),
                 StartDate = today,
                 EndDate = today.AddDays(form.AttemptDays - 1)
             });
@@ -158,11 +163,22 @@ namespace TryLog.Controllers
                     if (status == AttemptStatus.InProgress)
                     {
                         attempt.EndDate = yesterday;
+                        // EndDate 被改成昨天後，原本預定到哪天就查不到了，只能在這裡記下是提前評估
+                        attempt.IsEarlyEvaluated = true;
                     }
                     attempt.Result = evaluate.Choice == EvaluateChoice.Useful
                     ? AttemptResult.Useful
                     : AttemptResult.NotUseful;
                     attempt.EvaluatedAt = utcNow;   // 只有有用／沒用才填（11 月的設計決定）
+
+                    // 算成績：跟評估視窗用同一個方法，數字才會跟使用者看到的一樣
+                    TryPageService service = new TryPageService(db);
+                    TryEvaluateViewModel score = await service.BuildEvaluateAsync(CurrentUser, goalId, attemptNo, utcNow);
+
+                    attempt.DoneCount = score.DoneCount;
+                    attempt.TargetCount = score.TargetCount;
+                    attempt.RecordedDayCount = score.Facts.ActualDoneCount + score.Facts.MissedCount + score.Facts.SkippedCount;
+
                     break;
                 case EvaluateChoice.Undetermined:
                     // 同一筆延長，不開新的；Result、EvaluatedAt 維持 null
@@ -253,7 +269,7 @@ namespace TryLog.Controllers
                 model.OpenModal = OpenModal.Rename;
                 return View("Index", model);
             }
-            attempt.Content = rename.AttemptName.Trim();
+            attempt.Content = rename.AttemptContent.Trim();
             await db.SaveChangesAsync();
             return RedirectToAction("Index");
         }

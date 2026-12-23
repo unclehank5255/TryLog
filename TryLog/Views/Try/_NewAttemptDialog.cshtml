@@ -39,9 +39,9 @@
 
         <div class="field">
             <label class="field-label" for="nwWhat">我會…</label>
-            <input class="input" id="nwWhat" name="NewAttempt.Action" maxlength="30" required autocomplete="off" placeholder="在什麼時候，做什麼小動作？" value="@form.Action">
+            <input class="input" id="nwWhat" name="NewAttempt.AttemptContent" maxlength="30" required autocomplete="off" placeholder="在什麼時候，做什麼小動作？" value="@form.AttemptContent">
             <div class="hint"><span id="nwCnt">0</span>／30 字</div>
-            @Html.ValidationMessageFor(m => m.NewAttempt.Action, null, new { @class = "error" })
+            @Html.ValidationMessageFor(m => m.NewAttempt.AttemptContent, null, new { @class = "error" })
         </div>
 
         <div class="field">

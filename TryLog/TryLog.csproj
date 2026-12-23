@@ -153,10 +153,12 @@
     <Compile Include="Controllers\AppController.cs" />
     <Compile Include="Controllers\GoalController.cs" />
     <Compile Include="Controllers\HomeController.cs" />
+    <Compile Include="Controllers\LogController.cs" />
     <Compile Include="Controllers\TryController.cs" />
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>
+    <Compile Include="Helpers\AssetUrlExtensions.cs" />
     <Compile Include="Migrations\202611152055451_InitialCreate.cs" />
     <Compile Include="Migrations\202611152055451_InitialCreate.Designer.cs">
       <DependentUpon>202611152055451_InitialCreate.cs</DependentUpon>
@@ -168,6 +170,14 @@
     <Compile Include="Migrations\202611260606201_UserNameLengthAndDeviceInfo.cs" />
     <Compile Include="Migrations\202611260606201_UserNameLengthAndDeviceInfo.Designer.cs">
       <DependentUpon>202611260606201_UserNameLengthAndDeviceInfo.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Migrations\202612160832453_AddAttemptIsEarlyEvaluated.cs" />
+    <Compile Include="Migrations\202612160832453_AddAttemptIsEarlyEvaluated.Designer.cs">
+      <DependentUpon>202612160832453_AddAttemptIsEarlyEvaluated.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Migrations\202612171439244_AddAttemptCompletion.cs" />
+    <Compile Include="Migrations\202612171439244_AddAttemptCompletion.Designer.cs">
+      <DependentUpon>202612171439244_AddAttemptCompletion.cs</DependentUpon>
     </Compile>
     <Compile Include="Migrations\Configuration.cs" />
     <Compile Include="Models\AppUser.cs" />
@@ -186,6 +196,7 @@
     <Compile Include="Service\EmailSender.cs" />
     <Compile Include="Service\GoalCalendar.cs" />
     <Compile Include="Service\GoalPageService.cs" />
+    <Compile Include="Service\LogPageService.cs" />
     <Compile Include="Service\PasswordHasher.cs" />
     <Compile Include="Service\PhotoService.cs" />
     <Compile Include="Service\TimeZoneHelper.cs" />
@@ -201,6 +212,16 @@
     <Compile Include="ViewModels\Goals\GoalIndexViewModel.cs" />
     <Compile Include="ViewModels\LayoutUserViewModel.cs" />
     <Compile Include="ViewModels\AttemptStatus.cs" />
+    <Compile Include="ViewModels\Logs\LogAttemptDetailViewModel.cs" />
+    <Compile Include="ViewModels\Logs\LogGoalExportViewModel.cs" />
+    <Compile Include="ViewModels\Logs\LogRecentAttemptState.cs" />
+    <Compile Include="ViewModels\Logs\LogRecentAttemptViewModel.cs" />
+    <Compile Include="ViewModels\Logs\LogCurrentAttemptViewModel.cs" />
+    <Compile Include="ViewModels\Logs\LogAttemptRowViewModel.cs" />
+    <Compile Include="ViewModels\Logs\LogFilter.cs" />
+    <Compile Include="ViewModels\Logs\LogGoalRowViewModel.cs" />
+    <Compile Include="ViewModels\Logs\LogGoalViewModel.cs" />
+    <Compile Include="ViewModels\Logs\LogIndexViewModel.cs" />
     <Compile Include="ViewModels\Trys\TryFormViewModel.cs" />
     <Compile Include="ViewModels\Trys\TryIndexViewModel.cs" />
   </ItemGroup>
@@ -228,9 +249,17 @@
     <Content Include="Content\account.css" />
     <Content Include="Content\app.css" />
     <Content Include="Content\goal.css" />
+    <Content Include="Content\log.css" />
+    <Content Include="Content\log-export.css" />
+    <Content Include="Content\record-days.css" />
+    <Content Include="Content\try.css" />
     <Content Include="Scripts\app.js" />
     <Content Include="Scripts\goal-checkin.js" />
     <Content Include="Scripts\goal.js" />
+    <Content Include="Scripts\log.js" />
+    <Content Include="Scripts\log-export.js" />
+    <Content Include="Scripts\record-days.js" />
+    <Content Include="Scripts\try.js" />
     <Content Include="Scripts\bootstrap.bundle.js" />
     <Content Include="Scripts\bootstrap.bundle.min.js" />
     <Content Include="Scripts\bootstrap.esm.js" />
@@ -262,6 +291,7 @@
     <Content Include="Views\Shared\_AccountLayout.cshtml" />
     <Content Include="Views\Shared\_AppLayout.cshtml" />
     <Content Include="Views\Shared\_Icons.cshtml" />
+    <Content Include="Views\Shared\_MoodIcons.cshtml" />
     <Content Include="Views\Goal\Index.cshtml" />
     <Content Include="Views\Goal\_GoalDialog.cshtml" />
     <Content Include="Views\Goal\_GoalHero.cshtml" />
@@ -284,6 +314,14 @@
     <Content Include="Views\Try\_EvaluateModal.cshtml" />
     <Content Include="Views\Try\_NewAttemptDialog.cshtml" />
     <Content Include="Views\Try\_RenameDialog.cshtml" />
+    <Content Include="Views\Shared\_AttemptFacts.cshtml" />
+    <Content Include="Views\Try\_RecordBody.cshtml" />
+    <Content Include="Views\Shared\_RecordDays.cshtml" />
+    <Content Include="Views\Log\Index.cshtml" />
+    <Content Include="Views\Log\Goal.cshtml" />
+    <Content Include="Views\Log\_AttemptDetail.cshtml" />
+    <Content Include="Views\Log\ExportGoal.cshtml" />
+    <Content Include="Views\Log\_GoalExport.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />
@@ -324,6 +362,12 @@
     </EmbeddedResource>
     <EmbeddedResource Include="Migrations\202611260606201_UserNameLengthAndDeviceInfo.resx">
       <DependentUpon>202611260606201_UserNameLengthAndDeviceInfo.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Migrations\202612160832453_AddAttemptIsEarlyEvaluated.resx">
+      <DependentUpon>202612160832453_AddAttemptIsEarlyEvaluated.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Migrations\202612171439244_AddAttemptCompletion.resx">
+      <DependentUpon>202612171439244_AddAttemptCompletion.cs</DependentUpon>
     </EmbeddedResource>
   </ItemGroup>
   <PropertyGroup>

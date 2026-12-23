@@ -18,7 +18,7 @@
 @* 圓環用周長 100 的圓（r = 15.9155），dasharray 直接寫百分比；dashoffset 25 讓起點在 12 點鐘 *@
 <div class="hero" id="hero" data-now="@Model.NowMinutes">
     <button type="button" class="hsum" aria-expanded="false" aria-controls="heroToday heroWeek">
-        <span>今天<b>@Model.TodayPercent%</b></span><i aria-hidden="true"></i><span>@Model.WeekLabel<b>@Model.WeekReached/@Model.WeekGoals</b>達標</span>
+        <span>今天<b>@Model.TodayPercent%</b></span><i aria-hidden="true"></i><span>@Model.WeekLabel<b>@Model.ReachedGoalCount/@Model.WeekGoalCount</b>達標</span>
         <svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M216.49,104.49l-80,80a12,12,0,0,1-17,0l-80-80a12,12,0,0,1,17-17L128,159l71.51-71.52a12,12,0,0,1,17,17Z" /></svg>
     </button>
 
@@ -49,9 +49,9 @@
                 @* 哪一個顯示由前端照時鐘挑：已過的最後一個（黃）、還沒到的第一個（灰） *@
                 <button type="button" class="bell" data-goal-id="@reminder.GoalId" data-time="@time" data-name="@reminder.GoalName" hidden><svg class="ic" aria-hidden="true"><use href="#i-bell" /></svg><b>@time</b></button>
             }
-            @if (Model.LastWeekPercent != null)
+            @if (Model.LastWeekSameDayPercent != null)
             {
-                <span>上週@(Weekday(Model.Today)) <b>@Model.LastWeekPercent%</b></span>
+                <span>上週@(Weekday(Model.Today)) <b>@Model.LastWeekSameDayPercent%</b></span>
             }
         </div>
     </section>
@@ -74,16 +74,16 @@
         </div>
         <div class="wbody">
             <div class="wd-box">
-                <svg class="donut" viewBox="0 0 42 42" role="img" aria-label="@Model.WeekGoals 個目標中 @Model.WeekReached 個達標">
+                <svg class="donut" viewBox="0 0 42 42" role="img" aria-label="@Model.WeekGoalCount 個目標中 @Model.ReachedGoalCount 個達標">
                     <circle class="ring-bg" cx="21" cy="21" r="15.9155" />
                     @if (Model.WeekRingPercent > 0)
                     {
                         <circle class="ring" cx="21" cy="21" r="15.9155" stroke-dasharray="@Model.WeekRingPercent @(100 - Model.WeekRingPercent)" stroke-dashoffset="25" />
                     }
-                    <text class="dn-t" x="21" y="22" text-anchor="middle">@Model.WeekReached/@Model.WeekGoals</text>
+                    <text class="dn-t" x="21" y="22" text-anchor="middle">@Model.ReachedGoalCount/@Model.WeekGoalCount</text>
                     <text class="dn-s" x="21" y="28" text-anchor="middle">個目標達標</text>
                 </svg>
-                <small class="wcap">@Model.WeekGoals 個目標中<br>@Model.WeekReached 個做到@(Model.WeekLabel)天數</small>
+                <small class="wcap">@Model.WeekGoalCount 個目標中<br>@Model.ReachedGoalCount 個做到@(Model.WeekLabel)天數</small>
             </div>
             <div class="wb-box">
                 <div class="wbars" role="img" aria-label="這週每天的完成率">

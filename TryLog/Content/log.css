@@ -1,0 +1,157 @@
+﻿/* Log 頁：標題、篩選、統計卡、圖例、目標列表。
+   統計卡、列表、分組、圖例按鈕、空狀態沿用 try.css，這裡只放 Log 才有的部分。 */
+
+/* ---- 標題和篩選 ---- */
+.log-head { display: flex; align-items: flex-start; gap: 12px; margin-bottom: 16px; }
+.log-head h1 { margin: 0; font-size: 1.6rem; font-weight: 800; letter-spacing: -.01em; }
+.log-head p { margin: 4px 0 0; color: var(--sub); font-size: 14px; }
+.seg2 { display: inline-flex; flex: none; margin-left: auto; padding: 2px; border-radius: 999px; background: light-dark(#EEEAE5, #2C2C2E); }
+.seg2 a { padding: 5px 12px; border-radius: 999px; color: var(--text-2); font-size: 13px; text-decoration: none; }
+.seg2 a:hover:not(.on) { color: var(--text); }
+.seg2 a.on { background: light-dark(#FFFFFF, #1C1C1E); box-shadow: 0 1px 2px rgba(60, 50, 30, .08); color: var(--text); font-weight: 600; }
+.seg2.off { opacity: .45; pointer-events: none; }
+/* 匯出：次要動作，用灰底膠囊；手機改用「⋯」選單 */
+.log-export { flex: none; }
+.log-more { display: none; }
+#logMenu a { display: flex; padding: 9px 12px; border-radius: 6px; color: var(--text); font-size: .9rem; text-decoration: none; }
+#logMenu a:hover { background: var(--fill); }
+#logMenu button:disabled { opacity: .45; cursor: not-allowed; }
+
+/* ---- 統計卡、圖例 ---- */
+.log-stats { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 12px; margin-bottom: 14px; }
+.log-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 14px; margin: 0 4px 10px; color: var(--sub); font-size: 12px; }
+.log-legend > span { display: inline-flex; align-items: center; gap: 6px; }
+.log-legend .sep { margin-left: 6px; padding-left: 14px; border-left: 1px solid var(--line); }
+
+/* ---- 方法小標籤：圖例、列表、空狀態範例共用 ---- */
+.mc { max-width: 100%; display: inline-flex; align-items: center; gap: 5px; padding: 3px 8px; border-radius: 4px; background: light-dark(#F2F2F7, #2C2C2F); font-size: 12px; font-weight: 600; white-space: nowrap; }
+/* 方法名稱很長時省略，滑鼠移上去看完整名稱（title） */
+.mc > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.mc b { flex: none; font-size: 11px; }
+.mc.no { color: light-dark(#A8432E, #F07F6A); }
+.mc.no b { color: var(--no); }
+.mc.yes { color: var(--ok); }
+.mc.yes b { color: var(--ok-fill); }
+.mc.now { border-radius: 8px; background: var(--card); box-shadow: inset 0 0 0 1px light-dark(#DEDBD4, #48484B); color: var(--text-2); font-weight: 500; }
+.mc.now.wait { box-shadow: inset 0 0 0 1px light-dark(#F3C98B, #6B4A1E); color: var(--wait); }
+.ar { flex: none; color: light-dark(#A1A1A6, #636366); font-size: 12px; }
+.adopt-tag { flex: none; padding: 0 6px; border-radius: 4px; box-shadow: inset 0 0 0 1px var(--ok); color: var(--ok); font-size: 11px; font-weight: 600; line-height: 1.6; white-space: nowrap; }
+
+/* ---- 目標列表 ---- */
+.log-table { overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--card); }
+.tr.g { grid-template-columns: minmax(140px, 1fr) minmax(320px, 2.6fr) 120px 40px; }
+.chips { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.cnt2 { color: var(--text-2); font-size: 13px; }
+.cnt2 small { display: block; color: var(--sub); font-size: 12px; }
+.tag-arch { display: inline-block; margin-left: 6px; padding: 1px 6px; border-radius: 4px; background: light-dark(#EEEAE5, #2C2C2E); color: var(--sub); font-size: 11px; font-weight: 600; vertical-align: 2px; }
+.grp.arch .ic { color: var(--sub); }
+/* 第一層的目標列整列是連結，平常看起來跟一般列一樣 */
+a.tr.g { color: inherit; text-decoration: none; }
+a.tr.g:hover { background: var(--hover); }
+a.tr.g:focus-visible { outline-offset: -2px; }
+
+/* ---- 第二層 ---- */
+.back2 { display: inline-flex; margin-bottom: 6px; color: var(--blue); font-size: 13px; font-weight: 600; text-decoration: none; }
+.back2:hover { text-decoration: underline; }
+.log-head h1 .tag-arch { font-size: 12px; vertical-align: 6px; }
+.stat b.stat-txt { display: -webkit-box; margin: 6px 0 3px; overflow: hidden; font-size: 16px; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
+.stat b.muted { color: var(--faint); }
+.stat em.late { color: var(--wait); }
+/* 方法名稱自己一行，下面的「第 N 次・…」靠左對齊名稱 */
+.stat b.stat-txt + em { margin-left: 0; }
+
+.tr.mth { grid-template-columns: 64px minmax(240px, 2.4fr) 150px 120px 70px 30px; align-items: start; }
+.tr.mth > div { padding-top: 2px; }
+.nth { color: var(--sub); font-size: 13px; }
+.m b .adopt-tag { display: inline-block; margin-left: 6px; vertical-align: 2px; }
+/* 標籤和文字排成兩欄：文字換行時第二行對齊文字，不跑到標籤下面 */
+.minus { display: flex; align-items: baseline; gap: 6px; margin-top: 6px; color: var(--text-2); font-size: 13px; line-height: 1.6; }
+.minus > span { min-width: 0; overflow-wrap: anywhere; }
+.minus b { flex: none; padding: 0 6px; border-radius: 4px; background: light-dark(#FBEDE7, #3A2420); color: light-dark(#A8432E, #F07F6A); font-size: 11px; font-weight: 700; line-height: 18px; }
+
+.pct b { font-size: 16px; font-weight: 700; }
+.pct b.muted { color: var(--faint); }
+.pct span, .pct small { color: var(--sub); font-size: 12px; }
+.pct small { display: block; }
+.pct .pb { width: 90px; }
+.pct .lb { display: none; margin-right: 2px; color: var(--sub); font-size: 12px; font-style: normal; }
+/* 跟完成率同一行，不另外佔一行 */
+.pct .ref { display: inline-block; margin-left: 6px; vertical-align: 1px; padding: 0 6px; white-space: nowrap; border-radius: 4px; background: light-dark(#FFF4E5, #2E2414); color: var(--wait); font-size: 11px; font-weight: 600; line-height: 1.6; }
+
+.pill2 { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: light-dark(#F2F2F7, #2C2C2F); font-size: 12px; font-weight: 600; white-space: nowrap; }
+.pill2.no { color: light-dark(#A8432E, #F07F6A); }
+.pill2.yes { color: var(--ok); }
+.pill2.now { background: none; box-shadow: inset 0 0 0 1px light-dark(#DEDBD4, #48484B); color: var(--sub); }
+.pill2.wait { background: none; box-shadow: inset 0 0 0 1px light-dark(#F3C98B, #6B4A1E); color: var(--wait); }
+
+/* 篩選後沒有結果 */
+.log-none { padding: 22px 20px 24px; color: var(--text-2); font-size: 14px; }
+.log-none a { margin-left: 8px; color: var(--blue); font-weight: 600; text-decoration: none; }
+.log-none a:hover { text-decoration: underline; }
+
+/* 還沒評估過任何方法：空狀態裡的範例 */
+.ob-ex { max-width: 640px; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 0 0 16px; padding: 12px 14px; border-radius: 10px; background: light-dark(#F6F5F2, #2C2C2E); }
+.ob-ex .lab { padding: 1px 6px; border: 1px solid light-dark(#DEDBD4, #48484B); border-radius: 4px; color: var(--faint); font-size: 11px; font-weight: 600; }
+.ob-ex .gn { margin-right: 4px; font-size: 14px; }
+.ob-ex .mc.no, .ob-ex .mc.yes { background: var(--card); }
+
+/* ---- 手機 ---- */
+@media (max-width: 680px) and (pointer: coarse) {
+  .log-head { flex-direction: column; align-items: stretch; gap: 0; }
+  .log-head h1 { font-size: 34px; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; }
+  .log-head p { color: var(--faint); font-size: 15px; }
+  .seg2 { display: flex; width: 100%; margin: 12px 0 0; }
+  .log-export { display: none; }
+  .log-head.has-more { position: relative; }
+  .log-head.has-more h1 { padding-right: 52px; overflow-wrap: anywhere; }
+  .log-more { position: absolute; top: 0; right: 0; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--fill-2); color: var(--text); }
+  .log-more .ic { width: 20px; height: 20px; }
+  #logMenu a { padding: 11px 12px; font-size: 15px; }
+  .seg2 a { flex: 1; padding: 7px 9px; text-align: center; }
+
+  .log-stats { gap: 8px; }
+  .log-legend:not(.open) { display: none; }
+
+  /* 一列排成三行：目標名稱／方法／有用沒用 */
+  .tr.g { grid-template-columns: 1fr auto; }
+  .tr.g > :nth-child(2) { grid-area: 2 / 1 / auto / -1; }
+  .tr.g > :nth-child(3) { grid-area: 3 / 1; }
+  .tr.g > :nth-child(4) { grid-area: 1 / 2; }
+
+  /* 第二層一列：第幾次＋結果／方法／期間＋完成率（照預覽） */
+  .tr.mth { grid-template-columns: 1fr auto; }
+  .tr.mth > :nth-child(1) { grid-area: 1 / 1; }
+  .tr.mth > :nth-child(2) { grid-area: 2 / 1 / auto / -1; }
+  .tr.mth > :nth-child(3) { grid-area: 3 / 1; }
+  .tr.mth > :nth-child(4) { grid-area: 3 / 2; }
+  .tr.mth > :nth-child(5) { grid-area: 1 / 2; text-align: right; }
+  .tr.mth > :nth-child(6) { display: none; }
+  .pct .lb { display: inline; }
+}
+
+/* ---- 詳細視窗（樣式大多沿用 Try 的這輪紀錄視窗和 record-days.css） ---- */
+.log-dlg { width: min(560px, calc(100% - 32px)); }
+.log-dlg h3 { flex-wrap: wrap; }
+.res-tag { margin-left: 6px; padding: 0 7px; border-radius: 6px; background: var(--fill); font-size: 12px; font-weight: 700; line-height: 1.7; }
+.res-tag.yes { color: var(--ok); }
+.res-tag.no { color: var(--no); }
+.det-sum { padding: 4px 20px 0; }
+.det-sum .sumbox { margin-bottom: 0; }
+.det-sum .sumtop b { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.det-sum .ref { padding: 0 6px; border-radius: 4px; background: light-dark(#FFF4E5, #2E2414); color: var(--wait); font-size: 11px; font-weight: 600; line-height: 1.6; }
+.ring2.none { background: var(--dlg-fill); }
+.ring2.none > span { color: var(--sub); }
+.pm { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; margin-top: 10px; }
+.pm > div { padding: 8px 11px; border-radius: 8px; background: var(--dlg-field); color: var(--text-2); font-size: 14px; line-height: 1.5; overflow-wrap: anywhere; }
+.pm small { display: block; font-size: 12px; font-weight: 700; }
+.pm .p small { color: var(--ok); }
+.pm .m small { color: var(--wait); }
+.pm .empty { color: var(--faint); }
+.det-days { padding: 0 20px; }
+.det-days .recs { margin-bottom: 0; }
+.det-foot { padding: 0 20px; }
+
+/* 上面（結果、完成率、Plus、Minus）固定，每日紀錄在中間捲動；手機也一樣（照預覽） */
+.log-dlg[open] { display: flex; flex-direction: column; overflow: hidden; }
+.det-top, .det-foot { flex: none; }
+.det-days { flex: 1; min-height: 0; overflow-y: auto; }

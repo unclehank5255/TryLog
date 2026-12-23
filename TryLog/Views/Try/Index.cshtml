@@ -11,7 +11,8 @@
     bool canStart = Model.Choices.Any(c => c.BlockedReason == null);
 }
 @section Styles {
-    <link href="~/Content/try.css" rel="stylesheet">
+    <link href="@Url.Asset("~/Content/try.css")" rel="stylesheet">
+    <link href="@Url.Asset("~/Content/record-days.css")" rel="stylesheet">
 }
 
 <div class="try-head">
@@ -31,20 +32,20 @@
 </div>
 
 <div class="try-stats">
-    <div class="stat@(Model.PendingEvaluation > 0 ? " warn" : null)">
+    <div class="stat@(Model.PendingCount > 0 ? " warn" : null)">
         <small>待評估</small>
-        <b>@Model.PendingEvaluation<span> 個</span></b>
-        <em>@(Model.PendingEvaluation > 0 ? "試完了，等你決定有沒有用" : "試完的方法會在這裡等你評估")</em>
+        <b>@Model.PendingCount<span> 個</span></b>
+        <em>@(Model.PendingCount > 0 ? "試完了，等你決定有沒有用" : "試完的方法會在這裡等你評估")</em>
     </div>
     <div class="stat">
         <small>進行中</small>
-        <b>@Model.InProgress<span> 個</span></b>
-        <em>@(Model.SoonestDaysLeft == null ? (Model.InProgress > 0 ? "都在沿用中" : "還沒有在試的方法")
+        <b>@Model.InProgressCount<span> 個</span></b>
+        <em>@(Model.SoonestDaysLeft == null ? (Model.InProgressCount > 0 ? "都在沿用中" : "還沒有在試的方法")
              : Model.SoonestDaysLeft == 0 ? "最快今天結束" : "最快 " + Model.SoonestDaysLeft + " 天後結束")</em>
     </div>
     <div class="stat">
         <small><span class="dk">目前沒有方法</span><span class="mo">沒方法</span></small>
-        <b>@Model.NoAttempt<span> 個目標</span></b>
+        <b>@Model.NoAttemptGoalCount<span> 個目標</span></b>
         <em>@(!Model.HasGoals ? "先到 Goal 新增目標" : isEmpty ? "幫它挑一個方法試試看" : "還沒在試任何方法")</em>
     </div>
 </div>
@@ -132,7 +133,7 @@
 @Html.Partial("_MoodIcons")
 
 @* 這輪紀錄：點列表的一列打開。標題、按鈕由 try.js 從那一列的 data- 屬性帶入；圓環和每日紀錄用 GET /Try/RecordForm 拿 *@
-<dialog id="recordDialog" class="try-dlg rec-dlg" aria-labelledby="recTitle" data-form-url="@Url.Action("RecordForm")">
+<dialog id="recordDialog" class="try-dlg rec-dlg" aria-labelledby="recTitle" data-form-url="@Url.Action("RecordForm")" data-open-goal="@Model.OpenRecordGoalId">
     <div class="dlg-head">
         <div>
             <h3 id="recTitle"><span id="recName"></span><span class="adopt-box" id="recAdopt" hidden>沿用中</span><button type="button" class="rn-pen" id="recPen" aria-label="改方法名稱"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M230.14,70.54,185.46,25.85a20,20,0,0,0-28.29,0L33.86,149.17A19.85,19.85,0,0,0,28,163.31V208a20,20,0,0,0,20,20H92.69a19.86,19.86,0,0,0,14.14-5.86L230.14,98.82a20,20,0,0,0,0-28.28ZM91,204H52V165l84-84,39,39ZM192,103,153,64l18.34-18.34,39,39Z" /></svg></button></h3>
@@ -141,7 +142,7 @@
                 @Html.AntiForgeryToken()
                 <input type="hidden" name="Rename.GoalId" id="recRnGoal">
                 <input type="hidden" name="Rename.AttemptNo" id="recRnNo">
-                <input type="text" name="Rename.AttemptName" id="recRnName" maxlength="30" required aria-label="方法名稱" aria-describedby="recRnHint" autocomplete="off">
+                <input type="text" name="Rename.AttemptContent" id="recRnName" maxlength="30" required aria-label="方法名稱" aria-describedby="recRnHint" autocomplete="off">
                 <div class="rn-hint" id="recRnHint"></div>
                 <button type="button" class="rn-no" id="recRnCancel">取消</button>
                 <button type="submit" class="rn-ok" id="recRnOk">儲存</button>
@@ -262,5 +263,6 @@
 }
 
 @section Scripts {
-    <script src="~/Scripts/try.js"></script>
+    <script src="@Url.Asset("~/Scripts/record-days.js")"></script>
+    <script src="@Url.Asset("~/Scripts/try.js")"></script>
 }

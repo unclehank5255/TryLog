@@ -1,0 +1,66 @@
+﻿@using TryLog.Models
+@using TryLog.ViewModels.Logs
+@using TryLog.ViewModels.Trys
+@model LogAttemptDetailViewModel
+@{
+    Func<DateTime, string> md = d => d.Month + "/" + d.Day;
+    bool useful = Model.Result == AttemptResult.Useful;
+    string period = Model.PeriodDayCount % 7 == 0 ? Model.PeriodDayCount / 7 + " 週" : Model.PeriodDayCount + " 天";
+}
+@* 詳細視窗的內容：點第二層「評估完」的一列時，log.js 用 GET /Log/AttemptDetail 拿這一塊放進 <dialog> *@
+<div class="det-top">
+    <div class="dlg-head">
+        <div>
+            <h3 id="detTitle"><span>@Model.AttemptContent</span><span class="res-tag @(useful ? "yes" : "no")">@(useful ? "有用" : "沒用")</span></h3>
+            <div class="dlg-meta">@Model.GoalName・第 @Model.AttemptNo 次實驗・@md(Model.StartDate)～@md(Model.EndDate)（@period）・@Model.FrequencyText</div>
+        </div>
+        <button type="button" class="dlg-x" data-close aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-close" /></svg></button>
+    </div>
+    <div class="det-sum">
+        <div class="sumbox">
+            <div class="sumtop">
+                @if (Model.Percent != null)
+                {
+                    <div class="ring2" style="--p: @Model.Percent"><span>@Model.Percent<small>%</small></span></div>
+                    <div>
+                        <b>完成率 @Model.Percent%@if (Model.IsEarlyEvaluated)
+                        {<small class="ref" title="提前評估，天數比較少">參考就好</small>}</b>
+                        <em>成功 @Model.DoneCount ÷ 應該做到 @Model.TargetCount 天</em>
+                    </div>
+                }
+                else
+                {
+                    @* 應該做到 0 天，或舊資料評估時沒存成績：圓環變灰、寫「—」 *@
+                    <div class="ring2 none"><span>—</span></div>
+                    <div>
+                        <b>完成率 —</b>
+                        @if (Model.TargetCount == 0)
+                        {
+                            <em>這段期間沒有排到要做的日子</em>
+                        }
+                    </div>
+                }
+            </div>
+            @Html.Partial("_AttemptFacts", Model.Facts)
+        </div>
+        <div class="pm">
+            <div class="p"><small>Plus</small>@if (string.IsNullOrWhiteSpace(Model.Plus))
+            {<span class="empty">（沒寫）</span>}
+            else
+            {@Model.Plus}</div>
+            <div class="m"><small>Minus</small>@if (string.IsNullOrWhiteSpace(Model.Minus))
+            {<span class="empty">（沒寫）</span>}
+            else
+            {@Model.Minus}</div>
+        </div>
+    </div>
+</div>
+<div class="det-days">
+    @* 整段期間都過去了，不給 Today；只有最新一週展開（_RecordDays 原本就這樣） *@
+    @Html.Partial("_RecordDays", new RecordListViewModel { GoalId = Model.GoalId, From = Model.StartDate, Title = "這輪紀錄", IsOpen = true, ShowWeekNo = true, Days = Model.RecordDays })
+</div>
+<div class="det-foot">
+    <div class="dlg-foot">
+        <button type="button" class="btn" data-close>關閉</button>
+    </div>
+</div>

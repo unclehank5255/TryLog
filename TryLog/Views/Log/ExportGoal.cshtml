@@ -1,0 +1,32 @@
+﻿@using TryLog.ViewModels.Logs
+@model LogGoalExportViewModel
+@{
+    // 獨立的一頁，不套側邊欄，也不跟深色模式：這份是要印在白紙上的
+    Layout = null;
+}
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    @* 存成 PDF 時，瀏覽器會拿標題當檔名 *@
+    <title>@Model.Goal.GoalName 匯出報告</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;700&display=swap" rel="stylesheet">
+    <link href="@Url.Asset("~/Content/log-export.css")" rel="stylesheet">
+</head>
+<body>
+    @if (Model.Attempts.Count > 0)
+    {
+        @* 只在螢幕上，列印時不印。autocomplete=off：重新整理後回到預設勾選，不留上次的狀態 *@
+        <div class="bar">
+            <label><input type="checkbox" id="showDays" checked autocomplete="off"> 包含每天的打卡紀錄</label>
+            <button type="button" id="printReport">列印／存成 PDF</button>
+        </div>
+    }
+
+    @Html.Partial("_GoalExport", Model)
+
+    <script src="@Url.Asset("~/Scripts/log-export.js")"></script>
+</body>
+</html>

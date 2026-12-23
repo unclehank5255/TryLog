@@ -89,7 +89,7 @@ namespace TryLog.Service
                     string end = attempt.EndDate.Month + "/" + attempt.EndDate.Day;
                     return "「" + attempt.Content + "」還在試，到 " + end + " 結束。封存期間不用打卡，但這幾天會算沒做到。" + end + " 前恢復可以繼續試。";
                 case AttemptStatus.Pending:
-                    return "「" + attempt.Content + "」這輪已經結束，還沒評估。封存後一樣可以到 Log 評估。恢復目標後，它還是待評估。";
+                    return "「" + attempt.Content + "」這輪已經結束，還沒評估。封存期間不能評估，恢復目標後再到 Try 評估。";
                 case AttemptStatus.Adopted:
                     return "「" + attempt.Content + "」評估過有用，現在沿用中。封存後不用再打卡，評估結果都留在 Log。恢復目標後會繼續沿用。";
                 default:
@@ -192,7 +192,7 @@ namespace TryLog.Service
                 TodaySkipped = todayStates.Count(s => s == GoalCellState.Skipped),
                 TodayLeft = todayStates.Count(s => s == GoalCellState.Empty),
                 TodayPercent = DayPercent(todayStates) ?? 0,
-                LastWeekPercent = DayPercent(statesOn(today.AddDays(-GoalCalendar.DaysInWeek))),
+                LastWeekSameDayPercent = DayPercent(statesOn(today.AddDays(-GoalCalendar.DaysInWeek))),
                 Reminders = goals
                     .Where((g, i) => g.ReminderTime != null && todayStates[i] == GoalCellState.Empty)
                     .OrderBy(g => g.ReminderTime)
@@ -202,8 +202,8 @@ namespace TryLog.Service
                 WeekLabel = isThisWeek ? "本週" : "上週",
                 WeekStart = weekStart,
                 IsPreviousWeek = !isThisWeek,
-                WeekGoals = counted.Count,
-                WeekReached = counted.Count(r => r.WeekDone >= r.WeekTarget),
+                WeekGoalCount = counted.Count,
+                ReachedGoalCount = counted.Count(r => r.WeekDone >= r.WeekTarget),
                 Bars = Enumerable.Range(0, GoalCalendar.DaysInWeek)
                     .Select(i => weekStart.AddDays(i))
                     .Select(date =>
@@ -291,7 +291,7 @@ namespace TryLog.Service
                 WeekLabel = weekStart == GoalCalendar.WeekStart(today) ? "本週" : "上週",
                 WeekDone = cells.Count(c => c.State == GoalCellState.Done),
                 WeekTarget = GoalCalendar.WeekTarget(goal, weekStart),
-                ReachedWeeks = GoalCalendar.ReachedWeeks(
+                ReachedWeekCount = GoalCalendar.ReachedWeeks(
                     goal, checkIns.Where(c => c.Value == CheckInStatus.Done).Select(c => c.Key), today),
                 AttemptStatus = status,
                 AttemptContent = attempt?.Content,
@@ -326,7 +326,7 @@ namespace TryLog.Service
                 IsFuture = isFuture,
                 IsTooOld = date < CheckInRules.EarliestEditable(today),
                 LockReason = lockReason,
-                PendingAttempt = lockReason == null && !isFuture ? CheckInRules.PendingAttemptOn(goal.Attempts, date, today) : null
+                PendingAttemptContent = lockReason == null && !isFuture ? CheckInRules.PendingAttemptOn(goal.Attempts, date, today) : null
             };
         }
 

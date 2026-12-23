@@ -32,7 +32,7 @@ bld/
 [Oo]ut/
 [Ll]og/
 [Ll]ogs/
-!TryLog/Views/Logs/
+
 
 # Visual Studio 2015/2017 cache/options directory
 .vs/
@@ -370,3 +370,6 @@ docs/
 TryLog/AppSecrets.config
 TryLog/App_Data/mail/
 TryLog/App_Data/photos/
+
+!TryLog/Views/Log/
+!TryLog/ViewModels/Logs/

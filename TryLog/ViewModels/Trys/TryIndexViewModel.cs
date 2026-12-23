@@ -12,10 +12,10 @@ namespace TryLog.ViewModels.Trys
     /// </summary>
     public class TryIndexViewModel
     {
-        public int PendingEvaluation { get; set; }
+        public int PendingCount { get; set; }
         /// <summary>進行中的數量，含沿用中（11/25 決定）。</summary>
-        public int InProgress { get; set; }
-        public int NoAttempt { get; set; }
+        public int InProgressCount { get; set; }
+        public int NoAttemptGoalCount { get; set; }
         /// <summary>進行中的實驗最快幾天後結束；沒有進行中的實驗就是 null。</summary>
         public int? SoonestDaysLeft { get; set; }
         public bool HasGoals { get; set; }
@@ -30,9 +30,9 @@ namespace TryLog.ViewModels.Trys
         public TryFormViewModel NewAttempt { get; set; } = new TryFormViewModel();
         public TryRenameViewModel Rename { get; set; } = new TryRenameViewModel();
         public TryEvaluateViewModel Evaluate { get; set; } = new TryEvaluateViewModel();
-        /// <summary>送出有錯時，重新畫頁面要直接打開視窗。</summary>
-        public bool ShowForm { get; set; }
         public OpenModal OpenModal { get; set; }
+        /// <summary>從 Goal 頁點方法進來時，要自動打開哪個目標的「這輪紀錄」；沒有就是 null。</summary>
+        public int? OpenRecordGoalId { get; set; }
     }
     public class TryRenameViewModel
     {
@@ -40,7 +40,7 @@ namespace TryLog.ViewModels.Trys
         public int AttemptNo { get; set; }
         [Required(ErrorMessage = "請輸入具體作法")]
         [StringLength(30, ErrorMessage = "具體作法最多 30 個字")]
-        public string AttemptName { get; set; } = string.Empty;
+        public string AttemptContent { get; set; } = string.Empty;
     }
     /// <summary>
     /// 新方法視窗裡的一個目標選項：能不能選、選了要顯示的頻率和上一輪卡在哪。
@@ -63,8 +63,6 @@ namespace TryLog.ViewModels.Trys
     /// </summary>
     public class AttemptRowViewModel
     {
-        public int Id { get; set; }
-
         // hidden 欄位：正常一定會送；沒送代表 View 寫錯或被改過，第 1 站就擋下
         [Required]
         public int? GoalId { get; set; }
@@ -190,10 +188,11 @@ namespace TryLog.ViewModels.Trys
     public class AttemptFactsViewModel
     {
         /// <summary>試了幾天：開始日到昨天（已結束到 EndDate）；沿用中不顯示，是 null。</summary>
-        public int? TriedDays { get; set; }
-        public int Done { get; set; }
-        public int Missed { get; set; }
-        public int Skipped { get; set; }
+        public int? TriedDayCount { get; set; }
+        /// <summary>實際做到幾天，不設上限；DoneCount 最多算到目標天數。</summary>
+        public int ActualDoneCount { get; set; }
+        public int MissedCount { get; set; }
+        public int SkippedCount { get; set; }
         /// <summary>有記心情的日子取平均（1～5）；都沒記就是 null。</summary>
         public byte? AverageMood { get; set; }
     }
@@ -211,7 +210,7 @@ namespace TryLog.ViewModels.Trys
         public DateTime? Today { get; set; }
         public string Title { get; set; }
         /// <summary>一打開就展開（評估視窗先收起來）。</summary>
-        public bool Open { get; set; }
+        public bool IsOpen { get; set; }
         /// <summary>週標題要不要寫「第 N 週」；沿用中不是從方法開始日算，不寫。</summary>
         public bool ShowWeekNo { get; set; }
         public List<RecordDayViewModel> Days { get; set; } = new List<RecordDayViewModel>();

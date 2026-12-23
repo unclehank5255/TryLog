@@ -1,0 +1,70 @@
+﻿/* 「匯出這個目標」的報告：獨立一頁，不套 app.css。版面以列印（A4）為準，螢幕上是灰底加白紙。 */
+@page { size: A4; margin: 18mm; }
+[hidden] { display: none !important; }
+body { margin: 0; color: #1d1d1f; font-family: "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", "PingFang TC", sans-serif; font-size: 14px; overflow-wrap: anywhere; }
+h1 { margin: 0 0 8px; font-size: 40px; line-height: 1.2; }
+h2 { margin: 0; font-size: 24px; }
+h3 { margin: 0 0 10px; font-size: 17px; break-after: avoid; }
+p { margin: 0; }
+.g { color: #636368; line-height: 1.75; }
+.g strong { color: #1d1d1f; }
+.yes { color: #23803f; }
+.no { color: #a33a2a; }
+
+/* ---- 第 1 部分：目標和每個方法的結果 ---- */
+.head { display: grid; grid-template-columns: 1fr 1fr; padding-bottom: 22px; border-bottom: 1px solid #ccc; }
+.head > div { min-width: 0; }
+.head > div:first-child { padding-right: 24px; }
+.head > div + div { padding-left: 32px; border-left: 1px solid #ccc; }
+.big { font-size: 56px; font-weight: 700; line-height: 1.1; }
+.big small { font-size: 28px; }
+.b { padding: 22px 0; border-bottom: 1px solid #ddd; break-inside: avoid; }
+.t { display: flex; justify-content: space-between; gap: 16px; }
+.t h2 { min-width: 0; font-size: 20px; }
+.t span { flex: none; font-size: 15px; font-weight: 700; }
+.pm { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-top: 12px; line-height: 1.8; }
+.pm > div { min-width: 0; }
+/* 使用者打的換行要留著 */
+.pm p, .n p { white-space: pre-line; }
+.none { padding: 28px 0; border-bottom: 1px solid #ddd; }
+.end { margin-top: 26px; }
+
+/* ---- 第 2 部分：每日紀錄 ---- */
+.days { break-before: page; }
+.top { margin-bottom: 22px; padding-bottom: 8px; border-bottom: 1px solid #ccc; color: #636368; font-size: 12px; }
+.days-head { display: flex; justify-content: space-between; align-items: center; gap: 12px; margin-bottom: 4px; }
+.lg { color: #636368; font-size: 12px; }
+/* 週數多或心得多時一頁放不下，整塊不准切會留下大片空白，所以只保證一週、一則心得不被切開 */
+.days .b { break-inside: auto; }
+.days tr, .n { break-inside: avoid; }
+table { width: 100%; margin-bottom: 10px; border-collapse: collapse; table-layout: fixed; }
+td, th { padding: 5px 0; border: 1px solid #ddd; font-size: 12px; text-align: center; }
+th { color: #636368; }
+td i { display: block; color: #555; font-size: 11px; font-style: normal; }
+td b { display: block; font-size: 16px; line-height: 22px; }
+td .skip { color: #777; }
+td .blank { color: #767676; font-size: 11px; font-weight: 400; }
+.n { display: flex; font-size: 13px; line-height: 1.75; }
+.n span { flex: none; width: 60px; color: #636368; }
+.n p { min-width: 0; }
+
+/* ---- 只在螢幕上：灰底，中間一張 A4 寬的白紙 ---- */
+@media screen {
+  body { padding: 24px 16px 48px; background: #eceae6; }
+  .bar { max-width: 210mm; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin: 0 auto 16px; }
+  .bar button { padding: 9px 18px; border: 0; border-radius: 20px; background: #0a6fd6; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  .paper { box-sizing: border-box; max-width: 210mm; min-height: 297mm; margin: 0 auto 20px; padding: 18mm; background: #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, .12); }
+  .scroll { overflow-x: auto; }
+  .scroll table { min-width: 560px; }
+}
+@media screen and (max-width: 640px) {
+  .paper { min-height: 0; padding: 24px 18px; }
+  .head, .pm { grid-template-columns: 1fr; }
+  .head > div:first-child { padding-right: 0; }
+  .head > div + div { margin-top: 18px; padding-left: 0; border-left: 0; }
+  .days-head { display: block; }
+  .lg { display: block; margin: 6px 0 0; }
+}
+
+/* ---- 只在列印時：藏起上面的勾選和按鈕 ---- */
+@media print { .bar { display: none; } }
