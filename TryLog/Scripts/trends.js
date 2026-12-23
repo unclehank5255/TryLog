@@ -171,3 +171,13 @@
     });
   });
 })();
+
+// 手機「⋯」選單的匯出會開新分頁，回來時選單不要還開著。
+(function () {
+  var link = document.querySelector('#trendsMenu a');
+  if (!link) return;
+  link.addEventListener('click', function () {
+    document.getElementById('trendsMenu').hidden = true;
+    document.querySelector('[data-menu="trendsMenu"]').setAttribute('aria-expanded', 'false');
+  });
+})();

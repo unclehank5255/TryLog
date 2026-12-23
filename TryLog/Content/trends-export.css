@@ -1,0 +1,39 @@
+﻿/* Trends「匯出總覽」的報告。紙張、頁首、列印按鈕用共用的 log-export.css，這裡只放這份報告自己的樣式。 */
+
+/* 底色和淡色字列印時也要印出來，不然瀏覽器預設會省略 */
+* { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+h2 { margin: 26px 0 4px; break-after: avoid; }
+h2::before { content: ""; width: 10px; height: 10px; display: inline-block; margin-right: 10px; border-radius: 50%; background: #3b78c9; vertical-align: 3px; }
+.days-head h2 { margin: 0; }
+.hint { font-size: 13px; line-height: 1.75; }
+.nb { white-space: nowrap; }
+
+/* ---- 每週成績 ---- */
+.mt th, .mt td { padding: 9px 4px; font-size: 13px; }
+.mt tr { break-inside: avoid; }
+.mt thead th { background: #eef2f8; color: #44546a; font-size: 11.5px; }
+.mt td b { font-size: inherit; }
+.mt .gn, .dt .gn { width: 142px; box-sizing: border-box; padding-left: 10px; padding-right: 6px; background: #f6f8fb; color: #1d1d1f; text-align: left; overflow-wrap: anywhere; }
+.gn small { display: block; color: #636368; font-size: 11.5px; font-weight: 400; }
+.mt .cur { background: #f7f7f7; color: #636368; }
+.mt thead .cur { background: #eef2f8; color: #44546a; }
+/* 黑白印看不出綠色，所以達標同時加粗 */
+.mt .hit { color: #1b6e36; font-weight: 700; }
+.mt .sum th, .mt .sum td { border-top: 2px solid #999; background: #eef2f8; }
+
+/* ---- 你的規律 ---- */
+.ins-head { break-after: avoid; }
+.in { padding: 9px 0; border-bottom: 1px solid #ddd; line-height: 1.7; break-inside: avoid; }
+.in .g, .in .k { font-size: 12.5px; }
+.in .k { color: #636368; }
+/* 四段都有時剛好滿一頁，匯出日期不能自己掉到下一頁 */
+.end { margin-top: 16px; break-before: avoid; }
+
+/* ---- 每日紀錄：一週的表格不切開，心得可以跨頁 ---- */
+.days .b { padding: 16px 0; }
+.wk { break-inside: avoid; }
+.dt { margin-bottom: 8px; }
+.dt thead th { background: #eef2f8; color: #44546a; }
+.dt .mk { font-size: 15px; font-weight: 700; }
+.dt .skip { color: #666; }
