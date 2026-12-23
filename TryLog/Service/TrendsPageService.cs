@@ -1,0 +1,139 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Data.Entity;
+using System.Linq;
+using System.Threading.Tasks;
+using TryLog.Models;
+using TryLog.ViewModels.Trends;
+
+namespace TryLog.Service
+{
+    /// <summary>組出 Trends 頁要的資料。</summary>
+    public class TrendsPageService
+    {
+        private readonly TryLogContext db;
+
+        public TrendsPageService(TryLogContext db)
+        {
+            this.db = db;
+        }
+
+        /// <summary>month 是要看的月份，傳那個月的哪一天都可以。</summary>
+        public async Task<TrendsIndexViewModel> BuildIndexAsync(AppUser user, DateTime utcNow, DateTime month)
+        {
+            DateTime today = TimeZoneHelper.GetToday(user, utcNow);
+            DateTime thisWeek = GoalCalendar.WeekStart(today);
+            DateTime monthStart = new DateTime(month.Year, month.Month, 1);
+            DateTime nextMonth = monthStart.AddMonths(1);
+
+            var model = new TrendsIndexViewModel();
+            model.Month = monthStart;
+
+            // 1. 這個月有哪幾週：看「星期日」在哪個月，所以 10/26～11/1 算 11 月；還沒到的週不列
+            DateTime firstWeek = GoalCalendar.WeekStart(monthStart);
+            for (DateTime start = firstWeek; start.AddDays(6) < nextMonth && start <= thisWeek; start = start.AddDays(7))
+            {
+                model.Weeks.Add(new TrendsWeekViewModel
+                {
+                    WeekStart = start,
+                    WeekEnd = start.AddDays(6),
+                    IsCurrent = start == thisWeek
+                });
+            }
+            if (model.Weeks.Count == 0)
+            {
+                return model;    // 看的是未來的月份，沒有東西可以算
+            }
+
+            // 2. 撈：全部目標（含已封存），和這幾週的打卡。放在迴圈外面，只查 2 次
+            List<Goal> goals = await db.Goals.AsNoTracking()
+                .Include(g => g.Schedules)
+                .Where(g => g.UserId == user.Id)
+                .OrderBy(g => g.CreatedAt)
+                .ToListAsync();
+
+            DateTime lastDay = model.Weeks.Last().WeekEnd;
+            List<CheckIn> checkIns = await db.CheckIns.AsNoTracking()
+                .Where(c => c.Goal.UserId == user.Id && c.Status != null)
+                .Where(c => c.Date >= firstWeek && c.Date <= lastDay)
+                .ToListAsync();
+
+            // 3. 算：一個目標、一週一週算
+            foreach (Goal goal in goals)
+            {
+                var row = new TrendsGoalViewModel();
+                row.GoalId = goal.Id;
+                row.GoalName = goal.Name;
+                row.IsArchived = goal.ArchivedAt != null;
+
+                foreach (TrendsWeekViewModel week in model.Weeks)
+                {
+                    // 這個目標、這一週的打卡
+                    List<CheckIn> records = checkIns
+                        .Where(c => c.GoalId == goal.Id && c.Date >= week.WeekStart && c.Date <= week.WeekEnd)
+                        .ToList();
+
+                    // 應該做幾天；封存那週和之後的週不用做
+                    int target = GoalCalendar.WeekTarget(goal, week.WeekStart);    
+                    if (goal.ArchivedAt != null && TimeZoneHelper.GetLocalNow(user, goal.ArchivedAt.Value).Date <= week.WeekEnd)
+                    {
+                        target = 0;
+                    }
+
+                    // 做到幾天：只數有排的日子，沒排但做了的不算
+                    int done = records.Count(c => c.Status == CheckInStatus.Done   
+                        && GoalCalendar.IsScheduled(GoalCalendar.ScheduleOn(goal.Schedules, c.Date), c.Date));
+
+                    // 一小格
+                    var cell = new TrendsGoalWeekViewModel();
+                    cell.WeekStart = week.WeekStart;
+                    cell.IsCurrent = week.IsCurrent;
+                    cell.TargetCount = target;
+                    cell.DoneCount = Math.Min(target, done);    
+                    cell.IsReached = target > 0 && cell.DoneCount == target;
+                    row.Weeks.Add(cell);
+
+                    if (target == 0)
+                    {
+                        continue;    // 這週不用做，不加進任何總數
+                    }
+
+                    // 直著加：這一週的直條（這週還沒結束也要畫，所以放在前面）
+                    week.DoneCount += cell.DoneCount;
+                    week.TargetCount += cell.TargetCount;
+
+                    if (week.IsCurrent)    // ④ 這週還沒結束
+                    {
+                        continue;    // 還沒結束的週，不算進目標和整頁的總數
+                    }
+
+                    // 橫著加：這個目標
+                    row.DoneCount += cell.DoneCount;
+                    row.TargetCount += cell.TargetCount;
+                    row.FinishedWeekCount++;
+
+                    // 整頁的總數
+                    model.DoneCount += cell.DoneCount;
+                    model.TargetCount += cell.TargetCount;
+                    model.FinishedWeekCount++;
+                    model.MissedCount += records.Count(c => c.Status == CheckInStatus.Missed);
+                    model.SkippedCount += records.Count(c => c.Status == CheckInStatus.Skipped);
+
+                    if (cell.IsReached)
+                    {
+                        row.ReachedWeekCount++;
+                        model.ReachedWeekCount++;
+                    }
+                }
+
+                // 這個月完全不用做的目標（還沒開始、早就封存）不列
+                if (row.Weeks.Any(w => w.TargetCount > 0))
+                {
+                    model.Goals.Add(row);
+                }
+            }
+
+            return model;
+        }
+    }
+}
