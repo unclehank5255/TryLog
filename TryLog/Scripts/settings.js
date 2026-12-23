@@ -1,4 +1,4 @@
-﻿// 個人資料與設定視窗：打開、切換段落，顯示名稱、頭貼顏色、主題、時區改了就存，修改密碼要按按鈕。
+﻿// 個人資料與設定視窗：打開、切換段落，顯示名稱、頭貼顏色、主題、時區改了就存，修改密碼和刪除帳號要按按鈕。
 (function () {
   var dialog = document.getElementById('settingsDialog');
   var body = document.getElementById('settingsBody');
@@ -62,7 +62,7 @@
 
   // ---- 存檔：一次送一個，照順序存，晚改的才不會被早改的蓋掉 ----
   var queue = Promise.resolve();
-  function save(url, data) {
+  function save(url, data, failText) {
     var form = new URLSearchParams(data);
     form.append('__RequestVerificationToken', token);
     var run = function () {
@@ -72,7 +72,7 @@
         if (res.ok) return res.json();
         return res.text().then(function (text) {
           var plain = (res.headers.get('Content-Type') || '').indexOf('text/plain') === 0;
-          throw new Error(plain && text ? text : '沒有存到，請再試一次');
+          throw new Error(plain && text ? text : failText || '沒有存到，請再試一次');
         });
       }, function () { throw new Error('連不上網路，請再試一次'); });
     };
@@ -213,6 +213,45 @@
       });
     });
   }
+
+  // ---- 刪除帳號：填了確認內容才能按，刪完到登入頁 ----
+  var deleteForm = document.getElementById('settingsDelete');
+  var deleteToggle = document.getElementById('settingsDeleteToggle');
+  var deleteInput = document.getElementById('settingsDeleteInput');
+  var deleteSubmit = deleteForm.querySelector('[type="submit"]'), isDeleting = false;
+  function updateDelete() { deleteSubmit.disabled = isDeleting || !deleteInput.value.trim(); }
+  function openDelete(isOpen) {
+    deleteForm.reset();
+    updateDelete();
+    deleteForm.hidden = !isOpen;
+    deleteToggle.setAttribute('aria-expanded', String(isOpen));
+    show('settingsDeleteMsg');
+    if (!isOpen) return;
+    deleteInput.focus({ preventScroll: true });
+    // 這一段在最下面，不捲的話展開後看不到按鈕
+    deleteForm.closest('.set-danger').scrollIntoView({ block: 'nearest' });
+  }
+  deleteToggle.addEventListener('click', function () { openDelete(deleteForm.hidden); });
+  document.getElementById('settingsDeleteCancel').addEventListener('click', function () { openDelete(false); });
+  dialog.addEventListener('close', function () { openDelete(false); });
+  deleteInput.addEventListener('input', updateDelete);
+
+  deleteForm.addEventListener('submit', function (e) {
+    e.preventDefault();
+    if (deleteSubmit.disabled) return;
+    isDeleting = true;
+    updateDelete();
+    show('settingsDeleteMsg');
+    save(deleteForm.action, { Confirmation: deleteInput.value }, '沒有刪除，請再試一次').then(function () {
+      // 用 replace，按上一頁才不會回到已經刪掉的帳號
+      location.replace(deleteForm.dataset.doneUrl);
+    }, function (err) {
+      isDeleting = false;
+      deleteForm.reset();
+      updateDelete();
+      show('settingsDeleteMsg', false, err.message, true);
+    });
+  });
 
   // ---- 時區 ----
   // 瀏覽器所在的時區不在選單裡就補上；存的時候由後端換成資料庫用的名稱

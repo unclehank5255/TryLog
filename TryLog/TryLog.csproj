@@ -229,6 +229,7 @@
     <Compile Include="ViewModels\Logs\LogGoalViewModel.cs" />
     <Compile Include="ViewModels\Logs\LogIndexViewModel.cs" />
     <Compile Include="ViewModels\Settings\ChangePasswordForm.cs" />
+    <Compile Include="ViewModels\Settings\DeleteAccountForm.cs" />
     <Compile Include="ViewModels\Settings\TimeZoneOptionViewModel.cs" />
     <Compile Include="ViewModels\Settings\TimeZoneSettingViewModel.cs" />
     <Compile Include="ViewModels\Settings\UserNameForm.cs" />

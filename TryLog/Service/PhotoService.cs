@@ -1,8 +1,10 @@
 ﻿using System;
 using System.Configuration;
+using System.Diagnostics;
 using System.Drawing;
 using System.Drawing.Drawing2D;
 using System.Drawing.Imaging;
+using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Net.Http;
@@ -145,6 +147,41 @@ namespace TryLog.Service
             {
                 // 刪不掉只會留下沒人用的檔案，不影響資料
             }
+        }
+
+        /// <summary>刪掉一個使用者的整個照片資料夾；刪不掉只寫錯誤紀錄，不丟例外。</summary>
+        public void DeleteUserFolder(int userId)
+        {
+            if (userId <= 0)
+            {
+                return;
+            }
+
+            try
+            {
+                string folder = Path.GetFullPath(Path.Combine(Root, userId.ToString(CultureInfo.InvariantCulture)));
+                // 路徑算錯的話，會刪到別人的照片，甚至整個 photos
+                if (!IsUserFolder(folder, userId))
+                {
+                    Trace.TraceError("沒有刪除照片資料夾：使用者 {0} 的路徑不對（{1}）", userId, folder);
+                    return;
+                }
+                if (Directory.Exists(folder))
+                {
+                    Directory.Delete(folder, true);
+                }
+            }
+            catch (Exception ex)
+            {
+                // 這時帳號已經刪掉了，丟出去的話使用者會以為沒刪成功
+                Trace.TraceError("使用者 {0} 的照片資料夾沒有刪乾淨：{1}", userId, ex);
+            }
+        }
+
+        private static bool IsUserFolder(string folder, int userId)
+        {
+            return string.Equals(Path.GetDirectoryName(folder), Root, StringComparison.OrdinalIgnoreCase)
+                && Path.GetFileName(folder) == userId.ToString(CultureInfo.InvariantCulture);
         }
 
         private static string Root

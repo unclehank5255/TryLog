@@ -13,7 +13,7 @@ using TryLog.ViewModels.Settings;
 namespace TryLog.Controllers
 {
     /// <summary>
-    /// 設定視窗的存檔：顯示名稱、頭貼顏色、明暗主題、時區、密碼。
+    /// 設定視窗的存檔：顯示名稱、頭貼顏色、明暗主題、時區、密碼，還有刪除帳號。
     /// 視窗每一頁都能打開，所以只收 fetch 送來的小更新，不換頁。
     /// </summary>
     public class SettingsController : AppController
@@ -127,6 +127,36 @@ namespace TryLog.Controllers
             // 不重發 Cookie 的話，這台自己也會因為 SecurityStamp 對不上被登出
             bool rememberMe = ((FormsIdentity)User.Identity).Ticket.IsPersistent;
             AuthService.SignIn(HttpContext, CurrentUser, rememberMe);
+            return new HttpStatusCodeResult(HttpStatusCode.NoContent);
+        }
+
+        /// <summary>刪除帳號和所有紀錄；確認內容不對就不刪。</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> DeleteAccount(DeleteAccountForm form)
+        {
+            string confirmation = form.Confirmation ?? string.Empty;
+            if (CurrentUser.PasswordHash != null)
+            {
+                if (!passwordHasher.VerifyPassword(confirmation, CurrentUser.PasswordHash))
+                {
+                    return Rejected("密碼不正確");
+                }
+            }
+            else if (!string.Equals(confirmation.Trim(), CurrentUser.Email, StringComparison.OrdinalIgnoreCase))
+            {
+                return Rejected("Email 不正確");
+            }
+
+            int userId = CurrentUser.Id;
+            // 其他 8 張表都設了串聯刪除，刪使用者就會一起刪，要嘛全部成功、要嘛全部不變
+            db.Users.Remove(CurrentUser);
+            await db.SaveChangesAsync();
+
+            // 資料庫刪成功才刪照片，失敗的話照片還在
+            new PhotoService().DeleteUserFolder(userId);
+            AuthService.SignOut();
+            TempData["AccountDeleted"] = true;
             return new HttpStatusCodeResult(HttpStatusCode.NoContent);
         }
 

@@ -47,7 +47,7 @@
         </button>
         <div class="set-grp">使用者設定</div>
         <button type="button" class="set-it" data-page="account" data-go="profile"><svg class="ic" aria-hidden="true"><use href="#i-user" /></svg>我的帳號</button>
-        <div class="set-subs"><button type="button" class="set-sub" data-go="profile">帳號</button></div>
+        <div class="set-subs"><button type="button" class="set-sub" data-go="profile">帳號</button><button type="button" class="set-sub" data-go="danger">危險區域</button></div>
         <div class="set-grp">App 設定</div>
         <button type="button" class="set-it" data-page="app" data-go="look"><svg class="ic" aria-hidden="true"><use href="#i-look" /></svg>外觀</button>
         <div class="set-sep"></div>
@@ -66,6 +66,7 @@
         </div>
         <div class="set-tabs">
             <button type="button" class="set-sub" data-go="profile">帳號</button>
+            <button type="button" class="set-sub" data-go="danger">危險區域</button>
             <button type="button" class="set-sub" data-go="look">外觀</button>
             <i id="settingsLine"></i>
         </div>
@@ -121,7 +122,7 @@
                     {
                         <button type="button" class="set-row pick" id="settingsPasswordToggle" aria-expanded="false" aria-controls="settingsPassword"><span>修改密碼</span><i aria-hidden="true">›</i></button>
                         @* method 要寫 post：JavaScript 沒載入時，預設的 GET 會把密碼放進網址 *@
-                        <form class="set-password" id="settingsPassword" method="post" action="@Url.Action("ChangePassword", "Settings")" novalidate hidden>
+                        <form class="set-form" id="settingsPassword" method="post" action="@Url.Action("ChangePassword", "Settings")" novalidate hidden>
                             @Html.AntiForgeryToken()
                             <input type="password" name="CurrentPassword" class="input" placeholder="目前的密碼" aria-label="目前的密碼" autocomplete="current-password">
                             <input type="password" name="NewPassword" class="input" placeholder="新密碼（至少 8 個字）" aria-label="新密碼（至少 8 個字）" autocomplete="new-password">
@@ -137,6 +138,34 @@
                     {
                         <div class="set-row"><span>修改密碼</span><em class="wrap">你用 Google 登入，沒有設定密碼</em></div>
                     }
+                </div>
+            </section>
+
+            <section data-page="account" data-section="danger">
+                <div class="set-danger">
+                    <h4>危險區域</h4>
+                    <div class="set-group">
+                        <button type="button" class="set-row pick" id="settingsDeleteToggle" aria-expanded="false" aria-controls="settingsDelete"><span>刪除帳號<small>帳號和所有紀錄一起永久刪除</small></span><i aria-hidden="true">›</i></button>
+                        <form class="set-form" id="settingsDelete" method="post" action="@Url.Action("DeleteAccount", "Settings")" data-done-url="@Url.Action("Login", "Account")" novalidate hidden>
+                            @Html.AntiForgeryToken()
+                            <p>帳號和所有目標、打卡、心得、心情、照片、試過的方法會一起永久刪除，<b>沒辦法復原</b>。</p>
+                            <p>想留著紀錄的話，先到 Log 或 Trends 匯出。</p>
+                            <label for="settingsDeleteInput">@(Model.HasPassword ? "請輸入密碼確認" : "請輸入你的 Email 確認")</label>
+                            @if (Model.HasPassword)
+                            {
+                                <input type="password" name="Confirmation" id="settingsDeleteInput" class="input" autocomplete="current-password">
+                            }
+                            else
+                            {
+                                <input type="email" name="Confirmation" id="settingsDeleteInput" class="input" autocomplete="off">
+                            }
+                            <div class="set-act">
+                                <p class="set-msg" id="settingsDeleteMsg" role="status"></p>
+                                <button type="button" class="btn" id="settingsDeleteCancel">取消</button>
+                                <button type="submit" class="btn danger" disabled>刪除帳號</button>
+                            </div>
+                        </form>
+                    </div>
                 </div>
             </section>
 

@@ -39,6 +39,7 @@ namespace TryLog.Controllers
             {
                 return RedirectToAction("Index", "Home");
             }
+            ViewBag.IsAccountDeleted = TempData["AccountDeleted"] as bool? == true;
             return View(new LoginViewModel { ReturnUrl = returnUrl });
         }
 
