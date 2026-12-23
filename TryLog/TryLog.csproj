@@ -222,6 +222,10 @@
     <Compile Include="ViewModels\Logs\LogGoalRowViewModel.cs" />
     <Compile Include="ViewModels\Logs\LogGoalViewModel.cs" />
     <Compile Include="ViewModels\Logs\LogIndexViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsGoalViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsGoalWeekViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsIndexViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsWeekViewModel.cs" />
     <Compile Include="ViewModels\Trys\TryFormViewModel.cs" />
     <Compile Include="ViewModels\Trys\TryIndexViewModel.cs" />
   </ItemGroup>
