@@ -154,6 +154,7 @@
     <Compile Include="Controllers\GoalController.cs" />
     <Compile Include="Controllers\HomeController.cs" />
     <Compile Include="Controllers\LogController.cs" />
+    <Compile Include="Controllers\TrendsController.cs" />
     <Compile Include="Controllers\TryController.cs" />
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>
@@ -202,6 +203,8 @@
     <Compile Include="Service\TimeZoneHelper.cs" />
     <Compile Include="Service\TokenHelper.cs" />
     <Compile Include="Service\AuthService.cs" />
+    <Compile Include="Service\TrendsInsights.cs" />
+    <Compile Include="Service\TrendsPageService.cs" />
     <Compile Include="Service\TryPageService.cs" />
     <Compile Include="ViewModels\Account\ForgotPasswordViewModel.cs" />
     <Compile Include="ViewModels\Account\LoginViewModel.cs" />
@@ -222,6 +225,19 @@
     <Compile Include="ViewModels\Logs\LogGoalRowViewModel.cs" />
     <Compile Include="ViewModels\Logs\LogGoalViewModel.cs" />
     <Compile Include="ViewModels\Logs\LogIndexViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsDayGoalViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsDayViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsExperimentAttemptViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsExperimentGoalViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsExperimentInsightViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsMoodInsightViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsRestInsightViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsWeekdayInsightViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsWeekdayViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsGoalViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsGoalWeekViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsIndexViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsWeekViewModel.cs" />
     <Compile Include="ViewModels\Trys\TryFormViewModel.cs" />
     <Compile Include="ViewModels\Trys\TryIndexViewModel.cs" />
   </ItemGroup>
@@ -252,6 +268,7 @@
     <Content Include="Content\log.css" />
     <Content Include="Content\log-export.css" />
     <Content Include="Content\record-days.css" />
+    <Content Include="Content\trends.css" />
     <Content Include="Content\try.css" />
     <Content Include="Scripts\app.js" />
     <Content Include="Scripts\goal-checkin.js" />
@@ -259,6 +276,7 @@
     <Content Include="Scripts\log.js" />
     <Content Include="Scripts\log-export.js" />
     <Content Include="Scripts\record-days.js" />
+    <Content Include="Scripts\trends.js" />
     <Content Include="Scripts\try.js" />
     <Content Include="Scripts\bootstrap.bundle.js" />
     <Content Include="Scripts\bootstrap.bundle.min.js" />
@@ -322,6 +340,10 @@
     <Content Include="Views\Log\_AttemptDetail.cshtml" />
     <Content Include="Views\Log\ExportGoal.cshtml" />
     <Content Include="Views\Log\_GoalExport.cshtml" />
+    <Content Include="Views\Trends\Index.cshtml" />
+    <Content Include="Views\Trends\_Calendar.cshtml" />
+    <Content Include="Views\Trends\_Insights.cshtml" />
+    <Content Include="Views\Trends\_LockBox.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />

@@ -173,41 +173,12 @@ namespace TryLog.Service
             row.Dots = Enumerable.Range(0, (to - from).Days + 1)
                 .Select(i => DotStatusOf(byDate, from.AddDays(i), today))
                 .ToList();
-            CountDone(goal, byDate, from, to, today, row);
+            GoalCalendar.CountDone(goal, byDate, from, to, today, out int doneCount, out int targetCount);
+            row.DoneCount = doneCount;
+            row.TargetCount = targetCount;
             return row;
         }
 
-        /// <summary>
-        /// 從 from 開始每 7 天一段，分別算應該做幾天、做到幾天，再加總。
-        /// 一段的算法跟 GoalCalendar.WeekTarget 一樣，只是從方法開始日起算，不是週一。
-        /// </summary>
-        private static void CountDone(Goal goal, Dictionary<DateTime, CheckInStatus> byDate, DateTime from, DateTime to, DateTime today, AttemptRowViewModel row)
-        {
-            for (DateTime chunk = from; chunk <= to; chunk = chunk.AddDays(GoalCalendar.DaysInWeek))
-            {
-                DateTime chunkEnd = chunk.AddDays(GoalCalendar.DaysInWeek - 1) < to ? chunk.AddDays(GoalCalendar.DaysInWeek - 1) : to;
-                GoalSchedule schedule = GoalCalendar.ScheduleOn(goal.Schedules, chunkEnd);
-                if (schedule == null)
-                {
-                    continue;
-                }
-
-                List<DateTime> days = Enumerable.Range(0, (chunkEnd - chunk).Days + 1)
-                    .Select(i => chunk.AddDays(i))
-                    .Where(d => d >= goal.StartDate && GoalCalendar.IsScheduled(schedule, d))
-                    .ToList();
-
-                int daysPerWeek = schedule.DaysPerWeek ?? GoalCalendar.DaysInWeek;
-                // 一週幾天的目標不足 7 天的段也照設定天數，不打折（跟 WeekTarget 一樣）
-                int target = schedule.FrequencyType == FrequencyType.DaysPerWeek && daysPerWeek < GoalCalendar.DaysInWeek
-                    ? daysPerWeek
-                    : days.Count;
-                int done = days.Count(d => d <= today && byDate.TryGetValue(d, out CheckInStatus s) && s == CheckInStatus.Done);
-
-                row.TargetCount += target;
-                row.DoneCount += Math.Min(done, target);
-            }
-        }
         /// <summary>評估視窗的顯示資料；找不到或不是本人的就回傳 null。</summary>
         public async Task<TryEvaluateViewModel> BuildEvaluateAsync(AppUser user, int goalId, int attemptNo, DateTime utcNow)
         {
@@ -238,10 +209,8 @@ namespace TryLog.Service
             // 每日紀錄跟「這輪紀錄」視窗共用同一個方法，範圍是 StartDate～to
             List<RecordDayViewModel> days = await BuildRecordDaysAsync(user, goalId, attempt.StartDate, to);
 
-            // 4-3. 借 CountDone 來算，跟列表用同一套規則，數字才會一致
-            //      CountDone 會把結果寫進 row 的 TargetCount、DoneCount
-            var counts = new AttemptRowViewModel();
-            CountDone(attempt.Goal, byDate, attempt.StartDate, to, today, counts);
+            // 4-3. 跟列表用同一個 CountDone，數字才會一致
+            GoalCalendar.CountDone(attempt.Goal, byDate, attempt.StartDate, to, today, out int doneCount, out int targetCount);
 
             // 4-4. 組出評估視窗要的資料（new 是立刻完成的，不用 await）
             return new TryEvaluateViewModel
@@ -253,8 +222,8 @@ namespace TryLog.Service
                 StartDate = attempt.StartDate,
                 EndDate = attempt.EndDate,
                 FrequencyText = GoalCalendar.FrequencyText(GoalCalendar.ScheduleOn(attempt.Goal.Schedules, today)),   // today，不是 utcNow
-                DoneCount = counts.DoneCount,
-                TargetCount = counts.TargetCount,
+                DoneCount = doneCount,
+                TargetCount = targetCount,
                 // 事實列跟清單同一段：StartDate～to（只到昨天或 EndDate）
                 Facts = BuildFacts(days, attempt.StartDate, to, true),
                 RecordDays = days,
@@ -315,8 +284,7 @@ namespace TryLog.Service
             Dictionary<DateTime, CheckInStatus> byDate = await db.CheckIns
                 .Where(c => c.GoalId == goalId && c.Status != null)
                 .ToDictionaryAsync(c => c.Date, c => c.Status.Value);
-            var counts = new AttemptRowViewModel();
-            CountDone(attempt.Goal, byDate, from, countTo, today, counts);
+            GoalCalendar.CountDone(attempt.Goal, byDate, from, countTo, today, out int doneCount, out int targetCount);
 
             // 6. 事實列：進行中只算到昨天（今天還沒過完）；待評估到 EndDate；沿用中是最近 21 天，不顯示「試了幾天」
             List<RecordDayViewModel> days = await BuildRecordDaysAsync(user, goalId, from, to);
@@ -334,8 +302,8 @@ namespace TryLog.Service
                 Today = today,
                 From = from,
                 To = to,
-                DoneCount = counts.DoneCount,
-                TargetCount = counts.TargetCount,
+                DoneCount = doneCount,
+                TargetCount = targetCount,
                 Facts = facts,
                 RecordDays = days
             };

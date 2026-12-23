@@ -1,0 +1,332 @@
+﻿@using TryLog.Service
+@using TryLog.ViewModels.Trends
+@model TrendsIndexViewModel
+@{
+    ViewBag.Title = "Trends";
+    ViewBag.Nav = "trends";
+    Layout = "~/Views/Shared/_AppLayout.cshtml";
+
+    Func<DateTime, string> md = d => d.Month + "/" + d.Day;
+    Func<DateTime, string> monthUrl = m => Url.Action("Index", "Trends", new { month = m.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture) });
+    string monthName = Model.Month.Month + " 月";
+
+    // 新使用者全部鎖頭；打過卡但這個月沒有目標要做，寫一句說明
+    bool isNewUser = Model.FirstCheckInDate == null;
+    bool isEmptyMonth = !isNewUser && Model.Goals.Count == 0;
+    bool showCards = !isNewUser && !isEmptyMonth;
+
+    // 第一週結束前，達標週數用鎖頭
+    DateTime today = isNewUser ? DateTime.MinValue : Model.FirstCheckInDate.Value.AddDays(Model.UsedDayCount - 1);
+    bool isFirstWeek = !isNewUser && GoalCalendar.WeekStart(Model.FirstCheckInDate.Value) == GoalCalendar.WeekStart(today);
+    int weekDayNumber = isFirstWeek ? (today - GoalCalendar.WeekStart(today)).Days + 1 : 0;
+
+    // 已經結束、而且有目標要做的週
+    var finishedWeeks = Model.Weeks.Where(w => !w.IsCurrent && w.TargetCount > 0).ToList();
+    bool hasCurrentWeek = Model.Weeks.Any(w => w.IsCurrent);
+    bool isThisMonth = Model.Month == Model.LastMonth;
+    const string NoFinishedWeek = "這個月還沒有結束的週，先看本週進度";
+    string finishedRange = finishedWeeks.Count == 0 ? null : finishedWeeks.Count + " 週（" + md(finishedWeeks.First().WeekStart) + "～" + md(finishedWeeks.Last().WeekEnd) + "）";
+
+    // 跨月的那一週算在星期日的月份，不說明的話會以為月底幾天漏算
+    DateTime monthEnd = Model.Month.AddMonths(1).AddDays(-1);
+    DateTime lastWeekStart = GoalCalendar.WeekStart(monthEnd);
+    DateTime lastWeekEnd = lastWeekStart.AddDays(6);
+    bool showCrossNote = !hasCurrentWeek && lastWeekEnd > monthEnd;
+
+    // 網址亂打很久以前的月份時，選單從第一年開始，不要產生幾百年的格子
+    int menuYear = Math.Max(Model.Month.Year, Model.FirstMonth.Year);
+
+    // 只放查證過出處的名言（design.md）
+    var quotes = new[]
+    {
+        new[] { "「千里之行，始於足下。」", "老子" },
+        new[] { "「造就成功的，是日常習慣，而不是千載難逢的轉變。」", "James Clear" },
+        new[] { "「每天進步 1%，一年後你會進步 37 倍。」", "James Clear" },
+        new[] { "「Be water, my friend.」", "李小龍" }
+    };
+    var quote = quotes[new Random().Next(quotes.Length)];
+}
+@section Styles {
+    <link href="@Url.Asset("~/Content/record-days.css")" rel="stylesheet">
+    <link href="@Url.Asset("~/Content/trends.css")" rel="stylesheet">
+}
+
+<div class="tr-head">
+    <div>
+        <h1><span class="dk">來看看你</span>這個月的變化</h1>
+        <p>@quote[0]<cite>— @quote[1]</cite></p>
+    </div>
+    <div class="month">
+        @if (Model.HasPreviousMonth)
+        {
+            <a class="mv" href="@monthUrl(Model.Month.AddMonths(-1))" aria-label="上個月">‹</a>
+        }
+        else
+        {
+            <span class="mv" title="再之前沒有資料" aria-hidden="true">‹</span>
+        }
+        <button type="button" class="mlabel" data-menu="monthMenu" aria-haspopup="dialog" aria-expanded="false" aria-label="選擇月份，現在是 @Model.Month.Year 年 @monthName">@Model.Month.Year 年 @monthName</button>
+        @if (Model.HasNextMonth)
+        {
+            <a class="mv" href="@monthUrl(Model.Month.AddMonths(1))" aria-label="下個月">›</a>
+        }
+        else
+        {
+            <span class="mv" title="還沒到的月份不能看" aria-hidden="true">›</span>
+        }
+
+        <div class="menu mpick" id="monthMenu" role="dialog" aria-label="選擇月份" data-year="@menuYear" hidden>
+            <div class="mp-head">
+                <button type="button" id="mpPrev" aria-label="上一年">‹</button>
+                <b id="mpYear" aria-live="polite">@menuYear</b>
+                <button type="button" id="mpNext" aria-label="下一年">›</button>
+            </div>
+            @for (int y = Model.FirstMonth.Year; y <= Model.LastMonth.Year; y++)
+            {
+                <div class="mp-grid" data-year="@y" hidden="@(y != menuYear)">
+                    @for (int m = 1; m <= 12; m++)
+                    {
+                        var date = new DateTime(y, m, 1);
+                        if (date < Model.FirstMonth || date > Model.LastMonth)
+                        {
+                            <span>@m 月</span>
+                        }
+                        else
+                        {
+                            <a href="@monthUrl(date)" class="@(date == Model.Month ? "on" : null)" aria-current="@(date == Model.Month ? "page" : null)">@m 月</a>
+                        }
+                    }
+                </div>
+            }
+            <p class="mp-note">@(isNewUser ? "還沒有打卡紀錄" : "第一個目標在 " + Model.FirstMonth.Year + " 年 " + Model.FirstMonth.Month + " 月開始，之前沒有資料")</p>
+        </div>
+    </div>
+</div>
+
+@if (isNewUser)
+{
+    <div class="tr-note">@LockIcon()<span>還沒有打卡紀錄。開始打卡後，這些圖會一張一張出現。</span></div>
+}
+
+<div class="tr-grid">
+    <section class="card">
+        <h2>@(monthName)做得怎樣@(RefTag(showCards && Model.UsedDayCount < 14))</h2>
+        @if (isNewUser)
+        {
+            @LockBox("開始打卡後，就能看這個月做得怎樣", 0, "還沒有打卡紀錄")
+        }
+        else if (isEmptyMonth)
+        {
+            @EmptyMonth()
+        }
+        else
+        {
+            bool hasResult = Model.Percent != null;
+            <p class="q">
+                @if (!hasResult)
+                {
+                    @NoFinishedWeek
+                }
+                else if (isThisMonth)
+                {
+                    @:只算已經結束的 @finishedRange@(hasCurrentWeek ? "・這週還沒結束，看下面的每週完成率" : null)
+                }
+                else
+                {
+                    @:@(monthName)結束的 @finishedRange
+                }
+            </p>
+            <div class="donutwrap">
+                <div class="donut">
+                    <svg viewBox="0 0 120 120" role="img" aria-label="@(hasResult ? "完成率 " + Model.Percent + "%" : "還沒有完成率")">
+                        <circle class="bg" cx="60" cy="60" r="48" />
+                        @* 0% 時圓頭線帽還是會畫出一個點，所以不畫 *@
+                        @if (Model.Percent > 0)
+                        {
+                            <circle class="fg" cx="60" cy="60" r="48" pathLength="100" stroke-dasharray="@Model.Percent 100" />
+                        }
+                    </svg>
+                    <div class="c" aria-hidden="true"><b class="@(hasResult ? null : "muted")">@(hasResult ? Model.Percent + "%" : "—")</b><span>完成率</span></div>
+                </div>
+                <div>
+                    <div class="hero sm">
+                        @if (hasResult)
+                        {
+                            <b>@Model.DoneCount</b><span>／ @Model.TargetCount 天</span>
+                        }
+                        else
+                        {
+                            <b class="muted">—</b>
+                        }
+                    </div>
+                    <div class="legend">
+                        <div><i class="ok" aria-hidden="true">✓</i>成功<b>@(hasResult ? Model.DoneCount.ToString() : "—")</b></div>
+                        <div><i class="no" aria-hidden="true">×</i>失敗<b>@(hasResult ? Model.MissedCount.ToString() : "—")</b></div>
+                        <div><i class="skip" aria-hidden="true">—</i>跳過<b>@(hasResult ? Model.SkippedCount.ToString() : "—")</b></div>
+                    </div>
+                </div>
+            </div>
+            if (hasResult)
+            {
+                <p class="foot">完成率＝成功 @Model.DoneCount ÷ 應該做到 @Model.TargetCount 天（每個目標每週的設定天數加起來）。失敗、跳過只是紀錄統計，不畫進圓環。</p>
+            }
+            if (showCrossNote)
+            {
+                <div class="monthnote">@(md(lastWeekStart) + (lastWeekStart == monthEnd ? null : "～" + md(monthEnd))) 那週在 @md(lastWeekEnd) 才結束，所以算在 @lastWeekEnd.Month 月。月曆上這幾天還是照日期顯示在 @(monthName)。</div>
+            }
+        }
+    </section>
+
+    <section class="card">
+        <h2>達標週數@(RefTag(showCards && !isFirstWeek && Model.UsedDayCount < 28))</h2>
+        @if (isNewUser)
+        {
+            @LockBox("第一週結束後，就能看幾週有做到目標", 0, "還沒有打卡紀錄")
+        }
+        else if (isEmptyMonth)
+        {
+            @EmptyMonth()
+        }
+        else if (isFirstWeek)
+        {
+            @LockBox("這週結束後，就能看幾週有做到目標", weekDayNumber * 100 / 7, weekDayNumber + "／7 天・這週還剩 " + (7 - weekDayNumber) + " 天")
+        }
+        else
+        {
+            <p class="q">有幾週做到目標設定的天數</p>
+            <div class="hero">
+                @if (Model.FinishedWeekCount > 0)
+                {
+                    <b>@Model.ReachedWeekCount</b><span>／ @Model.FinishedWeekCount 週</span>
+                }
+                else
+                {
+                    <b class="muted">—</b>
+                }
+            </div>
+            <div class="mini">
+                @foreach (var goal in Model.Goals)
+                {
+                    <div>
+                        @GoalName(goal)
+                        <span class="weeks" aria-hidden="true">
+                            @foreach (var week in goal.Weeks)
+                            {
+                                string range = md(week.WeekStart) + "～" + md(week.WeekStart.AddDays(6));
+                                if (week.TargetCount == 0)
+                                {
+                                    <i class="blank" title="@range：不用做"></i>
+                                }
+                                else if (week.IsCurrent)
+                                {
+                                    <i class="now" title="@range（進行中）：@week.DoneCount／@week.TargetCount 天"></i>
+                                }
+                                else
+                                {
+                                    <i class="@(week.IsReached ? "hit" : null)" title="@range：@week.DoneCount／@week.TargetCount 天"></i>
+                                }
+                            }
+                        </span>
+                        <span class="r">@(goal.FinishedWeekCount == 0 ? "—" : goal.ReachedWeekCount + "／" + goal.FinishedWeekCount)</span>
+                    </div>
+                }
+            </div>
+            <p class="foot">@(hasCurrentWeek ? "每格一週；虛線格是這週，還沒結束不算。" : "每格一週；這個月已經結束，每週都算。")</p>
+        }
+    </section>
+
+    @Html.Partial("_Calendar", Model)
+
+    <div class="card combo">
+        <section>
+            <h2>每週完成率@(RefTag(showCards && Model.UsedDayCount < 14))</h2>
+            @if (isNewUser)
+            {
+                @LockBox("打卡滿第一週，就能看每週完成率的變化", 0, "還沒有打卡紀錄")
+            }
+            else if (isEmptyMonth)
+            {
+                @EmptyMonth()
+            }
+            else
+            {
+                <p class="q">@Model.Goals.Count 個目標合起來</p>
+                <div class="bars">
+                    @foreach (var week in Model.Weeks)
+                    {
+                        string percentText = week.Percent == null ? "—" : week.Percent + "%";
+                        <div class="bar" title="@md(week.WeekStart)～@md(week.WeekEnd)：@(week.TargetCount == 0 ? "不用做" : week.DoneCount + "／" + week.TargetCount + " 天")">
+                            <div class="col">
+                                <em class="@(week.Percent == null ? "muted" : null)">@percentText</em>
+                                <i class="@(week.IsCurrent ? "now" : null)" style="height:@(week.Percent ?? 0)%"></i>
+                            </div>
+                            <span>@md(week.WeekStart)～@md(week.WeekEnd)@(week.IsCurrent ? "（進行中）" : null)</span>
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+        <div class="vline"></div>
+        <section>
+            <h2>各目標@(RefTag(showCards && Model.UsedDayCount < 14))</h2>
+            @if (isNewUser)
+            {
+                @LockBox("新增目標並打卡後，就能比較各目標做得怎樣", 0, "先到 Goal 新增目標")
+            }
+            else if (isEmptyMonth)
+            {
+                @EmptyMonth()
+            }
+            else
+            {
+                <p class="q">@(Model.Percent == null ? NoFinishedWeek : (isThisMonth ? "已結束的 " : monthName + "的 ") + finishedWeeks.Count + " 週，成功天數 ÷ 應該做到的天數")</p>
+                <div class="hbars">
+                    @foreach (var goal in Model.Goals.OrderByDescending(g => g.Percent ?? -1))
+                    {
+                        <div title="@goal.GoalName：@(goal.Percent == null ? "還沒有結束的週" : goal.DoneCount + "／" + goal.TargetCount + " 天")">
+                            @GoalName(goal)
+                            <span class="t"><i style="width:@(goal.Percent ?? 0)%"></i></span>
+                            <span class="v@(goal.Percent == null ? " muted" : null)">@(goal.Percent == null ? "—" : goal.Percent + "%")</span>
+                        </div>
+                    }
+                </div>
+            }
+        </section>
+    </div>
+
+    @Html.Partial("_Insights", Model)
+</div>
+
+@section Scripts {
+    <script src="@Url.Asset("~/Scripts/trends.js")"></script>
+}
+
+@helper LockIcon()
+{
+    <svg class="lock" aria-hidden="true" viewBox="0 0 256 256"><path d="M208,76H180V56A52,52,0,0,0,76,56V76H48A20,20,0,0,0,28,96V208a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V96A20,20,0,0,0,208,76ZM100,56a28,28,0,0,1,56,0V76H100ZM204,204H52V100H204Zm-60-52a16,16,0,1,1-16-16A16,16,0,0,1,144,152Z" /></svg>
+}
+
+@* 還沒出現的卡片：什麼時候會出現、目前的進度 *@
+@helper LockBox(string text, int percent, string progress)
+{
+    @Html.Partial("_LockBox", new ViewDataDictionary { { "Text", text }, { "Percent", percent }, { "Progress", progress } })
+}
+
+@helper EmptyMonth()
+{
+    <div class="nd-box"><svg aria-hidden="true" viewBox="0 0 256 256"><path d="M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20Zm0,192a84,84,0,1,1,84-84A84.09,84.09,0,0,1,128,212Zm12-84v40a12,12,0,0,1-24,0V128a12,12,0,0,1,0-24A12,12,0,0,1,140,128ZM112,84a16,16,0,1,1,16,16A16,16,0,0,1,112,84Z" /></svg><span>這個月沒有要做的目標</span></div>
+}
+
+@helper RefTag(bool isShown)
+{
+    if (isShown)
+    {
+        <span class="ref-tag">資料還少，參考就好</span>
+    }
+}
+
+@helper GoalName(TrendsGoalViewModel goal)
+{
+    <span class="gn"><span title="@goal.GoalName">@goal.GoalName</span>@if (goal.IsArchived)
+    {<small class="tag-arch">已封存</small>}</span>
+}

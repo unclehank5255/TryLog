@@ -81,6 +81,40 @@ namespace TryLog.Service
                 .Count(week => week.Count() >= WeekTarget(goal, week.Key));
         }
 
+        /// <summary>
+        /// 一段期間應該做幾天、做到幾天：從 from 開始每 7 天一段（實驗週），分別算完再加總。
+        /// 每段用第一天的頻率設定，試到一半改頻率，那一週的標準才不會跟著變。
+        /// </summary>
+        public static void CountDone(Goal goal, Dictionary<DateTime, CheckInStatus> byDate, DateTime from, DateTime to, DateTime today, out int doneCount, out int targetCount)
+        {
+            doneCount = 0;
+            targetCount = 0;
+            for (DateTime chunk = from; chunk <= to; chunk = chunk.AddDays(DaysInWeek))
+            {
+                GoalSchedule schedule = ScheduleOn(goal.Schedules, chunk);
+                if (schedule == null)
+                {
+                    continue;
+                }
+
+                DateTime chunkEnd = chunk.AddDays(DaysInWeek - 1) < to ? chunk.AddDays(DaysInWeek - 1) : to;
+                List<DateTime> days = Enumerable.Range(0, (chunkEnd - chunk).Days + 1)
+                    .Select(i => chunk.AddDays(i))
+                    .Where(d => d >= goal.StartDate && IsScheduled(schedule, d))
+                    .ToList();
+
+                int daysPerWeek = schedule.DaysPerWeek ?? DaysInWeek;
+                // 一週幾天的目標不足 7 天的段也照設定天數，不打折（跟 WeekTarget 一樣）
+                int target = schedule.FrequencyType == FrequencyType.DaysPerWeek && daysPerWeek < DaysInWeek
+                    ? daysPerWeek
+                    : days.Count;
+                int done = days.Count(d => d <= today && byDate.TryGetValue(d, out CheckInStatus s) && s == CheckInStatus.Done);
+
+                targetCount += target;
+                doneCount += Math.Min(done, target);
+            }
+        }
+
         /// <summary>目標目前的方法：最近開始的那一次；從沒試過就回傳 null。</summary>
         public static Attempt CurrentAttempt(IEnumerable<Attempt> attempts, DateTime today)
         {

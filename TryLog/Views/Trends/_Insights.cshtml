@@ -1,0 +1,288 @@
+﻿@using TryLog.ViewModels
+@using TryLog.ViewModels.Trends
+@model TrendsIndexViewModel
+@{
+    // 你的規律：四張卡都用全部紀錄算，不跟著上面的月份換
+    const string RateNote = "成功率＝✓ ÷（✓＋×），跳過和沒記錄的不算。";
+
+    // 跟正在看的月份同一年就不寫年份
+    Func<DateTime, string> md = d => (d.Year == Model.Month.Year ? null : d.Year + "/") + d.Month + "/" + d.Day;
+
+    bool isNewUser = Model.FirstCheckInDate == null;
+    string firstDay = isNewUser ? null : md(Model.FirstCheckInDate.Value);
+    string dateRange = isNewUser ? null : firstDay + "～" + md(Model.FirstCheckInDate.Value.AddDays(Model.UsedDayCount - 1));
+
+    var mood = Model.MoodInsight;
+    var weekday = Model.WeekdayInsight;
+    var rest = Model.RestInsight;
+    var experiment = Model.ExperimentInsight;
+    bool showMood = !isNewUser && mood.IsUnlocked;
+    bool showWeekday = !isNewUser && Model.UsedDayCount >= TrendsWeekdayInsightViewModel.UnlockDayCount && weekday.HasResult;
+    bool showRest = !isNewUser && rest.IsUnlocked;
+    bool showExperiment = !isNewUser && experiment.IsUnlocked;
+}
+<div class="sechead">
+    <h2>你的規律</h2>
+    <p>@(isNewUser ? "開始打卡後，用你全部的紀錄計算，不跟著上面的月份換。" : "用 " + firstDay + " 到今天的全部紀錄計算，不跟著上面的月份換。紀錄越多越準。")</p>
+</div>
+
+<div class="ins">
+    <div class="ins-col">
+        <section class="card">
+            <h2>心情和結果@(RefTag(showMood && mood.MoodDayCount < TrendsMoodInsightViewModel.EnoughDayCount))</h2>
+            @if (showMood)
+            {
+                <p class="ans">心情不錯的日子，成功率 @Better(mood.GoodPercent, mood.BadPercent) 比 @mood.BadPercent%</p>
+                <div class="cmp">
+                    <div><span class="lab">@MoodIcon(5)@MoodIcon(4)不錯、很好</span>@Bar(mood.GoodPercent.Value, null)<span class="v">@mood.GoodPercent%</span></div>
+                    <div><span class="lab">@MoodIcon(1)@MoodIcon(2)很差、不太好</span>@Bar(mood.BadPercent.Value, "dim")<span class="v">@mood.BadPercent%</span></div>
+                </div>
+                <p class="foot">用有記心情的 @mood.MoodDayCount 天計算@(mood.MoodDayCount < TrendsMoodInsightViewModel.EnoughDayCount ? "・記滿 " + TrendsMoodInsightViewModel.EnoughDayCount + " 天比較準" : null)<br>@RateNote</p>
+            }
+            else
+            {
+                int need = TrendsMoodInsightViewModel.UnlockDayCount;
+                @LockBox("心情好、不好的日子各記 " + need + " 天，就能比較兩種日子的成功率",
+                    (Math.Min(need, mood.GoodDayCount) + Math.Min(need, mood.BadDayCount)) * 100 / (need * 2),
+                    "好的 " + mood.GoodDayCount + "／" + need + "・不好的 " + mood.BadDayCount + "／" + need + (isNewUser ? null : "・只算有 ✓ 或 × 的日子"))
+            }
+        </section>
+
+        <section class="card">
+            <h2>星期幾最容易失敗@(RefTag(showWeekday && Model.UsedDayCount < TrendsWeekdayInsightViewModel.EnoughDayCount))</h2>
+            @if (showWeekday)
+            {
+                var worst = weekday.Days.Where(d => d.IsWorst).ToList();
+                int max = weekday.Days.Max(d => d.MissedPercent ?? 0);
+                int minDays = weekday.Days.Min(d => d.DayCount);
+                int maxDays = weekday.Days.Max(d => d.DayCount);
+                <p class="ans">
+                    @if (worst.Count > 0)
+                    {
+                        <em class="bad">@string.Join("、", worst.Select(d => "週" + d.Name))</em>@:失敗最多（@max%）
+                    }
+                    else
+                    {
+                        @(weekday.HasMissed ? "每天差不多，沒有特別容易失敗的那天" : "這段時間都沒失敗")
+                    }
+                </p>
+                <div class="dow">
+                    @foreach (var day in weekday.Days)
+                    {
+                        // 最高的那根當 100%；0% 也留一點高度，才看得出不是沒資料
+                        int height = day.MissedPercent == null ? 0 : max == 0 ? 4 : Math.Max(4, day.MissedPercent.Value * 100 / max);
+                        string tip = "週" + day.Name + "：" + (day.MissedPercent == null ? "沒有 ✓ 或 × 的紀錄" : "失敗 " + day.MissedCount + "／" + day.ResultCount + "，" + day.MissedPercent + "%");
+                        <div class="@(day.IsWorst ? "hi" : null)" role="img" aria-label="@tip" title="@tip"><i style="height:@height%"></i>@day.Name</div>
+                    }
+                </div>
+                <p class="foot">用 @dateRange 共 @Model.UsedDayCount 天的紀錄計算，每個星期幾有 @(minDays == maxDays ? minDays.ToString() : minDays + "～" + maxDays) 天@(Model.UsedDayCount < TrendsWeekdayInsightViewModel.EnoughDayCount ? "・滿 4 週比較準" : null)<br>失敗率＝× ÷（✓＋×），跳過不算。「指定星期幾」的目標只算有排的日子；「一週幾天」的目標只算有打卡的日子。</p>
+            }
+            else
+            {
+                int need = TrendsWeekdayInsightViewModel.UnlockDayCount;
+                int left = need - Model.UsedDayCount;
+                @LockBox(isNewUser ? "打卡滿 2 週，就能看出星期幾最容易失敗" : left > 0 ? "再打卡 " + left + " 天，就能看出星期幾最容易失敗" : "有 ✓ 或 × 的紀錄，就能看出星期幾最容易失敗",
+                    Math.Min(need, Model.UsedDayCount) * 100 / need,
+                    Math.Min(need, Model.UsedDayCount) + "／" + need + " 天")
+            }
+        </section>
+
+        <section class="card">
+            <h2>休息有沒有用@(RefTag(showRest && rest.SkippedCount < TrendsRestInsightViewModel.EnoughCount))</h2>
+            @if (showRest)
+            {
+                <p class="ans">休息後的隔天，成功率 @Better(rest.AfterRestPercent, rest.UsualPercent) 比平常 @rest.UsualPercent%</p>
+                <div class="cmp">
+                    <div><span class="lab">休息後的隔天</span>@Bar(rest.AfterRestPercent.Value, null)<span class="v">@rest.AfterRestPercent%</span></div>
+                    <div><span class="lab">平常</span>@Bar(rest.UsualPercent.Value, "dim")<span class="v">@rest.UsualPercent%</span></div>
+                </div>
+                <p class="foot">用 @dateRange 的 @rest.SkippedCount 次跳過計算：比較跳過後的隔天，和其他日子的成功率@(rest.SkippedCount < TrendsRestInsightViewModel.EnoughCount ? "・" + TrendsRestInsightViewModel.EnoughCount + " 次以上比較準" : "。")<br>@RateNote</p>
+            }
+            else
+            {
+                int need = TrendsRestInsightViewModel.UnlockCount;
+                bool isCountReached = rest.SkippedCount >= need;
+                @LockBox(isCountReached ? "跳過的隔天和平常的日子都有 ✓ 或 ×，就能比較" : "跳過 " + need + " 次，就能比較「休息後的隔天」和平常",
+                    Math.Min(need, rest.SkippedCount) * 100 / need,
+                    isCountReached ? "已經跳過 " + rest.SkippedCount + " 次" : rest.SkippedCount + "／" + need + " 次跳過・" + TrendsRestInsightViewModel.EnoughCount + " 次以上比較準")
+            }
+        </section>
+    </div>
+
+    <div class="ins-col">
+        <section class="card">
+            <h2>實驗有沒有幫助@(RefTag(showExperiment && experiment.EvaluatedAttemptCount < TrendsExperimentInsightViewModel.EnoughCount))</h2>
+            @if (showExperiment)
+            {
+                <p class="xsum">
+                    @if (experiment.ComparedGoalCount > 0)
+                    {
+                        @:評估過方法的 @experiment.ComparedGoalCount 個目標裡，<em class="@(experiment.BetterGoalCount > 0 ? null : "flat")">@experiment.BetterGoalCount 個</em>比沒有方法時好
+                    }
+                    else
+                    {
+                        @:還沒有評估完、可以跟沒有方法時比的方法
+                    }
+                </p>
+                if (experiment.ShortBaselineGoalNames.Count > 0)
+                {
+                    <p class="xshort">@string.Join("、", experiment.ShortBaselineGoalNames)：沒有方法時的紀錄不到 7 天，沒算進來</p>
+                }
+                if (experiment.NoBaselineGoalNames.Count > 0)
+                {
+                    <p class="xshort">@string.Join("、", experiment.NoBaselineGoalNames)：一開始就用了方法，沒有可以比的紀錄，沒算進來</p>
+                }
+                if (experiment.Goals.Count > 0)
+                {
+                    <select class="xsel" id="xsel" aria-label="選擇目標" autocomplete="off">
+                        @foreach (var goal in experiment.Goals)
+                        {
+                            <option value="@goal.GoalId">@goal.GoalName@(goal.IsArchived ? "（已封存）" : null)</option>
+                        }
+                    </select>
+                    foreach (var goal in experiment.Goals)
+                    {
+                        <div class="xgoal" data-goal-id="@goal.GoalId" hidden="@(goal != experiment.Goals[0])">@Comparisons(goal)</div>
+                    }
+                }
+                <p class="foot">上面那句只比較評估完的方法：每個目標用最近評估完的方法，跟第一個方法開始前、沒有方法時的日子比，一個目標算一票；至少 7 天才算，只取最近 14 天。下面：同一個目標比前後兩個方法，灰色是比較早的那個。<br>成功率＝成功天數 ÷ 應該做到的天數，進行中的方法只算到昨天。</p>
+            }
+            else
+            {
+                @LockBox("評估完第一個方法，就能看方法有沒有幫助", 0, isNewUser ? "0／1 個方法" : "0／1 個方法・到 Try 評估方法")
+            }
+        </section>
+    </div>
+</div>
+
+@* 一個目標的前後比較。每一組都先畫好，「更早／較新」只切換要顯示哪一組（trends.js） *@
+@helper Comparisons(TrendsExperimentGoalViewModel goal)
+{
+    bool hasBaseline = goal.BaselinePercent != null;
+    var attempts = goal.Attempts;
+    // 沒有方法時也算一組可以比的對象，排在第一個方法前面
+    int pairCount = attempts.Count - (hasBaseline ? 0 : 1);
+    for (int i = attempts.Count - 1; i >= 0; i--)
+    {
+        var current = attempts[i];
+        var previous = i > 0 ? attempts[i - 1] : null;
+        bool isBaselinePair = i == 0 && hasBaseline;
+        if (i == 0 && !hasBaseline && attempts.Count > 1)
+        {
+            continue;
+        }
+        int? before = previous != null ? previous.Percent : isBaselinePair ? goal.BaselinePercent : null;
+        int pairNo = hasBaseline ? i + 1 : i;
+        <div class="xpair" hidden="@(i != attempts.Count - 1)">
+            <p class="ans">
+                @if (before == null)
+                {
+                    @:只試過這 1 個方法：<em class="flat">@current.Percent%</em>@EarlyMark(current)
+                }
+                else
+                {
+                    int diff = current.Percent - before.Value;
+                    @(i == attempts.Count - 1 ? "目前的方法" : "較新的方法")
+                    <em class="@(diff >= 5 ? null : diff <= -5 ? "bad" : "flat")">@current.Percent%</em>@EarlyMark(current)
+                    @:比@(isBaselinePair ? "沒有方法時" : "上一個") @before%@EarlyMark(previous)
+                }
+                @if (current.Status == AttemptStatus.Pending)
+                {<small>（待評估）</small>}
+                @if (current.Status == AttemptStatus.InProgress)
+                {<small>（還在試）</small>}
+            </p>
+            @if (isBaselinePair && goal.BaselineDayCount < 7)
+            {
+                <p class="xshort">沒有方法時的紀錄只有 @goal.BaselineDayCount 天，參考就好</p>
+            }
+            <div class="cmp">
+                @AttemptRow(current, null)
+                @if (previous != null)
+                {
+                    @AttemptRow(previous, "dim")
+                }
+                @if (hasBaseline)
+                {
+                    <div class="@(isBaselinePair ? null : "xbase")"><span class="lab">沒有方法時<small>@goal.BaselineDayCount 天</small></span>@Bar(goal.BaselinePercent.Value, "dim")<span class="v">@goal.BaselinePercent%</span></div>
+                }
+            </div>
+            @if (pairCount > 1)
+            {
+                <div class="xpg">
+                    <button type="button" data-step="1" disabled="@(pairNo == 1)">‹ 更早</button>
+                    <span>@pairNo／@pairCount 次比較</span>
+                    <button type="button" data-step="-1" disabled="@(pairNo == pairCount)">較新 ›</button>
+                </div>
+            }
+        </div>
+    }
+    if (!hasBaseline)
+    {
+        <p class="xhint">@NoBaselineText(goal)</p>
+    }
+}
+
+@helper AttemptRow(TrendsExperimentAttemptViewModel attempt, string older)
+{
+    bool isInProgress = attempt.Status == AttemptStatus.InProgress;
+    bool isPending = attempt.Status == AttemptStatus.Pending;
+    <div>
+        <span class="lab"><button type="button" class="xname" title="@attempt.AttemptContent">@attempt.AttemptContent</button><small>@attempt.DayCount 天@(isInProgress ? "・進行中" : isPending ? "・待評估" : null)</small></span>
+        @Bar(attempt.Percent, isInProgress || isPending ? "now" : older)
+        <span class="v">@attempt.Percent%@if (attempt.IsEarlyEvaluated)
+        {<small class="ref" title="提前評估，天數比較少">參考就好</small>}</span>
+    </div>
+}
+
+@helper EarlyMark(TrendsExperimentAttemptViewModel attempt)
+{
+    if (attempt != null && attempt.IsEarlyEvaluated)
+    {<small>（參考就好）</small>}
+}
+
+@helper Bar(int percent, string kind)
+{
+    <span class="t"><i class="@kind" style="width:@percent%"></i></span>
+}
+
+@* 前面的數字比較高才用綠色 *@
+@helper Better(int? percent, int? other)
+{
+    <em class="@(percent > other ? null : "flat")">@percent%</em>
+}
+
+@helper MoodIcon(int mood)
+{
+    <svg class="m@(mood)" aria-hidden="true"><use href="#m-@mood" /></svg>
+}
+
+@helper LockBox(string text, int percent, string progress)
+{
+    @Html.Partial("_LockBox", new ViewDataDictionary { { "Text", text }, { "Percent", percent }, { "Progress", progress } })
+}
+
+@helper RefTag(bool isShown)
+{
+    if (isShown)
+    {
+        <span class="ref-tag">資料還少，參考就好</span>
+    }
+}
+
+@functions {
+    // 沒有「沒有方法時」可以比的原因
+    static string NoBaselineText(TrendsExperimentGoalViewModel goal)
+    {
+        if (goal.BaselineDayCount > 0)
+        {
+            return "沒有方法時的紀錄只有 " + goal.BaselineDayCount + " 天，不滿一週，算不出成功率。";
+        }
+        if (goal.Attempts.Count > 1)
+        {
+            return "這個目標一開始就用了方法，沒有「沒有方法時」的紀錄，只能比方法和方法。";
+        }
+        return goal.IsArchived
+            ? "這個目標已封存，只試過 1 個方法，也沒有「沒有方法時」的紀錄，沒有可以比的對象。"
+            : "這個目標一開始就用了方法，也只試過 1 個方法，還沒有可以比的對象。之後試新方法就能比。";
+    }
+}
