@@ -2,6 +2,7 @@
 using System.Configuration;
 using System.Data.Entity;
 using System.Data.Entity.Infrastructure;
+using System.Diagnostics;
 using System.Threading.Tasks;
 using System.Web;
 using System.Web.Hosting;
@@ -460,6 +461,9 @@ namespace TryLog.Controllers
             // 格式壞掉的 Token 不一定丟 InvalidJwtException，也可能是 JSON 或 Base64 解析錯誤
             catch (Exception ex) when (ex is InvalidJwtException || ex is Newtonsoft.Json.JsonException || ex is FormatException)
             {
+                // 不能記 credential；JSON 錯誤的訊息會帶出 credential 的片段，所以換掉
+                string reason = ex is Newtonsoft.Json.JsonException ? "Token 內容不是正確的 JSON" : ex.Message;
+                Trace.TraceWarning("Google 登入驗證失敗：{0}", reason);
                 return null;
             }
         }

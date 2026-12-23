@@ -161,6 +161,7 @@
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>
     <Compile Include="Helpers\AssetUrlExtensions.cs" />
+    <Compile Include="Helpers\ErrorLog.cs" />
     <Compile Include="Helpers\PasswordRuleAttribute.cs" />
     <Compile Include="Helpers\SignedOutToLoginAttribute.cs" />
     <Compile Include="Migrations\202611152055451_InitialCreate.cs" />
@@ -193,6 +194,7 @@
     <Compile Include="Models\Goal.cs" />
     <Compile Include="Models\GoalSchedule.cs" />
     <Compile Include="Models\TryLogContext.cs" />
+    <Compile Include="Models\TryLogDbConfiguration.cs" />
     <Compile Include="Models\PushSubscription.cs" />
     <Compile Include="Models\UserLogin.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
@@ -277,7 +279,10 @@
     <Content Include="Content\log.css" />
     <Content Include="Content\log-export.css" />
     <Content Include="Content\record-days.css" />
+    <Content Include="Content\error.css" />
     <Content Include="Content\password-eye.css" />
+    <Content Include="ErrorPages\404.html" />
+    <Content Include="ErrorPages\500.html" />
     <Content Include="Content\settings.css" />
     <Content Include="Content\trends.css" />
     <Content Include="Content\trends-export.css" />
@@ -289,6 +294,7 @@
     <Content Include="Scripts\log-export.js" />
     <Content Include="Scripts\record-days.js" />
     <Content Include="Scripts\password-eye.js" />
+    <Content Include="Scripts\submit-once.js" />
     <Content Include="Scripts\settings.js" />
     <Content Include="Scripts\trends.js" />
     <Content Include="Scripts\try.js" />
@@ -318,7 +324,6 @@
     </Content>
     <Content Include="Views\Web.config" />
     <Content Include="Views\_ViewStart.cshtml" />
-    <Content Include="Views\Shared\Error.cshtml" />
     <Content Include="Views\Shared\_Layout.cshtml" />
     <Content Include="Views\Shared\_AccountLayout.cshtml" />
     <Content Include="Views\Shared\_AppLayout.cshtml" />

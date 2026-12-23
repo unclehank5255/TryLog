@@ -40,7 +40,7 @@ else if (problem == "resendExpired")
     <div class="msg warn" role="alert">請再登入一次，再按「重新寄送驗證信」。</div>
 }
 
-@using (Html.BeginForm("Login", "Account", FormMethod.Post, new { novalidate = "novalidate" }))
+@using (Html.BeginForm("Login", "Account", FormMethod.Post, new { novalidate = "novalidate", data_submit_once = "" }))
 {
     @Html.AntiForgeryToken()
     @Html.HiddenFor(m => m.ReturnUrl)
