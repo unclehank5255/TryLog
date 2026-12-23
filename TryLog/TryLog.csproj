@@ -203,6 +203,7 @@
     <Compile Include="Service\TimeZoneHelper.cs" />
     <Compile Include="Service\TokenHelper.cs" />
     <Compile Include="Service\AuthService.cs" />
+    <Compile Include="Service\TrendsInsights.cs" />
     <Compile Include="Service\TrendsPageService.cs" />
     <Compile Include="Service\TryPageService.cs" />
     <Compile Include="ViewModels\Account\ForgotPasswordViewModel.cs" />
@@ -226,6 +227,13 @@
     <Compile Include="ViewModels\Logs\LogIndexViewModel.cs" />
     <Compile Include="ViewModels\trends\TrendsDayGoalViewModel.cs" />
     <Compile Include="ViewModels\trends\TrendsDayViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsExperimentAttemptViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsExperimentGoalViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsExperimentInsightViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsMoodInsightViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsRestInsightViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsWeekdayInsightViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsWeekdayViewModel.cs" />
     <Compile Include="ViewModels\trends\TrendsGoalViewModel.cs" />
     <Compile Include="ViewModels\trends\TrendsGoalWeekViewModel.cs" />
     <Compile Include="ViewModels\trends\TrendsIndexViewModel.cs" />
@@ -334,6 +342,8 @@
     <Content Include="Views\Log\_GoalExport.cshtml" />
     <Content Include="Views\Trends\Index.cshtml" />
     <Content Include="Views\Trends\_Calendar.cshtml" />
+    <Content Include="Views\Trends\_Insights.cshtml" />
+    <Content Include="Views\Trends\_LockBox.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />

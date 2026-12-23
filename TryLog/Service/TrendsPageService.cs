@@ -136,12 +136,42 @@ namespace TryLog.Service
                 }
             }
 
-            await FillCalendarAsync(model, user, today, goals);
+            // 4. 心情和方法，月曆和「你的規律」都要用，只查一次
+            Dictionary<DateTime, byte> moodByDate = await db.DailyMoods
+                .Where(m => m.UserId == user.Id)
+                .ToDictionaryAsync(m => m.Date, m => m.Mood);
+            List<Attempt> attempts = await db.Attempts.AsNoTracking()
+                .Where(a => a.Goal.UserId == user.Id)
+                .ToListAsync();
+
+            await FillCalendarAsync(model, user, today, goals, moodByDate, attempts);
+            await FillInsightsAsync(model, user, today, goals, moodByDate, attempts);
             return model;
         }
 
-        // 月曆每天的紀錄。打卡、心情、方法各查一次，再用日期分到每一天
-        private async Task FillCalendarAsync(TrendsIndexViewModel model, AppUser user, DateTime today, List<Goal> goals)
+        // 你的規律：撈全部有結果的打卡，算法都在 TrendsInsights
+        private async Task FillInsightsAsync(TrendsIndexViewModel model, AppUser user, DateTime today, List<Goal> goals,
+            Dictionary<DateTime, byte> moodByDate, List<Attempt> attempts)
+        {
+            // 只拿要算的三欄；心得和照片路徑用不到，全部紀錄一起撈會很大
+            var records = await db.CheckIns
+                .Where(c => c.Goal.UserId == user.Id && c.Status != null && c.Date <= today)
+                .Select(c => new { c.GoalId, c.Date, Status = c.Status.Value })
+                .ToListAsync();
+            Dictionary<int, Dictionary<DateTime, CheckInStatus>> statusByGoal = records
+                .GroupBy(c => c.GoalId)
+                .ToDictionary(g => g.Key, g => g.ToDictionary(c => c.Date, c => c.Status));
+
+            var insights = new TrendsInsights(goals, statusByGoal, today);
+            model.MoodInsight = insights.BuildMood(moodByDate);
+            model.WeekdayInsight = insights.BuildWeekday(model.FirstCheckInDate);
+            model.RestInsight = insights.BuildRest();
+            model.ExperimentInsight = insights.BuildExperiment(attempts);
+        }
+
+        // 月曆每天的紀錄。打卡查一次，再用日期分到每一天
+        private async Task FillCalendarAsync(TrendsIndexViewModel model, AppUser user, DateTime today, List<Goal> goals,
+            Dictionary<DateTime, byte> moodByDate, List<Attempt> attempts)
         {
             DateTime monthStart = model.Month;
             DateTime monthEnd = monthStart.AddMonths(1).AddDays(-1);
@@ -149,12 +179,6 @@ namespace TryLog.Service
             // 1. 撈：四張卡的打卡只有結果，範圍也是整週；這裡要心得和照片，範圍是 1 號到月底，所以另外查
             List<CheckIn> checkIns = await db.CheckIns.AsNoTracking()
                 .Where(c => c.Goal.UserId == user.Id && c.Date >= monthStart && c.Date <= monthEnd)
-                .ToListAsync();
-            Dictionary<DateTime, byte> moodByDate = await db.DailyMoods
-                .Where(m => m.UserId == user.Id && m.Date >= monthStart && m.Date <= monthEnd)
-                .ToDictionaryAsync(m => m.Date, m => m.Mood);
-            List<Attempt> attempts = await db.Attempts.AsNoTracking()
-                .Where(a => a.Goal.UserId == user.Id)
                 .ToListAsync();
 
             // 2. 分：同一個目標同一天只有一筆打卡（IX_Goal_Date），可以當鑰匙

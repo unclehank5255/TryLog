@@ -133,3 +133,41 @@
     }).then(function () { del.disabled = false; });
   });
 })();
+
+// 實驗有沒有幫助：選目標、前後翻比較、點方法名稱看全部。
+(function () {
+  var select = document.getElementById('xsel');
+  if (!select) return;    // 還沒評估過方法，卡片是鎖頭
+
+  var goals = Array.prototype.slice.call(document.querySelectorAll('.xgoal'));
+  // 每組比較都是新的在前，所以 0 是最新的一組
+  function showPair(goal, index) {
+    goal.querySelectorAll('.xpair').forEach(function (p, i) { p.hidden = i !== index; });
+  }
+
+  select.addEventListener('change', function () {
+    goals.forEach(function (g) {
+      g.hidden = g.dataset.goalId !== select.value;
+      showPair(g, 0);
+    });
+  });
+
+  goals.forEach(function (goal) {
+    goal.addEventListener('click', function (e) {
+      var name = e.target.closest('.xname');
+      if (name) {
+        name.classList.toggle('open');
+        return;
+      }
+      var button = e.target.closest('[data-step]');
+      if (!button) return;
+      var pairs = Array.prototype.slice.call(goal.querySelectorAll('.xpair'));
+      var next = pairs.indexOf(button.closest('.xpair')) + Number(button.dataset.step);
+      showPair(goal, next);
+      // 按鈕跟著那一組藏起來了，焦點移到新的一組，鍵盤才接得下去
+      var target = pairs[next].querySelector('[data-step="' + button.dataset.step + '"]');
+      if (target.disabled) target = pairs[next].querySelector('[data-step]:not(:disabled)');
+      target.focus({ preventScroll: true });
+    });
+  });
+})();

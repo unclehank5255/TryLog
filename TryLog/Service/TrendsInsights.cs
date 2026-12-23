@@ -1,0 +1,275 @@
+﻿using System;
+using System.Collections.Generic;
+using System.Linq;
+using TryLog.Models;
+using TryLog.ViewModels;
+using TryLog.ViewModels.Trends;
+
+namespace TryLog.Service
+{
+    /// <summary>
+    /// 「你的規律」四張卡的算法，用全部紀錄算。
+    /// 只算不查資料庫，要用的資料由 TrendsPageService 一次查好傳進來。
+    /// </summary>
+    public class TrendsInsights
+    {
+        private const int BaselineMaxDays = 14;
+        private const int BaselineMinDays = 7;
+
+        private readonly List<Goal> goals;
+        private readonly Dictionary<int, Dictionary<DateTime, CheckInStatus>> statusByGoal;
+        private readonly DateTime today;
+
+        /// <summary>statusByGoal 是「目標 Id → 日期 → 結果」，只放有結果的打卡。</summary>
+        public TrendsInsights(List<Goal> goals, Dictionary<int, Dictionary<DateTime, CheckInStatus>> statusByGoal, DateTime today)
+        {
+            this.goals = goals;
+            this.statusByGoal = statusByGoal;
+            this.today = today;
+        }
+
+        /// <summary>心情好、不好的日子，成功率各是多少。</summary>
+        public TrendsMoodInsightViewModel BuildMood(Dictionary<DateTime, byte> moodByDate)
+        {
+            List<Result> results = CountedResults().Where(r => moodByDate.ContainsKey(r.Date)).ToList();
+            List<Result> good = results.Where(r => moodByDate[r.Date] >= 4).ToList();
+            List<Result> bad = results.Where(r => moodByDate[r.Date] <= 2).ToList();
+            return new TrendsMoodInsightViewModel
+            {
+                MoodDayCount = DayCount(results),
+                GoodDayCount = DayCount(good),
+                BadDayCount = DayCount(bad),
+                GoodPercent = DonePercent(good),
+                BadPercent = DonePercent(bad)
+            };
+        }
+
+        /// <summary>跳過的隔天，跟其他日子的成功率比。</summary>
+        public TrendsRestInsightViewModel BuildRest()
+        {
+            // 同一個目標的前一天是跳過，今天才算「休息後的隔天」
+            ILookup<bool, Result> byRest = CountedResults().ToLookup(r =>
+                statusByGoal[r.GoalId].TryGetValue(r.Date.AddDays(-1), out CheckInStatus before) && before == CheckInStatus.Skipped);
+            return new TrendsRestInsightViewModel
+            {
+                SkippedCount = statusByGoal.Values.Sum(days => days.Values.Count(s => s == CheckInStatus.Skipped)),
+                AfterRestPercent = DonePercent(byRest[true].ToList()),
+                UsualPercent = DonePercent(byRest[false].ToList())
+            };
+        }
+
+        /// <summary>一到日各自的失敗率；firstDate 是開始打卡那天，沒打過卡是 null。</summary>
+        public TrendsWeekdayInsightViewModel BuildWeekday(DateTime? firstDate)
+        {
+            var model = new TrendsWeekdayInsightViewModel();
+            if (firstDate == null)
+            {
+                return model;
+            }
+
+            ILookup<int, Result> byWeekday = CountedResults().ToLookup(r => GoalCalendar.WeekdayIndex(r.Date));
+            ILookup<int, DateTime> dates = Enumerable.Range(0, (today - firstDate.Value).Days + 1)
+                .Select(i => firstDate.Value.AddDays(i))
+                .ToLookup(GoalCalendar.WeekdayIndex);
+            for (int i = 0; i < GoalCalendar.DaysInWeek; i++)
+            {
+                model.Days.Add(new TrendsWeekdayViewModel
+                {
+                    Name = GoalCalendar.WeekdayNames[i],
+                    DayCount = dates[i].Count(),
+                    MissedCount = byWeekday[i].Count(r => !r.IsDone),
+                    ResultCount = byWeekday[i].Count()
+                });
+            }
+
+            // 1～3 天最高才標；4 天以上同分，或有紀錄的每一天都同分，就是沒有特別容易失敗的那天
+            int max = model.Days.Max(d => d.MissedPercent ?? 0);
+            List<TrendsWeekdayViewModel> worst = model.Days.Where(d => max > 0 && d.MissedPercent == max).ToList();
+            if (worst.Count <= 3 && worst.Count < model.Days.Count(d => d.ResultCount > 0))
+            {
+                worst.ForEach(d => d.IsWorst = true);
+            }
+            return model;
+        }
+
+        /// <summary>方法有沒有比「沒有方法時」好，和每個目標前後方法的成功率。</summary>
+        public TrendsExperimentInsightViewModel BuildExperiment(List<Attempt> attempts)
+        {
+            var model = new TrendsExperimentInsightViewModel();
+            ILookup<int, Attempt> attemptsByGoal = attempts.Where(a => a.StartDate <= today).ToLookup(a => a.GoalId);
+
+            foreach (Goal goal in goals)
+            {
+                List<Attempt> tried = attemptsByGoal[goal.Id].OrderBy(a => a.StartDate).ThenBy(a => a.AttemptNo).ToList();
+                if (tried.Count == 0)
+                {
+                    continue;
+                }
+
+                var row = new TrendsExperimentGoalViewModel
+                {
+                    GoalId = goal.Id,
+                    GoalName = goal.Name,
+                    IsArchived = goal.ArchivedAt != null
+                };
+                FillBaseline(row, goal, tried[0].StartDate);
+
+                int? lastEvaluatedPercent = null;
+                foreach (Attempt attempt in tried)
+                {
+                    TrendsExperimentAttemptViewModel item = BuildAttempt(goal, attempt);
+                    if (attempt.Result != null)
+                    {
+                        model.EvaluatedAttemptCount++;
+                        lastEvaluatedPercent = item?.Percent ?? lastEvaluatedPercent;
+                    }
+                    if (item != null)
+                    {
+                        row.Attempts.Add(item);
+                    }
+                }
+
+                if (row.Attempts.Count > 0)
+                {
+                    model.Goals.Add(row);
+                }
+                if (lastEvaluatedPercent != null)
+                {
+                    Vote(model, row, lastEvaluatedPercent.Value);
+                }
+            }
+            return model;
+        }
+
+        // 一個目標一票：最近評估完的方法，跟沒有方法時比
+        private static void Vote(TrendsExperimentInsightViewModel model, TrendsExperimentGoalViewModel row, int percent)
+        {
+            if (row.BaselineDayCount == 0)
+            {
+                model.NoBaselineGoalNames.Add(row.GoalName);
+            }
+            else if (row.BaselineDayCount < BaselineMinDays || row.BaselinePercent == null)
+            {
+                model.ShortBaselineGoalNames.Add(row.GoalName);
+            }
+            else
+            {
+                model.ComparedGoalCount++;
+                if (percent > row.BaselinePercent)
+                {
+                    model.BetterGoalCount++;
+                }
+            }
+        }
+
+        private void FillBaseline(TrendsExperimentGoalViewModel row, Goal goal, DateTime firstAttemptStart)
+        {
+            DateTime to = firstAttemptStart.AddDays(-1);
+            DateTime from = firstAttemptStart.AddDays(-BaselineMaxDays);
+            if (from < goal.StartDate)
+            {
+                from = goal.StartDate;
+            }
+            int dayCount = Math.Max(0, (to - from).Days + 1);
+
+            // 「一週幾天」不滿一週的零頭會被當成一整週，成功率偏低，所以只取靠近方法的整週
+            if (IsWeeklyCount(goal, to))
+            {
+                int wholeDays = dayCount / GoalCalendar.DaysInWeek * GoalCalendar.DaysInWeek;
+                if (wholeDays == 0)
+                {
+                    row.BaselineDayCount = dayCount;
+                    return;
+                }
+                dayCount = wholeDays;
+                from = to.AddDays(-dayCount + 1);
+            }
+            row.BaselineDayCount = dayCount;
+            row.BaselinePercent = CompletionPercent(goal, from, to);
+        }
+
+        // 算不出成功率（例如今天才開始）就回傳 null
+        private TrendsExperimentAttemptViewModel BuildAttempt(Goal goal, Attempt attempt)
+        {
+            AttemptStatus status = GoalCalendar.StatusOf(attempt, today);
+            DateTime to = attempt.EndDate;
+            int? percent = attempt.Percent;    // 評估過的用評估時存的數字，才會跟 Log 一樣
+            if (status == AttemptStatus.InProgress)
+            {
+                to = today.AddDays(-1);
+                int partialDays = ((to - attempt.StartDate).Days + 1) % GoalCalendar.DaysInWeek;
+                if (partialDays > 0 && IsWeeklyCount(goal, to.AddDays(-partialDays + 1)))
+                {
+                    to = to.AddDays(-partialDays);    // 還沒過完的實驗週算不出應該做幾天
+                }
+            }
+            if (attempt.Result == null || percent == null)
+            {
+                percent = CompletionPercent(goal, attempt.StartDate, to);
+            }
+            if (percent == null)
+            {
+                return null;
+            }
+
+            return new TrendsExperimentAttemptViewModel
+            {
+                AttemptContent = attempt.Content,
+                Percent = percent.Value,
+                DayCount = (to - attempt.StartDate).Days + 1,
+                Status = status,
+                IsEarlyEvaluated = attempt.IsEarlyEvaluated
+            };
+        }
+
+        private int? CompletionPercent(Goal goal, DateTime from, DateTime to)
+        {
+            Dictionary<DateTime, CheckInStatus> byDate;
+            if (!statusByGoal.TryGetValue(goal.Id, out byDate))
+            {
+                byDate = new Dictionary<DateTime, CheckInStatus>();
+            }
+            GoalCalendar.CountDone(goal, byDate, from, to, today, out int doneCount, out int targetCount);
+            return targetCount == 0 ? (int?)null : doneCount * 100 / targetCount;
+        }
+
+        private static bool IsWeeklyCount(Goal goal, DateTime date)
+        {
+            GoalSchedule schedule = GoalCalendar.ScheduleOn(goal.Schedules, date);
+            return schedule != null && schedule.FrequencyType == FrequencyType.DaysPerWeek
+                && (schedule.DaysPerWeek ?? GoalCalendar.DaysInWeek) < GoalCalendar.DaysInWeek;
+        }
+
+        // 算成功率的打卡：只有 ✓ 和 ×，跳過不算；沒排的日子多做的也不算
+        private IEnumerable<Result> CountedResults()
+        {
+            foreach (Goal goal in goals.Where(g => statusByGoal.ContainsKey(g.Id)))
+            {
+                foreach (KeyValuePair<DateTime, CheckInStatus> day in statusByGoal[goal.Id])
+                {
+                    if (day.Value != CheckInStatus.Skipped && GoalCalendar.IsScheduled(GoalCalendar.ScheduleOn(goal.Schedules, day.Key), day.Key))
+                    {
+                        yield return new Result { GoalId = goal.Id, Date = day.Key, IsDone = day.Value == CheckInStatus.Done };
+                    }
+                }
+            }
+        }
+
+        private static int? DonePercent(List<Result> results)
+        {
+            return results.Count == 0 ? (int?)null : results.Count(r => r.IsDone) * 100 / results.Count;
+        }
+
+        private static int DayCount(List<Result> results)
+        {
+            return results.Select(r => r.Date).Distinct().Count();
+        }
+
+        private class Result
+        {
+            public int GoalId { get; set; }
+            public DateTime Date { get; set; }
+            public bool IsDone { get; set; }
+        }
+    }
+}

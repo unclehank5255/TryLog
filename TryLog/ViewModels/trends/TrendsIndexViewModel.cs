@@ -3,7 +3,7 @@ using System.Collections.Generic;
 
 namespace TryLog.ViewModels.Trends
 {
-    /// <summary>Trends 頁。「你的規律」之後再加。</summary>
+    /// <summary>Trends 頁。四張卡和月曆跟著月份換，「你的規律」固定看全部紀錄。</summary>
     public class TrendsIndexViewModel
     {
         public DateTime Month { get; set; }         // 正在看的月份，用 1 號代表，例如 2026/12/1
@@ -41,5 +41,11 @@ namespace TryLog.ViewModels.Trends
 
         // 月曆：這個月每天一筆，1 號在前
         public List<TrendsDayViewModel> CalendarDays { get; set; } = new List<TrendsDayViewModel>();
+
+        // 你的規律：用全部紀錄算，不跟著 Month 換
+        public TrendsMoodInsightViewModel MoodInsight { get; set; } = new TrendsMoodInsightViewModel();
+        public TrendsWeekdayInsightViewModel WeekdayInsight { get; set; } = new TrendsWeekdayInsightViewModel();
+        public TrendsRestInsightViewModel RestInsight { get; set; } = new TrendsRestInsightViewModel();
+        public TrendsExperimentInsightViewModel ExperimentInsight { get; set; } = new TrendsExperimentInsightViewModel();
     }
 }

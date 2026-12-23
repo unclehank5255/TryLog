@@ -293,6 +293,8 @@
             }
         </section>
     </div>
+
+    @Html.Partial("_Insights", Model)
 </div>
 
 @section Scripts {
@@ -307,11 +309,7 @@
 @* 還沒出現的卡片：什麼時候會出現、目前的進度 *@
 @helper LockBox(string text, int percent, string progress)
 {
-    <div class="lockbox">
-        <div class="lt">@LockIcon()<span>@text</span></div>
-        <div class="pbar"><i style="width:@percent%"></i></div>
-        <small>@progress</small>
-    </div>
+    @Html.Partial("_LockBox", new ViewDataDictionary { { "Text", text }, { "Percent", percent }, { "Progress", progress } })
 }
 
 @helper EmptyMonth()
