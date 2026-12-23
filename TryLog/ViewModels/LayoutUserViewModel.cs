@@ -14,6 +14,7 @@ namespace TryLog.ViewModels
         public string Email { get; set; }
         public byte AvatarColor { get; set; }
         public ThemeName Theme { get; set; }
+        public bool HasPassword { get; set; }    // 只用 Google 登入的帳號是 false
         public TimeZoneSettingViewModel TimeZone { get; set; }
 
         /// <summary>頭像上的字：名稱的第一個字。</summary>

@@ -7,6 +7,8 @@
 *@
 @{
     var zone = Model.TimeZone;
+    // 順序對應 app.css 的 .av-0～.av-8
+    var colorNames = new[] { "預設", "橘", "藍", "綠", "紫", "粉", "青", "紅", "灰" };
     var pendingName = zone.Options.First(o => o.Id == zone.SelectedId).Name;
 }
 @helper About()
@@ -35,6 +37,7 @@
 
 <dialog id="settingsDialog" aria-labelledby="settingsTitle"
         data-name-url="@Url.Action("SaveUserName", "Settings")"
+        data-color-url="@Url.Action("SaveAvatarColor", "Settings")"
         data-theme-url="@Url.Action("SaveTheme", "Settings")"
         data-zone-url="@Url.Action("SaveTimeZone", "Settings")">
     <nav class="set-nav" aria-label="設定選單">
@@ -71,7 +74,21 @@
             <section data-page="account" data-section="profile">
                 <h4>帳號</h4>
                 <div class="set-group">
-                    <div class="set-row"><span>頭貼</span><span class="avatar av-@Model.AvatarColor" data-user-initial>@Model.Initial</span></div>
+                    <div class="set-row">
+                        <span>頭貼</span>
+                        <span class="avatar av-@Model.AvatarColor" data-user-initial>@Model.Initial</span>
+                        <button type="button" class="set-change" id="settingsColorToggle" aria-expanded="false" aria-controls="settingsColors">更換</button>
+                    </div>
+                    <div class="set-colors" id="settingsColors" hidden>
+                        <small>頭貼顯示名字的第一個字，選一個顏色</small>
+                        <div>
+                            @for (int i = 0; i < colorNames.Length; i++)
+                            {
+                                <button type="button" class="avatar av-@i" data-color="@i" data-user-initial title="@colorNames[i]" aria-label="@colorNames[i]" aria-pressed="@(i == Model.AvatarColor ? "true" : "false")">@Model.Initial</button>
+                            }
+                        </div>
+                        <p class="set-msg" id="settingsColorMsg" role="status"></p>
+                    </div>
                     <label class="set-row">
                         <span>顯示名稱</span>
                         <input id="settingsName" maxlength="20" value="@Model.UserName" autocomplete="nickname" aria-describedby="settingsNameMsg">
@@ -99,6 +116,28 @@
                         @:明天（@zone.PendingEffectiveDate.Value.ToString("M'/'d")）起改用「@(pendingName)」算「今天」。今天的打卡照舊。
                     }
                 </p>
+                <div class="set-group">
+                    @if (Model.HasPassword)
+                    {
+                        <button type="button" class="set-row pick" id="settingsPasswordToggle" aria-expanded="false" aria-controls="settingsPassword"><span>修改密碼</span><i aria-hidden="true">›</i></button>
+                        @* method 要寫 post：JavaScript 沒載入時，預設的 GET 會把密碼放進網址 *@
+                        <form class="set-password" id="settingsPassword" method="post" action="@Url.Action("ChangePassword", "Settings")" novalidate hidden>
+                            @Html.AntiForgeryToken()
+                            <input type="password" name="CurrentPassword" class="input" placeholder="目前的密碼" aria-label="目前的密碼" autocomplete="current-password">
+                            <input type="password" name="NewPassword" class="input" placeholder="新密碼（至少 8 個字）" aria-label="新密碼（至少 8 個字）" autocomplete="new-password">
+                            <input type="password" name="ConfirmPassword" class="input" placeholder="再輸入一次新密碼" aria-label="再輸入一次新密碼" autocomplete="new-password">
+                            <div class="set-act">
+                                <p class="set-msg" id="settingsPasswordMsg" role="status"></p>
+                                <button type="button" class="btn" id="settingsPasswordCancel">取消</button>
+                                <button type="submit" class="btn primary">更新密碼</button>
+                            </div>
+                        </form>
+                    }
+                    else
+                    {
+                        <div class="set-row"><span>修改密碼</span><em class="wrap">你用 Google 登入，沒有設定密碼</em></div>
+                    }
+                </div>
             </section>
 
             <section data-page="app" data-section="look">

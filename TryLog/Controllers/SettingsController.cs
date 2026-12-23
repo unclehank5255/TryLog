@@ -4,6 +4,7 @@ using System.Linq;
 using System.Net;
 using System.Threading.Tasks;
 using System.Web.Mvc;
+using System.Web.Security;
 using TryLog.Models;
 using TryLog.Service;
 using TryLog.ViewModels;
@@ -12,11 +13,16 @@ using TryLog.ViewModels.Settings;
 namespace TryLog.Controllers
 {
     /// <summary>
-    /// 設定視窗的存檔：顯示名稱、明暗主題、時區。
+    /// 設定視窗的存檔：顯示名稱、頭貼顏色、明暗主題、時區、密碼。
     /// 視窗每一頁都能打開，所以只收 fetch 送來的小更新，不換頁。
     /// </summary>
     public class SettingsController : AppController
     {
+        // 對應 app.css 的 .av-0～.av-8，0 是預設
+        private const byte MaxAvatarColor = 8;
+
+        private readonly PasswordHasher passwordHasher = new PasswordHasher();
+
         /// <summary>改顯示名稱，回傳存好的名稱和頭貼上的字。</summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -31,6 +37,22 @@ namespace TryLog.Controllers
             await db.SaveChangesAsync();
             var saved = new LayoutUserViewModel { UserName = CurrentUser.UserName };
             return Json(new { userName = saved.UserName, initial = saved.Initial });
+        }
+
+        /// <summary>改頭貼顏色，只收 0～8。</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> SaveAvatarColor(byte? color)
+        {
+            // 不擋的話，存進沒有樣式的編號，頭貼會變回預設色，看起來像沒存到
+            if (color == null || color > MaxAvatarColor)
+            {
+                return Rejected("沒有這個顏色");
+            }
+
+            CurrentUser.AvatarColor = color.Value;
+            await db.SaveChangesAsync();
+            return new HttpStatusCodeResult(HttpStatusCode.NoContent);
         }
 
         /// <summary>改明暗主題：跟著裝置、淺色、深色。</summary>
@@ -71,6 +93,47 @@ namespace TryLog.Controllers
                 name = setting.Options.First(o => o.Id == setting.SelectedId).Name,
                 effectiveDate = setting.PendingEffectiveDate?.ToString("M'/'d", CultureInfo.InvariantCulture)
             });
+        }
+
+        /// <summary>改密碼：這台保持登入，其他裝置下一次請求會被登出。</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> ChangePassword(ChangePasswordForm form)
+        {
+            if (CurrentUser.PasswordHash == null)
+            {
+                return Rejected("你用 Google 登入，沒有設定密碼");
+            }
+
+            // 目前的密碼先查，不對就不說新密碼有什麼問題
+            string error = FirstError("CurrentPassword");
+            if (error == null && !passwordHasher.VerifyPassword(form.CurrentPassword, CurrentUser.PasswordHash))
+            {
+                error = "目前的密碼不正確";
+            }
+            error = error ?? FirstError("NewPassword") ?? FirstError("ConfirmPassword");
+            if (error != null)
+            {
+                return Rejected(error);
+            }
+
+            CurrentUser.PasswordHash = passwordHasher.HashPassword(form.NewPassword);
+            // 不清掉的話，之前寄出的重設連結還能把密碼再改掉
+            CurrentUser.PasswordResetTokenHash = null;
+            CurrentUser.PasswordResetTokenExpiresAt = null;
+            CurrentUser.SecurityStamp = Guid.NewGuid().ToString("N");
+            await db.SaveChangesAsync();
+
+            // 不重發 Cookie 的話，這台自己也會因為 SecurityStamp 對不上被登出
+            bool rememberMe = ((FormsIdentity)User.Identity).Ticket.IsPersistent;
+            AuthService.SignIn(HttpContext, CurrentUser, rememberMe);
+            return new HttpStatusCodeResult(HttpStatusCode.NoContent);
+        }
+
+        private string FirstError(string field)
+        {
+            ModelState state;
+            return ModelState.TryGetValue(field, out state) && state.Errors.Count > 0 ? state.Errors[0].ErrorMessage : null;
         }
 
         private ActionResult Rejected(string message)

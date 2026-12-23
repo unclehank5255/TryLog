@@ -161,6 +161,7 @@
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>
     <Compile Include="Helpers\AssetUrlExtensions.cs" />
+    <Compile Include="Helpers\PasswordRuleAttribute.cs" />
     <Compile Include="Helpers\SignedOutToLoginAttribute.cs" />
     <Compile Include="Migrations\202611152055451_InitialCreate.cs" />
     <Compile Include="Migrations\202611152055451_InitialCreate.Designer.cs">
@@ -227,6 +228,7 @@
     <Compile Include="ViewModels\Logs\LogGoalRowViewModel.cs" />
     <Compile Include="ViewModels\Logs\LogGoalViewModel.cs" />
     <Compile Include="ViewModels\Logs\LogIndexViewModel.cs" />
+    <Compile Include="ViewModels\Settings\ChangePasswordForm.cs" />
     <Compile Include="ViewModels\Settings\TimeZoneOptionViewModel.cs" />
     <Compile Include="ViewModels\Settings\TimeZoneSettingViewModel.cs" />
     <Compile Include="ViewModels\Settings\UserNameForm.cs" />
@@ -274,6 +276,7 @@
     <Content Include="Content\log.css" />
     <Content Include="Content\log-export.css" />
     <Content Include="Content\record-days.css" />
+    <Content Include="Content\password-eye.css" />
     <Content Include="Content\settings.css" />
     <Content Include="Content\trends.css" />
     <Content Include="Content\trends-export.css" />
@@ -284,6 +287,7 @@
     <Content Include="Scripts\log.js" />
     <Content Include="Scripts\log-export.js" />
     <Content Include="Scripts\record-days.js" />
+    <Content Include="Scripts\password-eye.js" />
     <Content Include="Scripts\settings.js" />
     <Content Include="Scripts\trends.js" />
     <Content Include="Scripts\try.js" />

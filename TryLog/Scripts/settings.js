@@ -1,4 +1,4 @@
-﻿// 個人資料與設定視窗：打開、切換段落，顯示名稱、主題、時區改了就存。
+﻿// 個人資料與設定視窗：打開、切換段落，顯示名稱、頭貼顏色、主題、時區改了就存，修改密碼要按按鈕。
 (function () {
   var dialog = document.getElementById('settingsDialog');
   var body = document.getElementById('settingsBody');
@@ -81,14 +81,14 @@
     return result;
   }
 
-  function show(id, saved, text, isError) {
+  function show(id, saved, text, isError, savedText) {
     var box = document.getElementById(id);
     box.textContent = '';
     box.classList.toggle('err', !!isError);
     if (saved) {
       var ok = document.createElement('span');
       ok.className = 'ok';
-      ok.textContent = '✓ 已儲存';
+      ok.textContent = savedText || '✓ 已儲存';
       box.appendChild(ok);
     }
     box.appendChild(document.createTextNode(text || ''));
@@ -125,6 +125,36 @@
     });
   });
 
+  // ---- 頭貼顏色：先換給使用者看，沒存到再換回來 ----
+  var colors = document.getElementById('settingsColors'), colorToggle = document.getElementById('settingsColorToggle');
+  var savedColor = colors.querySelector('[aria-pressed="true"]').dataset.color, colorNo = 0;
+  function applyColor(color) {
+    // 選顏色的按鈕也有名字的第一個字，但顏色是固定的
+    document.querySelectorAll('[data-user-initial]:not([data-color])').forEach(function (e) {
+      e.className = e.className.replace(/\bav-\d+/, 'av-' + color);
+    });
+    colors.querySelectorAll('[data-color]').forEach(function (b) { b.setAttribute('aria-pressed', String(b.dataset.color === color)); });
+  }
+  colorToggle.addEventListener('click', function () {
+    colors.hidden = !colors.hidden;
+    colorToggle.setAttribute('aria-expanded', String(!colors.hidden));
+    colorToggle.textContent = colors.hidden ? '更換' : '完成';
+  });
+  colors.addEventListener('click', function (e) {
+    var button = e.target.closest('[data-color]');
+    if (!button) return;
+    var color = button.dataset.color, no = ++colorNo;
+    applyColor(color);
+    show('settingsColorMsg');
+    save(dialog.dataset.colorUrl, { color: color }).then(function () {
+      savedColor = color;
+    }).catch(function (err) {
+      if (no !== colorNo) return;
+      applyColor(savedColor);
+      show('settingsColorMsg', false, err.message, true);
+    });
+  });
+
   // ---- 主題：先換給使用者看，沒存到再換回來 ----
   var root = document.documentElement, themeNo = 0;
   var savedTheme = dialog.querySelector('input[name="settingsTheme"]:checked').value;
@@ -146,6 +176,43 @@
       });
     });
   });
+
+  // ---- 修改密碼：規則都由後端檢查，才能做到目前的密碼不對時不提新密碼 ----
+  var passwordForm = document.getElementById('settingsPassword'), passwordTimer = 0;
+  // 只用 Google 登入的帳號沒有這個表單
+  if (passwordForm) {
+    var passwordToggle = document.getElementById('settingsPasswordToggle');
+    var passwordSubmit = passwordForm.querySelector('[type="submit"]');
+    var openPassword = function (isOpen) {
+      clearTimeout(passwordTimer);
+      passwordForm.reset();
+      passwordForm.hidden = !isOpen;
+      passwordToggle.setAttribute('aria-expanded', String(isOpen));
+      show('settingsPasswordMsg');
+      if (isOpen) passwordForm.elements.CurrentPassword.focus();
+    };
+    passwordToggle.addEventListener('click', function () { openPassword(passwordForm.hidden); });
+    document.getElementById('settingsPasswordCancel').addEventListener('click', function () { openPassword(false); });
+    dialog.addEventListener('close', function () { openPassword(false); });
+
+    passwordForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (passwordSubmit.disabled) return;
+      var fields = passwordForm.elements;
+      var data = { CurrentPassword: fields.CurrentPassword.value, NewPassword: fields.NewPassword.value, ConfirmPassword: fields.ConfirmPassword.value };
+      passwordSubmit.disabled = true;
+      show('settingsPasswordMsg');
+      save(passwordForm.action, data).then(function () {
+        show('settingsPasswordMsg', true, '', false, '✓ 已更新');
+        passwordTimer = setTimeout(function () { openPassword(false); }, 1200);
+      }, function (err) {
+        show('settingsPasswordMsg', false, err.message, true);
+      }).then(function () {
+        passwordForm.reset();
+        passwordSubmit.disabled = false;
+      });
+    });
+  }
 
   // ---- 時區 ----
   // 瀏覽器所在的時區不在選單裡就補上；存的時候由後端換成資料庫用的名稱

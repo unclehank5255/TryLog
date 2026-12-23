@@ -1,4 +1,5 @@
 ﻿using System.ComponentModel.DataAnnotations;
+using System.Web.Mvc;
 
 namespace TryLog.ViewModels.Account
 {
@@ -13,8 +14,10 @@ namespace TryLog.ViewModels.Account
         [StringLength(254, ErrorMessage = "Email 太長了")]
         public string Email { get; set; }
 
+        // 不放行的話，密碼含 <a 之類的字會變成錯誤頁，錯誤紀錄還會寫出密碼
+        [AllowHtml]
         [Required(ErrorMessage = "請輸入密碼")]
-        [StringLength(100, MinimumLength = 8, ErrorMessage = "密碼至少 8 個字元")]
+        [PasswordRule]
         [DataType(DataType.Password)]
         public string Password { get; set; }
 

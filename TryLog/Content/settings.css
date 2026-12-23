@@ -45,17 +45,32 @@
 .set-body section[data-section="look"] h4 { display: none; }
 
 .set-group { overflow: hidden; border-radius: 12px; background: var(--row-bg); }
+.set-msg + .set-group { margin-top: 12px; }
 .set-row { display: flex; align-items: center; gap: 12px; min-height: 46px; padding: 6px 14px; font-size: .92rem; }
-.set-row + .set-row { border-top: 1px solid var(--rule); }
+.set-row:not(:first-child) { border-top: 1px solid var(--rule); }
 .set-row > span:first-child { flex: none; min-width: 72px; }
 .set-row .avatar { width: 30px; height: 30px; margin-left: auto; font-size: 13px; }
+.set-change { flex: none; padding: 4px 0 4px 6px; border: 0; background: none; color: var(--blue); font-size: .88rem; }
+.set-colors { padding: 4px 14px 14px; }
+.set-colors small { display: block; margin-bottom: 10px; color: var(--faint); font-size: 12px; }
+.set-colors > div { display: flex; flex-wrap: wrap; gap: 10px; }
+.set-colors button { padding: 0; border: 0; font-size: 14px; }
+.set-colors button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--row-bg), 0 0 0 4px var(--blue); }
 .set-row em { min-width: 0; margin-left: auto; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--faint); font-style: normal; }
+.set-row em.wrap { white-space: normal; text-align: right; word-break: keep-all; }
 .set-row :is(input, select) { flex: 1; min-width: 0; padding: 8px 0; border: 0; border-radius: 6px; background: none; color: var(--text-2); font: inherit; text-align: right; }
 .set-row input:focus { outline: none; color: var(--text); }
 .set-row:has(input:focus) { box-shadow: inset 0 0 0 2px var(--blue); border-radius: 12px; }
 .set-row select { appearance: none; cursor: pointer; text-align-last: right; }
 .set-row select option { background: var(--main-bg); color: var(--text); }
 .set-row.pick { cursor: pointer; }
+button.set-row { width: 100%; border: 0; background: none; text-align: left; }
+button.set-row i { margin-left: auto; }
+.set-password { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-top: 1px solid var(--rule); }
+.set-password .input { border-radius: 10px; background: light-dark(#F6F5F2, #38383A); }
+.set-act { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 4px; }
+.set-act .set-msg { flex: 1; margin: 0; }
+.set-act .btn { flex: none; }
 .set-row.pick i { color: var(--dash); font-size: 1.2rem; font-style: normal; }
 .set-msg { margin: 6px 4px 0; color: var(--faint); font-size: .76rem; line-height: 1.6; }
 .set-msg:empty { display: none; }
@@ -86,6 +101,9 @@
   .set-body h4 { margin-top: 14px; }
   .set-body section[data-section="look"] h4 { display: block; }
   .set-body section + section { margin-top: 18px; border-top: 1px solid var(--rule); }
+  /* 9 個排一行，手機再窄就跟著縮小 */
+  .set-colors > div { display: grid; grid-template-columns: repeat(9, minmax(0, 28px)); justify-content: space-between; gap: 4px; }
+  .set-colors button { width: 100%; height: auto; aspect-ratio: 1; font-size: 12px; }
   /* 小於 16px 時，iPhone 點輸入框會自動放大整頁 */
   .set-row :is(input, select) { font-size: 16px; }
   .set-end { display: block; margin-top: 24px; }

@@ -13,6 +13,7 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;600;700&family=Nunito:wght@500;600;700;800&display=swap" rel="stylesheet">
     <link href="@Url.Asset("~/Content/app.css")" rel="stylesheet">
     <link href="@Url.Asset("~/Content/settings.css")" rel="stylesheet">
+    <link href="@Url.Asset("~/Content/password-eye.css")" rel="stylesheet">
     @RenderSection("Styles", required: false)
     <script>
         // 等 app.js 才收合的話，換頁時側邊欄會先展開再縮回去
@@ -68,6 +69,7 @@
     @Html.Partial("~/Views/Account/_TermsDialog.cshtml")
 
     <script src="@Url.Asset("~/Scripts/app.js")"></script>
+    <script src="@Url.Asset("~/Scripts/password-eye.js")"></script>
     <script src="@Url.Asset("~/Scripts/settings.js")"></script>
     @RenderSection("Scripts", required: false)
 </body>
