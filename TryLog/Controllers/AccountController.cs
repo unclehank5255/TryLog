@@ -39,6 +39,7 @@ namespace TryLog.Controllers
             {
                 return RedirectToAction("Index", "Home");
             }
+            ViewBag.IsAccountDeleted = TempData["AccountDeleted"] as bool? == true;
             return View(new LoginViewModel { ReturnUrl = returnUrl });
         }
 
@@ -85,6 +86,7 @@ namespace TryLog.Controllers
         /// <summary>登出目前這台裝置，回到登入頁。</summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
+        [SignedOutToLogin]
         public ActionResult Logout()
         {
             // 用 GET 的話，別的網站放一張 <img src="/Account/Logout"> 就能把人登出

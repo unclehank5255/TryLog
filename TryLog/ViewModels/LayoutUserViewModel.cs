@@ -1,10 +1,11 @@
 ﻿using System.Globalization;
 using TryLog.Models;
+using TryLog.ViewModels.Settings;
 
 namespace TryLog.ViewModels
 {
     /// <summary>
-    /// 登入後每一頁的版型都要用的使用者資料（側邊欄、頭像、深淺色）。
+    /// 登入後每一頁的版型都要用的使用者資料（側邊欄、頭像、深淺色、設定視窗）。
     /// 不直接把 AppUser 給版型，避免密碼雜湊那類欄位跑進畫面。
     /// </summary>
     public class LayoutUserViewModel
@@ -13,6 +14,8 @@ namespace TryLog.ViewModels
         public string Email { get; set; }
         public byte AvatarColor { get; set; }
         public ThemeName Theme { get; set; }
+        public bool HasPassword { get; set; }    // 只用 Google 登入的帳號是 false
+        public TimeZoneSettingViewModel TimeZone { get; set; }
 
         /// <summary>頭像上的字：名稱的第一個字。</summary>
         public string Initial

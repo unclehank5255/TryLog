@@ -10,6 +10,11 @@
     <a href="@Url.Action("Login", "Account")" class="active" aria-current="page">登入</a>
 </div>
 
+@if (ViewBag.IsAccountDeleted == true)
+{
+    <div class="msg ok" role="status">帳號和所有紀錄已刪除。</div>
+}
+
 @if (problem == "invalid")
 {
     <div class="msg error" role="alert">Email 或密碼不正確。</div>

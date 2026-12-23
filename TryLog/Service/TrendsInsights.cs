@@ -50,10 +50,12 @@ namespace TryLog.Service
             // 同一個目標的前一天是跳過，今天才算「休息後的隔天」
             ILookup<bool, Result> byRest = CountedResults().ToLookup(r =>
                 statusByGoal[r.GoalId].TryGetValue(r.Date.AddDays(-1), out CheckInStatus before) && before == CheckInStatus.Skipped);
+            List<Result> afterRest = byRest[true].ToList();
             return new TrendsRestInsightViewModel
             {
                 SkippedCount = statusByGoal.Values.Sum(days => days.Values.Count(s => s == CheckInStatus.Skipped)),
-                AfterRestPercent = DonePercent(byRest[true].ToList()),
+                AfterRestDayCount = DayCount(afterRest),
+                AfterRestPercent = DonePercent(afterRest),
                 UsualPercent = DonePercent(byRest[false].ToList())
             };
         }

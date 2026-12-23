@@ -88,7 +88,7 @@
         </section>
 
         <section class="card">
-            <h2>休息有沒有用@(RefTag(showRest && rest.SkippedCount < TrendsRestInsightViewModel.EnoughCount))</h2>
+            <h2>休息有沒有用@(RefTag(showRest && rest.AfterRestDayCount < TrendsRestInsightViewModel.EnoughDayCount))</h2>
             @if (showRest)
             {
                 <p class="ans">休息後的隔天，成功率 @Better(rest.AfterRestPercent, rest.UsualPercent) 比平常 @rest.UsualPercent%</p>
@@ -96,15 +96,15 @@
                     <div><span class="lab">休息後的隔天</span>@Bar(rest.AfterRestPercent.Value, null)<span class="v">@rest.AfterRestPercent%</span></div>
                     <div><span class="lab">平常</span>@Bar(rest.UsualPercent.Value, "dim")<span class="v">@rest.UsualPercent%</span></div>
                 </div>
-                <p class="foot">用 @dateRange 的 @rest.SkippedCount 次跳過計算：比較跳過後的隔天，和其他日子的成功率@(rest.SkippedCount < TrendsRestInsightViewModel.EnoughCount ? "・" + TrendsRestInsightViewModel.EnoughCount + " 次以上比較準" : "。")<br>@RateNote</p>
+                <p class="foot">用 @dateRange 的紀錄：跳過 @rest.SkippedCount 次，其中隔天有結果的 @rest.AfterRestDayCount 天@(rest.AfterRestDayCount < TrendsRestInsightViewModel.EnoughDayCount ? "・滿 " + TrendsRestInsightViewModel.EnoughDayCount + " 天比較準" : null)<br>@RateNote</p>
             }
             else
             {
-                int need = TrendsRestInsightViewModel.UnlockCount;
-                bool isCountReached = rest.SkippedCount >= need;
-                @LockBox(isCountReached ? "跳過的隔天和平常的日子都有 ✓ 或 ×，就能比較" : "跳過 " + need + " 次，就能比較「休息後的隔天」和平常",
-                    Math.Min(need, rest.SkippedCount) * 100 / need,
-                    isCountReached ? "已經跳過 " + rest.SkippedCount + " 次" : rest.SkippedCount + "／" + need + " 次跳過・" + TrendsRestInsightViewModel.EnoughCount + " 次以上比較準")
+                int need = TrendsRestInsightViewModel.UnlockDayCount;
+                bool isCountReached = rest.AfterRestDayCount >= need;
+                @LockBox(isCountReached ? "平常的日子也有 ✓ 或 ×，就能比較" : "跳過的隔天有 ✓ 或 × 滿 " + need + " 天，就能比較「休息後的隔天」和平常",
+                    Math.Min(need, rest.AfterRestDayCount) * 100 / need,
+                    "跳過 " + rest.SkippedCount + " 次，其中隔天有結果的 " + rest.AfterRestDayCount + (isCountReached ? " 天" : "／" + need + " 天・滿 " + TrendsRestInsightViewModel.EnoughDayCount + " 天比較準"))
             }
         </section>
     </div>

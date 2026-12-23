@@ -128,7 +128,7 @@
             <div class="in">
                 <div class="k">休息有沒有用</div>
                 <div>休息後的隔天，成功率 <b>@rest.AfterRestPercent%</b> 比平常 <b>@rest.UsualPercent%</b></div>
-                <div class="g">用 @rest.SkippedCount 次跳過計算@(rest.SkippedCount < TrendsRestInsightViewModel.EnoughCount ? FewData : null)</div>
+                <div class="g">跳過 @rest.SkippedCount 次，其中隔天有結果的 @rest.AfterRestDayCount 天@(rest.AfterRestDayCount < TrendsRestInsightViewModel.EnoughDayCount ? FewData : null)</div>
             </div>
         }
         if (experiment.IsUnlocked)
