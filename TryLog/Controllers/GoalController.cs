@@ -437,11 +437,10 @@ namespace TryLog.Controllers
         }
 
         /// <summary>在 Try、Log 的視窗刪掉某一天的照片；封存的目標也能刪。</summary>
-        [HttpPost]                  // 會改資料，所以用 POST
-        [ValidateAntiForgeryToken]  // 擋別的網站冒用你的登入來刪
+        [HttpPost]
+        [ValidateAntiForgeryToken]
         public async Task<ActionResult> DeleteRecordPhoto(CheckInKeyForm form)
         {
-            // 1. 收
             if (form == null || !ModelState.IsValid)
             {
                 return new HttpStatusCodeResult(HttpStatusCode.BadRequest);
@@ -449,27 +448,23 @@ namespace TryLog.Controllers
             int goalId = form.GoalId.Value;
             DateTime date = form.Date.Value.Date;
 
-            // 2. 撈：同一個目標、同一天、而且是本人的
             CheckIn record = await db.CheckIns
-                .SingleOrDefaultAsync(c => c.GoalId == goalId && c.Date == date && c.Goal.UserId == CurrentUser.Id);   // ①
+                .SingleOrDefaultAsync(c => c.GoalId == goalId && c.Date == date && c.Goal.UserId == CurrentUser.Id);
 
-            // 3. 擋
             if (record == null || record.PhotoPath == null)
             {
                 return HttpNotFound();
             }
 
-            // 4. 刪：先把路徑記下來，等一下刪檔案要用
             string path = record.PhotoPath;
-            record.PhotoPath = null;   // ③
+            record.PhotoPath = null;
             string error = await SaveCheckInAsync(record, DateTime.UtcNow);
             if (error != null)
             {
                 return Rejected(error);   // 資料庫沒存成功，檔案就不要刪
             }
-            new PhotoService().Delete(path);   // ④ 刪掉檔案
+            new PhotoService().Delete(path);
 
-            // 5. 回
             return new HttpStatusCodeResult(HttpStatusCode.NoContent);
         }
 

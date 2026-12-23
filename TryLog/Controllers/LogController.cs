@@ -3,10 +3,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Web;
 using System.Web.Mvc;
-
-using System;
 using System.Threading.Tasks;
-using System.Web.Mvc;
 using TryLog.Service;
 using TryLog.ViewModels.Logs;
 using TryLog.Models;
