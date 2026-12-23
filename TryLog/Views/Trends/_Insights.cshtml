@@ -17,7 +17,7 @@
     var rest = Model.RestInsight;
     var experiment = Model.ExperimentInsight;
     bool showMood = !isNewUser && mood.IsUnlocked;
-    bool showWeekday = !isNewUser && Model.UsedDayCount >= TrendsWeekdayInsightViewModel.UnlockDayCount && weekday.HasResult;
+    bool showWeekday = !isNewUser && Model.IsWeekdayUnlocked;
     bool showRest = !isNewUser && rest.IsUnlocked;
     bool showExperiment = !isNewUser && experiment.IsUnlocked;
 }

@@ -234,6 +234,7 @@
     <Compile Include="ViewModels\trends\TrendsRestInsightViewModel.cs" />
     <Compile Include="ViewModels\trends\TrendsWeekdayInsightViewModel.cs" />
     <Compile Include="ViewModels\trends\TrendsWeekdayViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsExportViewModel.cs" />
     <Compile Include="ViewModels\trends\TrendsGoalViewModel.cs" />
     <Compile Include="ViewModels\trends\TrendsGoalWeekViewModel.cs" />
     <Compile Include="ViewModels\trends\TrendsIndexViewModel.cs" />
@@ -269,6 +270,7 @@
     <Content Include="Content\log-export.css" />
     <Content Include="Content\record-days.css" />
     <Content Include="Content\trends.css" />
+    <Content Include="Content\trends-export.css" />
     <Content Include="Content\try.css" />
     <Content Include="Scripts\app.js" />
     <Content Include="Scripts\goal-checkin.js" />
@@ -342,6 +344,8 @@
     <Content Include="Views\Log\_GoalExport.cshtml" />
     <Content Include="Views\Trends\Index.cshtml" />
     <Content Include="Views\Trends\_Calendar.cshtml" />
+    <Content Include="Views\Trends\_Export.cshtml" />
+    <Content Include="Views\Trends\Export.cshtml" />
     <Content Include="Views\Trends\_Insights.cshtml" />
     <Content Include="Views\Trends\_LockBox.cshtml" />
   </ItemGroup>

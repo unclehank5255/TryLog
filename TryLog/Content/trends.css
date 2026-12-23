@@ -11,6 +11,13 @@
 .mlabel { height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: none; font-size: 15px; font-weight: 600; }
 .month a.mv:hover, .mlabel:hover { background: rgba(120, 120, 128, .2); }
 
+/* 匯出：次要動作，用灰底膠囊；手機改用「⋯」選單 */
+.tr-export { height: 40px; flex: none; }
+.tr-more { display: none; }
+#trendsMenu a { display: flex; padding: 9px 12px; border-radius: 6px; color: var(--text); font-size: 14.5px; text-decoration: none; }
+#trendsMenu a:hover { background: var(--fill); }
+#trendsMenu button:disabled { opacity: .45; cursor: not-allowed; }
+
 /* 選單跟著月份膠囊，不用 app.js 算的位置，所以要蓋掉它寫在 style 裡的 left、top */
 .mpick { position: absolute; top: calc(100% + 8px) !important; right: 0; left: auto !important; width: 264px; padding: 12px; border-radius: 14px; }
 .mp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
@@ -217,6 +224,11 @@ button.d:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
   .tr-head h1 { font-size: 34px; line-height: 1.15; letter-spacing: -.02em; }
   .tr-head .dk, .cal-card .dk { display: none; }
   .month { margin-left: 0; }
+  .tr-export { display: none; }
+  .tr-head h1 { padding-right: 52px; }
+  .tr-more { position: absolute; top: 0; right: 0; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--fill-2); color: var(--text); }
+  .tr-more .ic { width: 20px; height: 20px; }
+  #trendsMenu a { padding: 11px 12px; font-size: 15px; }
   .mlabel { flex: 1; }
   .mpick { left: 0 !important; width: auto; }
 

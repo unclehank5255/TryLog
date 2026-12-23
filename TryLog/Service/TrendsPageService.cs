@@ -18,6 +18,16 @@ namespace TryLog.Service
             this.db = db;
         }
 
+        /// <summary>「匯出總覽」的報告，資料跟 Trends 頁同一份。</summary>
+        public async Task<TrendsExportViewModel> BuildExportAsync(AppUser user, DateTime utcNow, DateTime month)
+        {
+            return new TrendsExportViewModel
+            {
+                Overview = await BuildIndexAsync(user, utcNow, month),
+                ExportDate = TimeZoneHelper.GetToday(user, utcNow)
+            };
+        }
+
         /// <summary>month 是要看的月份，傳那個月的哪一天都可以。</summary>
         public async Task<TrendsIndexViewModel> BuildIndexAsync(AppUser user, DateTime utcNow, DateTime month)
         {
@@ -68,6 +78,7 @@ namespace TryLog.Service
                 row.GoalId = goal.Id;
                 row.GoalName = goal.Name;
                 row.IsArchived = goal.ArchivedAt != null;
+                row.FrequencyText = GoalCalendar.FrequencyText(GoalCalendar.ScheduleOn(goal.Schedules, lastDay));
 
                 foreach (TrendsWeekViewModel week in model.Weeks)
                 {
@@ -169,16 +180,20 @@ namespace TryLog.Service
             model.ExperimentInsight = insights.BuildExperiment(attempts);
         }
 
-        // 月曆每天的紀錄。打卡查一次，再用日期分到每一天
+        // 每天的紀錄：月曆用 1 號到月底，匯出報告用整週。打卡查一次，再用日期分到每一天
         private async Task FillCalendarAsync(TrendsIndexViewModel model, AppUser user, DateTime today, List<Goal> goals,
             Dictionary<DateTime, byte> moodByDate, List<Attempt> attempts)
         {
             DateTime monthStart = model.Month;
             DateTime monthEnd = monthStart.AddMonths(1).AddDays(-1);
 
-            // 1. 撈：四張卡的打卡只有結果，範圍也是整週；這裡要心得和照片，範圍是 1 號到月底，所以另外查
+            // 第一週可能從上個月開始；最後一週可能比月底早結束，也可能跨到下個月
+            DateTime from = model.Weeks.First().WeekStart;
+            DateTime to = model.Weeks.Last().WeekEnd > monthEnd ? model.Weeks.Last().WeekEnd : monthEnd;
+
+            // 1. 撈：四張卡的打卡只有結果；這裡要心得和照片，範圍也比較大，所以另外查
             List<CheckIn> checkIns = await db.CheckIns.AsNoTracking()
-                .Where(c => c.Goal.UserId == user.Id && c.Date >= monthStart && c.Date <= monthEnd)
+                .Where(c => c.Goal.UserId == user.Id && c.Date >= from && c.Date <= to)
                 .ToListAsync();
 
             // 2. 分：同一個目標同一天只有一筆打卡（IX_Goal_Date），可以當鑰匙
@@ -186,7 +201,7 @@ namespace TryLog.Service
             ILookup<int, Attempt> attemptsByGoal = attempts.ToLookup(a => a.GoalId);
 
             // 3. 組：一天一筆
-            for (DateTime date = monthStart; date <= monthEnd; date = date.AddDays(1))
+            for (DateTime date = from; date <= to; date = date.AddDays(1))
             {
                 byte mood;
                 var day = new TrendsDayViewModel
@@ -196,7 +211,11 @@ namespace TryLog.Service
                     IsFuture = date > today,
                     Mood = moodByDate.TryGetValue(date, out mood) ? mood : (byte?)null
                 };
-                model.CalendarDays.Add(day);
+                if (date >= monthStart && date <= monthEnd)
+                {
+                    model.CalendarDays.Add(day);
+                }
+                model.Weeks.FirstOrDefault(w => w.WeekStart <= date && date <= w.WeekEnd)?.Days.Add(day);
                 if (day.IsFuture)
                 {
                     continue;

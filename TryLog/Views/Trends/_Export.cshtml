@@ -1,0 +1,278 @@
+﻿@using TryLog.Models
+@using TryLog.Service
+@using TryLog.ViewModels
+@using TryLog.ViewModels.Goals
+@using TryLog.ViewModels.Trends
+@model TrendsExportViewModel
+@{
+    TrendsIndexViewModel data = Model.Overview;
+    Func<DateTime, string> md = d => d.Month + "/" + d.Day;
+    Func<DateTime, string> ymd = d => d.Year + "/" + d.Month + "/" + d.Day;
+    // 「你的規律」的日期：跟這份報告的月份同一年就不寫年份
+    Func<DateTime, string> shortDate = d => d.Year == data.Month.Year ? md(d) : ymd(d);
+    string title = data.Month.Year + " 年 " + data.Month.Month + " 月";
+    const string FewData = "・資料還少，參考就好";
+
+    var finishedWeeks = data.Weeks.Where(w => !w.IsCurrent && w.TargetCount > 0).ToList();
+
+    var mood = data.MoodInsight;
+    var weekday = data.WeekdayInsight;
+    var rest = data.RestInsight;
+    var experiment = data.ExperimentInsight;
+    bool hasInsight = mood.IsUnlocked || data.IsWeekdayUnlocked || rest.IsUnlocked || experiment.IsUnlocked;
+}
+@* 第 1 部分：這個月的成績 *@
+<div class="paper">
+    <div class="head">
+        <div>
+            <h1>@title</h1>
+            <div class="g">
+                <div>@data.Goals.Count 個目標</div>
+                <div>@(finishedWeeks.Count == 0 ? "這個月還沒有結束的週" : "已結束的 " + finishedWeeks.Count + " 週（" + md(finishedWeeks.First().WeekStart) + "～" + md(finishedWeeks.Last().WeekEnd) + "）")@(data.UsedDayCount < 14 ? FewData : null)</div>
+            </div>
+        </div>
+        <div>
+            <b>完成率</b>
+            @if (data.Percent == null)
+            {
+                <div class="big">—</div>
+                <div class="g">這週結束後才會有完成率</div>
+            }
+            else
+            {
+                <div class="big">@data.Percent<small> %</small></div>
+                <div class="g">
+                    <div>做到 @data.DoneCount ÷ 應該做 @data.TargetCount 天・達標 @data.ReachedWeekCount／@data.FinishedWeekCount 週</div>
+                    <div>失敗 @data.MissedCount・跳過 @data.SkippedCount</div>
+                </div>
+            }
+        </div>
+    </div>
+
+    <h2>每週成績</h2>
+    <div class="scroll">
+        <table class="mt">
+            <thead>
+                <tr>
+                    <th class="gn" scope="col">目標</th>
+                    @foreach (var week in data.Weeks)
+                    {
+                        <th class="@(week.IsCurrent ? "cur" : null)" scope="col">@WeekRange(week, md)@if (week.IsCurrent)
+                        {<br>@:進行中
+                        }</th>
+                    }
+                    <th scope="col">完成率</th>
+                    <th scope="col">達標</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach (var goal in data.Goals)
+                {
+                    <tr>
+                        <th class="gn" scope="row">@goal.GoalName<small>@goal.FrequencyText@(goal.IsArchived ? "・已封存" : null)</small></th>
+                        @foreach (var week in goal.Weeks)
+                        {
+                            <td class="@(week.IsCurrent ? "cur" : week.IsReached ? "hit" : null)">@(week.TargetCount == 0 ? "不用做" : week.DoneCount + "／" + week.TargetCount)</td>
+                        }
+                        <td><b>@PercentText(goal.Percent)</b></td>
+                        <td>@ReachedText(goal.ReachedWeekCount, goal.FinishedWeekCount)</td>
+                    </tr>
+                }
+                <tr class="sum">
+                    <th class="gn" scope="row">每週合計</th>
+                    @foreach (var week in data.Weeks)
+                    {
+                        <td class="@(week.IsCurrent ? "cur" : null)">@PercentText(week.Percent)</td>
+                    }
+                    <td><b>@PercentText(data.Percent)</b></td>
+                    <td>@ReachedText(data.ReachedWeekCount, data.FinishedWeekCount)</td>
+                </tr>
+            </tbody>
+        </table>
+    </div>
+    <p class="hint">綠色粗體是達標的週。一週算在星期日的那個月；進行中的週不算進完成率。</p>
+
+    @* 第 2 部分：你的規律。還鎖著的不列，全部鎖著就整段不顯示 *@
+    @if (hasInsight)
+    {
+        <div class="ins-head">
+            <h2>你的規律</h2>
+            <div class="g">用 @shortDate(data.FirstCheckInDate.Value) 到今天的全部紀錄計算，不是只看這個月</div>
+        </div>
+        if (mood.IsUnlocked)
+        {
+            <div class="in">
+                <div class="k">心情和結果</div>
+                <div>心情不錯的日子，成功率 <b>@mood.GoodPercent%</b> 比 <b>@mood.BadPercent%</b></div>
+                <div class="g">用有記心情的 @mood.MoodDayCount 天計算@(mood.MoodDayCount < TrendsMoodInsightViewModel.EnoughDayCount ? FewData : null)</div>
+            </div>
+        }
+        if (data.IsWeekdayUnlocked)
+        {
+            var worst = weekday.Days.Where(d => d.IsWorst).ToList();
+            <div class="in">
+                <div class="k">星期幾最容易失敗</div>
+                @if (worst.Count > 0)
+                {
+                    <div><b>@string.Join("、", worst.Select(d => "週" + d.Name))</b>失敗最多（@worst[0].MissedPercent%）</div>
+                }
+                else
+                {
+                    <div>@(weekday.HasMissed ? "每天差不多，沒有特別容易失敗的那天" : "這段時間都沒失敗")</div>
+                }
+                <div class="g">用 @shortDate(data.FirstCheckInDate.Value)～@shortDate(Model.ExportDate) 的紀錄計算@(data.UsedDayCount < TrendsWeekdayInsightViewModel.EnoughDayCount ? FewData : null)</div>
+            </div>
+        }
+        if (rest.IsUnlocked)
+        {
+            <div class="in">
+                <div class="k">休息有沒有用</div>
+                <div>休息後的隔天，成功率 <b>@rest.AfterRestPercent%</b> 比平常 <b>@rest.UsualPercent%</b></div>
+                <div class="g">用 @rest.SkippedCount 次跳過計算@(rest.SkippedCount < TrendsRestInsightViewModel.EnoughCount ? FewData : null)</div>
+            </div>
+        }
+        if (experiment.IsUnlocked)
+        {
+            <div class="in">
+                <div class="k">實驗有沒有幫助</div>
+                @if (experiment.ComparedGoalCount > 0)
+                {
+                    <div>評估過方法的 @experiment.ComparedGoalCount 個目標裡，<b>@experiment.BetterGoalCount</b> 個比沒有方法時好@(experiment.EvaluatedAttemptCount < TrendsExperimentInsightViewModel.EnoughCount ? FewData : null)</div>
+                }
+                else
+                {
+                    <div>還沒有評估完、可以跟沒有方法時比的方法</div>
+                }
+                @foreach (string line in experiment.Goals.Select(LatestComparison).Where(t => t != null))
+                {
+                    <div class="g">@line</div>
+                }
+            </div>
+        }
+    }
+
+    <p class="g end">匯出日期 @ymd(Model.ExportDate)・TryLog</p>
+</div>
+
+@* 第 3 部分：每日紀錄，從新的一頁開始；勾選框由 log-export.js 控制顯示 *@
+<div class="paper days" id="days">
+    <div class="top">@title・@ymd(Model.ExportDate) 匯出</div>
+    <div class="days-head">
+        <h2>每日紀錄</h2>
+        <span class="lg">✓ 成功　× 沒做到　— 跳過　空白是沒記錄</span>
+    </div>
+    <p class="hint">多做的和沒排的日子也會列 ✓，但不算進成績。</p>
+    @foreach (var week in data.Weeks)
+    {
+        // 那一週看得到的目標：這一週有任何一天列到就算
+        var goals = week.Days.SelectMany(d => d.Goals).GroupBy(g => g.GoalId).Select(g => g.First()).ToList();
+        if (goals.Count == 0)
+        {
+            continue;
+        }
+        <section class="b">
+            <div class="wk">
+                <h3>@md(week.WeekStart)～@md(week.WeekEnd)@(week.IsCurrent ? "（進行中）" : null)</h3>
+                <div class="scroll">
+                    <table class="dt">
+                        <thead>
+                            <tr>
+                                <th class="gn"></th>
+                                @foreach (var day in week.Days)
+                                {
+                                    <th scope="col">@md(day.Date)<br>（@GoalCalendar.WeekdayNames[GoalCalendar.WeekdayIndex(day.Date)]）</th>
+                                }
+                            </tr>
+                        </thead>
+                        <tbody>
+                            <tr>
+                                <th class="gn" scope="row">心情</th>
+                                @foreach (var day in week.Days)
+                                {
+                                    <td>@(day.Mood == null ? null : MoodDayViewModel.Labels[day.Mood.Value - 1])</td>
+                                }
+                            </tr>
+                            @foreach (var goal in goals)
+                            {
+                                <tr>
+                                    <th class="gn" scope="row">@goal.GoalName</th>
+                                    @foreach (var day in week.Days)
+                                    {
+                                        <td class="mk">@Mark(day.Goals.FirstOrDefault(g => g.GoalId == goal.GoalId))</td>
+                                    }
+                                </tr>
+                            }
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+            @foreach (var day in week.Days)
+            {
+                foreach (var goal in day.Goals)
+                {
+                    bool hasNote = !string.IsNullOrWhiteSpace(goal.Note);
+                    if (hasNote || goal.PhotoPath != null)
+                    {
+                        <div class="n"><span>@md(day.Date)</span><p>@goal.GoalName：@(hasNote ? goal.Note + (goal.PhotoPath != null ? "（有照片）" : null) : "有照片")</p></div>
+                    }
+                }
+            }
+        </section>
+    }
+</div>
+
+@functions {
+    static string PercentText(int? percent)
+    {
+        return percent == null ? "—" : percent + "%";
+    }
+
+    static string ReachedText(int reachedCount, int finishedCount)
+    {
+        return finishedCount == 0 ? "—" : reachedCount + "／" + finishedCount + " 週";
+    }
+
+    // 每個目標只寫最新的一組比較，完整歷史在 Log 的匯出；沒有可以比的對象就不列
+    static string LatestComparison(TrendsExperimentGoalViewModel goal)
+    {
+        var current = goal.Attempts.Last();
+        var previous = goal.Attempts.Count > 1 ? goal.Attempts[goal.Attempts.Count - 2] : null;
+        if (previous == null && goal.BaselinePercent == null)
+        {
+            return null;
+        }
+
+        string text = goal.GoalName + "：目前的方法 " + current.Percent + "%" + EarlyMark(current)
+            + (previous != null
+                ? " 比上一個 " + previous.Percent + "%" + EarlyMark(previous)
+                : " 比沒有方法時 " + goal.BaselinePercent + "%" + (goal.BaselineDayCount < 7 ? "（只有 " + goal.BaselineDayCount + " 天，參考就好）" : null));
+        return text + (current.Status == AttemptStatus.InProgress ? "（還在試）" : current.Status == AttemptStatus.Pending ? "（待評估）" : null);
+    }
+
+    static string EarlyMark(TrendsExperimentAttemptViewModel attempt)
+    {
+        return attempt.IsEarlyEvaluated ? "（參考就好）" : null;
+    }
+}
+
+@* 欄位太窄時只在「～」後面換行，日期不會從中間斷開 *@
+@helper WeekRange(TrendsWeekViewModel week, Func<DateTime, string> md)
+{
+    <span class="nb">@md(week.WeekStart)～</span><wbr><span class="nb">@md(week.WeekEnd)</span>
+}
+
+@helper Mark(TrendsDayGoalViewModel goal)
+{
+    switch (goal == null ? null : goal.Status)
+    {
+        case CheckInStatus.Done:
+            <span class="yes">✓</span>
+            break;
+        case CheckInStatus.Missed:
+            <span class="no">×</span>
+            break;
+        case CheckInStatus.Skipped:
+            <span class="skip">—</span>
+            break;
+    }
+}

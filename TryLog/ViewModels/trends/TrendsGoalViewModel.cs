@@ -9,6 +9,7 @@ namespace TryLog.ViewModels.Trends
         public int GoalId { get; set; }
         public string GoalName { get; set; }
         public bool IsArchived { get; set; }        // 封存的也照算，名稱旁要標示
+        public string FrequencyText { get; set; }   // 匯出報告用，例如「一週 3 天」；看最後一週的設定
 
         // 以下都只加已經結束的週
         public int DoneCount { get; set; }

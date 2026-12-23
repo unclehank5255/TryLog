@@ -18,6 +18,9 @@ namespace TryLog.ViewModels.Trends
         public DateTime? FirstCheckInDate { get; set; }    // 最早有結果的打卡日期；沒打過卡是 null
         public int UsedDayCount { get; set; }              // 從 FirstCheckInDate 到今天幾天，頭尾都算；沒打過卡是 0
 
+        // 沒打過卡，或這個月沒有要做的目標，就沒有東西可以匯出
+        public bool CanExport { get { return FirstCheckInDate != null && Goals.Count > 0; } }
+
         // 卡 1：做得怎樣（只算已經結束的週）
         public int DoneCount { get; set; }          // 36
         public int TargetCount { get; set; }        // 48
@@ -45,6 +48,10 @@ namespace TryLog.ViewModels.Trends
         // 你的規律：用全部紀錄算，不跟著 Month 換
         public TrendsMoodInsightViewModel MoodInsight { get; set; } = new TrendsMoodInsightViewModel();
         public TrendsWeekdayInsightViewModel WeekdayInsight { get; set; } = new TrendsWeekdayInsightViewModel();
+        public bool IsWeekdayUnlocked
+        {
+            get { return UsedDayCount >= TrendsWeekdayInsightViewModel.UnlockDayCount && WeekdayInsight.HasResult; }
+        }
         public TrendsRestInsightViewModel RestInsight { get; set; } = new TrendsRestInsightViewModel();
         public TrendsExperimentInsightViewModel ExperimentInsight { get; set; } = new TrendsExperimentInsightViewModel();
     }

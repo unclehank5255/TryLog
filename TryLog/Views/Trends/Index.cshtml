@@ -9,6 +9,7 @@
     Func<DateTime, string> md = d => d.Month + "/" + d.Day;
     Func<DateTime, string> monthUrl = m => Url.Action("Index", "Trends", new { month = m.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture) });
     string monthName = Model.Month.Month + " 月";
+    string exportUrl = Url.Action("Export", "Trends", new { month = Model.Month.ToString("yyyy-MM", System.Globalization.CultureInfo.InvariantCulture) });
 
     // 新使用者全部鎖頭；打過卡但這個月沒有目標要做，寫一句說明
     bool isNewUser = Model.FirstCheckInDate == null;
@@ -101,6 +102,27 @@
             <p class="mp-note">@(isNewUser ? "還沒有打卡紀錄" : "第一個目標在 " + Model.FirstMonth.Year + " 年 " + Model.FirstMonth.Month + " 月開始，之前沒有資料")</p>
         </div>
     </div>
+    @* 匯出：電腦是按鈕，手機收進右上角「⋯」；沒有東西可以匯出就不能按 *@
+    @if (Model.CanExport)
+    {
+        <a class="btn tr-export" href="@exportUrl" target="_blank" rel="noopener">匯出總覽</a>
+    }
+    else
+    {
+        <button type="button" class="btn tr-export" disabled>匯出總覽</button>
+    }
+    <button type="button" class="tr-more" data-menu="trendsMenu" data-menu-align="end" aria-haspopup="menu" aria-expanded="false" aria-label="更多選項"><svg class="ic" aria-hidden="true"><use href="#i-dots" /></svg></button>
+</div>
+
+<div class="menu" id="trendsMenu" role="menu" hidden>
+    @if (Model.CanExport)
+    {
+        <a role="menuitem" href="@exportUrl" target="_blank" rel="noopener">匯出總覽</a>
+    }
+    else
+    {
+        <button type="button" role="menuitem" disabled>匯出總覽</button>
+    }
 </div>
 
 @if (isNewUser)
