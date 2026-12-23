@@ -4,6 +4,7 @@ using System.Data.Entity;
 using System.Data.Entity.Infrastructure;
 using System.Linq;
 using System.Net;
+using System.Text;
 using System.Threading.Tasks;
 using System.Web;
 using System.Web.Mvc;
@@ -468,6 +469,23 @@ namespace TryLog.Controllers
             return new HttpStatusCodeResult(HttpStatusCode.NoContent);
         }
 
+
+        /// <summary>下載目標提醒的 .ics；不是自己的、已封存或沒設提醒時間的都當作不存在。</summary>
+        [HttpGet]
+        public async Task<ActionResult> Calendar(int id)
+        {
+            Goal goal = await FindGoalAsync(id);
+            DateTime utcNow = DateTime.UtcNow;
+            GoalReminderEvent reminder = goal == null
+                ? null
+                : GoalReminderEvent.For(goal, TimeZoneHelper.GetToday(CurrentUser, utcNow));
+            if (reminder == null)
+            {
+                return HttpNotFound();
+            }
+
+            return File(Encoding.UTF8.GetBytes(reminder.ToIcs(utcNow)), "text/calendar; charset=utf-8", "trylog-" + goal.Id + ".ics");
+        }
 
         /// <summary>給本人看某一天的照片。</summary>
         [HttpGet]

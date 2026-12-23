@@ -190,6 +190,7 @@
     <Compile Include="Service\EmailSender.cs" />
     <Compile Include="Service\GoalCalendar.cs" />
     <Compile Include="Service\GoalPageService.cs" />
+    <Compile Include="Service\GoalReminderEvent.cs" />
     <Compile Include="Service\LogPageService.cs" />
     <Compile Include="Service\PasswordHasher.cs" />
     <Compile Include="Service\PhotoService.cs" />

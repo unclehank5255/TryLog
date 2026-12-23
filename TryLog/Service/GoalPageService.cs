@@ -272,6 +272,7 @@ namespace TryLog.Service
                 .Select(i => BuildCell(goal, byDate, weekStart.AddDays(i), today))
                 .ToList();
             GoalSchedule latest = LatestSchedule(goal);
+            GoalReminderEvent reminder = GoalReminderEvent.For(goal, today);
 
             var row = new GoalRowViewModel
             {
@@ -282,6 +283,8 @@ namespace TryLog.Service
                 EditDaysPerWeek = latest.DaysPerWeek ?? GoalCalendar.DaysInWeek,
                 EditWeekdays = latest.Weekdays,
                 ArchiveMessage = ArchiveMessageFor(attempt, status, today),
+                CalendarText = reminder?.Text,
+                GoogleCalendarUrl = reminder?.GoogleUrl,
                 IsPinned = goal.IsPinned,
                 StartDate = goal.StartDate,
                 HasStarted = goal.StartDate <= today,

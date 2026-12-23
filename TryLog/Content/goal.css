@@ -346,6 +346,16 @@ dialog.confirm { width: min(420px, calc(100% - 32px)); }
 .btn.danger { background: light-dark(#FDF1EF, #3A2420); color: var(--no); }
 .dlg-foot .btn.danger { background: light-dark(#FDF1EF, #3A2420); }
 
+/* ---- 加到行事曆 ---- */
+.cal { padding-bottom: 20px; }
+.cal > p { margin: 0; }
+.cal b { display: block; overflow-wrap: anywhere; }
+.cal span { color: var(--text-2); font-size: .88rem; }
+.cal-btns { display: flex; flex-wrap: wrap; gap: 8px; margin: 14px 0; }
+.cal-btns .btn:not(.primary) { background: var(--dlg-fill); }
+.cal .remind-again { background: light-dark(#FFF3E0, #3A2E1C); }
+.cal .hint { margin-top: 8px; }
+
 @media (max-width: 680px) and (pointer: coarse) {
   .banner .split { gap: 0; }
   .banner .split .btn { border-radius: 50%; }

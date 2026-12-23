@@ -142,12 +142,21 @@
     $('archiveDialog').showModal();
   }
 
+  function openCalendar(d) {
+    $('calendarName').textContent = d.goalName;
+    $('calendarText').textContent = d.calendarText;
+    $('calendarGoogle').href = d.calendarGoogle;
+    $('calendarIcs').href = d.calendarIcs;
+    $('calendarDialog').showModal();
+  }
+
   // 用捕捉階段先記下是哪一列、換好「釘選」字樣，app.js 量選單寬度時才是對的
   document.addEventListener('click', function (e) {
     var more = e.target.closest('.more[data-menu]');
     if (!more) return;
     menuRow = more.closest('tr');
     $('goalMenu').querySelector('[data-act="pin"]').textContent = menuRow.dataset.pinned === 'true' ? '取消釘選' : '釘選';
+    $('goalMenu').querySelector('[data-act="calendar"]').hidden = !menuRow.dataset.calendarGoogle;
   }, true);
 
   $('goalMenu').addEventListener('click', function (e) {
@@ -158,6 +167,7 @@
     switch (b.dataset.act) {
       case 'pin': submitAction('pin', d.goalId); break;
       case 'edit': openEdit(menuRow); break;
+      case 'calendar': openCalendar(d); break;
       case 'archive':
         if (d.archive) confirmArchive(d.goalId, d.goalName, d.archive);
         else submitAction('archive', d.goalId);
