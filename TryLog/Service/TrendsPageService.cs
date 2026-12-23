@@ -136,7 +136,102 @@ namespace TryLog.Service
                 }
             }
 
+            await FillCalendarAsync(model, user, today, goals);
             return model;
+        }
+
+        // 月曆每天的紀錄。打卡、心情、方法各查一次，再用日期分到每一天
+        private async Task FillCalendarAsync(TrendsIndexViewModel model, AppUser user, DateTime today, List<Goal> goals)
+        {
+            DateTime monthStart = model.Month;
+            DateTime monthEnd = monthStart.AddMonths(1).AddDays(-1);
+
+            // 1. 撈：四張卡的打卡只有結果，範圍也是整週；這裡要心得和照片，範圍是 1 號到月底，所以另外查
+            List<CheckIn> checkIns = await db.CheckIns.AsNoTracking()
+                .Where(c => c.Goal.UserId == user.Id && c.Date >= monthStart && c.Date <= monthEnd)
+                .ToListAsync();
+            Dictionary<DateTime, byte> moodByDate = await db.DailyMoods
+                .Where(m => m.UserId == user.Id && m.Date >= monthStart && m.Date <= monthEnd)
+                .ToDictionaryAsync(m => m.Date, m => m.Mood);
+            List<Attempt> attempts = await db.Attempts.AsNoTracking()
+                .Where(a => a.Goal.UserId == user.Id)
+                .ToListAsync();
+
+            // 2. 分：同一個目標同一天只有一筆打卡（IX_Goal_Date），可以當鑰匙
+            var checkInByKey = checkIns.ToDictionary(c => Tuple.Create(c.GoalId, c.Date));
+            ILookup<int, Attempt> attemptsByGoal = attempts.ToLookup(a => a.GoalId);
+
+            // 3. 組：一天一筆
+            for (DateTime date = monthStart; date <= monthEnd; date = date.AddDays(1))
+            {
+                byte mood;
+                var day = new TrendsDayViewModel
+                {
+                    Date = date,
+                    IsToday = date == today,
+                    IsFuture = date > today,
+                    Mood = moodByDate.TryGetValue(date, out mood) ? mood : (byte?)null
+                };
+                model.CalendarDays.Add(day);
+                if (day.IsFuture)
+                {
+                    continue;
+                }
+
+                foreach (Goal goal in goals)
+                {
+                    CheckIn checkIn;
+                    checkInByKey.TryGetValue(Tuple.Create(goal.Id, date), out checkIn);
+                    TrendsDayGoalViewModel row = BuildDayGoal(goal, checkIn, attemptsByGoal[goal.Id], date, today);
+
+                    // 從開始日列到封存那天；有紀錄的一定列
+                    bool isActive = date >= goal.StartDate
+                        && (goal.ArchivedAt == null || date <= TimeZoneHelper.GetLocalNow(user, goal.ArchivedAt.Value).Date);
+                    if (isActive || row.HasRecord)
+                    {
+                        day.Goals.Add(row);
+                    }
+                }
+            }
+        }
+
+        // 一個目標在 date 那天的紀錄和方法；checkIn 可以是 null
+        private static TrendsDayGoalViewModel BuildDayGoal(Goal goal, CheckIn checkIn, IEnumerable<Attempt> attempts, DateTime date, DateTime today)
+        {
+            GoalSchedule schedule = GoalCalendar.ScheduleOn(goal.Schedules, date);
+            bool isWeeklyCount = schedule != null && schedule.FrequencyType == FrequencyType.DaysPerWeek
+                && (schedule.DaysPerWeek ?? GoalCalendar.DaysInWeek) < GoalCalendar.DaysInWeek;
+
+            var row = new TrendsDayGoalViewModel
+            {
+                GoalId = goal.Id,
+                GoalName = goal.Name,
+                IsArchived = goal.ArchivedAt != null,
+                Status = checkIn?.Status,
+                Note = checkIn?.Note,
+                PhotoPath = checkIn?.PhotoPath,
+                FrequencyText = GoalCalendar.FrequencyText(schedule),
+                CanSkip = isWeeklyCount || !GoalCalendar.IsScheduled(schedule, date)
+            };
+
+            // 先看那天在不在方法期間；不在的話，前一個方法有用才算沿用
+            Attempt attempt = CheckInRules.AttemptOn(attempts, date);
+            if (attempt == null)
+            {
+                Attempt previous = GoalCalendar.CurrentAttempt(attempts, date);
+                row.HasPreviousAttempt = previous != null;
+                if (previous != null && previous.Result == AttemptResult.Useful)
+                {
+                    attempt = previous;
+                    row.IsAdopted = true;
+                }
+            }
+            if (attempt != null)
+            {
+                row.AttemptContent = attempt.Content;
+                row.IsCurrentAttempt = attempt == GoalCalendar.CurrentAttempt(attempts, today);
+            }
+            return row;
         }
 
         // 月份切換的範圍，和使用者打卡了幾天

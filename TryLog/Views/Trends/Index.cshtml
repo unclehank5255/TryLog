@@ -47,6 +47,7 @@
     var quote = quotes[new Random().Next(quotes.Length)];
 }
 @section Styles {
+    <link href="@Url.Asset("~/Content/record-days.css")" rel="stylesheet">
     <link href="@Url.Asset("~/Content/trends.css")" rel="stylesheet">
 }
 
@@ -171,7 +172,7 @@
             }
             if (showCrossNote)
             {
-                <div class="monthnote">@(md(lastWeekStart) + (lastWeekStart == monthEnd ? null : "～" + md(monthEnd))) 那週在 @md(lastWeekEnd) 才結束，所以算在 @lastWeekEnd.Month 月。</div>
+                <div class="monthnote">@(md(lastWeekStart) + (lastWeekStart == monthEnd ? null : "～" + md(monthEnd))) 那週在 @md(lastWeekEnd) 才結束，所以算在 @lastWeekEnd.Month 月。月曆上這幾天還是照日期顯示在 @(monthName)。</div>
             }
         }
     </section>
@@ -233,6 +234,8 @@
             <p class="foot">@(hasCurrentWeek ? "每格一週；虛線格是這週，還沒結束不算。" : "每格一週；這個月已經結束，每週都算。")</p>
         }
     </section>
+
+    @Html.Partial("_Calendar", Model)
 
     <div class="card combo">
         <section>

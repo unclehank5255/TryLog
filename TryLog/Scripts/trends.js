@@ -25,3 +25,111 @@
   document.querySelector('[data-menu="monthMenu"]').addEventListener('click', showSelectedYear);
   showSelectedYear();
 })();
+
+// 月曆：點日期換當日明細、展開沒記錄的目標、放大和刪除照片。
+(function () {
+  var side = document.getElementById('dayside');
+  var cells = Array.prototype.slice.call(document.querySelectorAll('button.d'));
+  var dialog = document.getElementById('photoDialog');
+  var big = document.getElementById('photoBig');
+  var del = document.getElementById('photoDelete');
+  var error = document.getElementById('photoError');
+  var thumb = null;
+
+  function boxOf(day) { return side.querySelector('.daybox[data-day="' + day + '"]'); }
+
+  function updateFade(scroll) {
+    scroll.parentElement.classList.toggle('more-below', scroll.scrollHeight - scroll.scrollTop - scroll.clientHeight > 4);
+  }
+  function updateOpenFade() {
+    var scroll = side.querySelector('.daybox:not([hidden]) .dayscroll');
+    if (scroll) updateFade(scroll);
+  }
+
+  function setMore(button, open) {
+    button.setAttribute('aria-expanded', open);
+    button.nextElementSibling.hidden = !open;
+  }
+
+  function pick(cell) {
+    cells.forEach(function (c) {
+      c.classList.toggle('sel', c === cell);
+      c.setAttribute('aria-pressed', c === cell);
+    });
+    var hint = side.querySelector('.dayhint');
+    if (hint) hint.hidden = true;
+    side.querySelectorAll('.daybox').forEach(function (b) { b.hidden = b.dataset.day !== cell.dataset.day; });
+    // 換一天，展開的就收回去，也捲回最上面
+    var box = boxOf(cell.dataset.day), more = box.querySelector('.grmore');
+    if (more) setMore(more, false);
+    box.querySelector('.dayscroll').scrollTop = 0;
+    updateOpenFade();
+  }
+
+  cells.forEach(function (c) { c.addEventListener('click', function () { if (!c.classList.contains('sel')) pick(c); }); });
+  side.querySelectorAll('.dayscroll').forEach(function (s) { s.addEventListener('scroll', function () { updateFade(s); }); });
+  addEventListener('resize', updateOpenFade);
+  updateOpenFade();
+
+  side.addEventListener('click', function (e) {
+    var more = e.target.closest('.grmore');
+    if (more) {
+      setMore(more, more.getAttribute('aria-expanded') !== 'true');
+      updateOpenFade();
+      return;
+    }
+    var t = e.target.closest('.pthumb');
+    if (!t) return;
+    thumb = t;
+    document.getElementById('photoTitle').textContent = t.dataset.title;
+    big.src = t.dataset.src;
+    big.alt = t.dataset.title;
+    error.hidden = true;
+    setSure(false);
+    dialog.showModal();
+  });
+
+  // ---- 刪除要按兩次，第二次才送出 ----
+  function setSure(sure) {
+    del.classList.toggle('sure', sure);
+    del.textContent = sure ? '確定刪除？再按一次' : '刪除照片';
+  }
+
+  function sendDelete(goalId, date) {
+    var body = new URLSearchParams({ GoalId: goalId, Date: date });
+    // 版面的登出表單一定有 token
+    body.append('__RequestVerificationToken', document.querySelector('input[name="__RequestVerificationToken"]').value);
+    return fetch(side.dataset.deletePhotoUrl, { method: 'POST', body: body, credentials: 'same-origin' }).then(function (res) {
+      if (res.status === 204) return;
+      if (res.redirected) throw new Error('登入過期了，請重新登入');
+      if (res.status === 404) throw new Error('找不到這張照片，請重新整理再看一次');
+      throw new Error('沒有刪掉，請再試一次');
+    }, function () { throw new Error('連不上網路，請再試一次'); });
+  }
+
+  del.addEventListener('click', function () {
+    if (!del.classList.contains('sure')) {
+      error.hidden = true;
+      setSure(true);
+      return;
+    }
+    // 送出後可能先關掉視窗又點開別張，所以記住這次刪的是哪一張
+    var target = thumb, box = target.closest('.daybox');
+    del.disabled = true;
+    sendDelete(target.dataset.goalId, box.dataset.day).then(function () {
+      target.remove();
+      // 那天沒有別的照片了，月曆格子的相機也要拿掉
+      if (!box.querySelector('.pthumb')) {
+        var cam = document.querySelector('button.d[data-day="' + box.dataset.day + '"] .cam');
+        if (cam) cam.remove();
+      }
+      if (thumb === target) dialog.close();
+      updateOpenFade();
+    }, function (err) {
+      if (thumb !== target) return;
+      setSure(false);
+      error.textContent = err.message;
+      error.hidden = false;
+    }).then(function () { del.disabled = false; });
+  });
+})();
