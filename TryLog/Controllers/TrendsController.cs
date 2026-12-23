@@ -28,7 +28,7 @@ namespace TryLog.Controllers
             TrendsIndexViewModel model = await service.BuildIndexAsync(CurrentUser, utcNow, selected);
 
             // 3. 回：畫面還沒做，先印成文字檢查；之後換成 return View(model);
-            return Content(Newtonsoft.Json.JsonConvert.SerializeObject(model, Newtonsoft.Json.Formatting.Indented), "application/json");
+            return View(model);
         }
     }
 }

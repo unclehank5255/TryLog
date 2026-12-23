@@ -33,7 +33,7 @@
             <a href="@Url.Action("Index", "Goal")" class="@(nav == "goal" ? "on" : null)" title="目標"><svg class="ic" aria-hidden="true"><use href="#i-goal" /></svg><span>Goal<small>目標</small></span></a>
             <a href="@Url.Action("Index", "Try")" class="@(nav == "try" ? "on" : null)" title="嘗試"><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg><span>Try<small>嘗試</small></span></a>
             <a href="@Url.Action("Index", "Log")" class="@(nav == "log" ? "on" : null)" title="紀錄"><svg class="ic" aria-hidden="true"><use href="#i-log" /></svg><span>Log<small>紀錄</small></span></a>
-            <span class="off" title="Trends 頁還沒開放"><svg class="ic" aria-hidden="true"><use href="#i-trends" /></svg><span>Trends<small>趨勢</small></span></span>
+            <a href="@Url.Action("Index", "Trends")" class="@(nav == "trends" ? "on" : null)" title="趨勢"><svg class="ic" aria-hidden="true"><use href="#i-trends" /></svg><span>Trends<small>趨勢</small></span></a>
         </div>
 
         <div class="side-user">
@@ -53,7 +53,7 @@
         <a href="@Url.Action("Index", "Goal")" class="@(nav == "goal" ? "on" : null)"><svg class="ic" aria-hidden="true"><use href="#i-goal" /></svg>Goal</a>
         <a href="@Url.Action("Index", "Try")" class="@(nav == "try" ? "on" : null)"><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg>Try</a>
         <a href="@Url.Action("Index", "Log")" class="@(nav == "log" ? "on" : null)"><svg class="ic" aria-hidden="true"><use href="#i-log" /></svg>Log</a>
-        <span class="off"><svg class="ic" aria-hidden="true"><use href="#i-trends" /></svg>Trends</span>
+        <a href="@Url.Action("Index", "Trends")" class="@(nav == "trends" ? "on" : null)"><svg class="ic" aria-hidden="true"><use href="#i-trends" /></svg>Trends</a>
         <button type="button" data-menu="userMenu" aria-haspopup="menu" aria-expanded="false"><span class="avatar av-@me.AvatarColor">@me.Initial</span>帳號</button>
     </nav>
 

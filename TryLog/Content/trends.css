@@ -1,0 +1,116 @@
+﻿/* Trends 頁：月份切換、四張卡、鎖頭和空月份。 */
+
+/* ---- 標題和月份 ---- */
+.tr-head { position: sticky; top: 0; z-index: 10; display: flex; align-items: center; gap: 14px; margin-bottom: 16px; padding: 8px 0 12px; background: var(--bg); }
+.tr-head h1 { margin: 0; font-size: 24px; font-weight: 700; letter-spacing: -.01em; }
+.tr-head p { margin: 4px 0 0; color: var(--faint); font-size: 15px; }
+.tr-head cite { margin-left: 8px; color: light-dark(#8E8E93, #8D8D92); font-size: 13.5px; font-style: normal; white-space: nowrap; }
+.month { position: relative; flex: none; height: 40px; display: flex; align-items: center; margin-left: auto; padding: 2px 4px; border-radius: 999px; background: light-dark(#EEEAE5, #2C2C2E); }
+.month .mv { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; color: var(--blue); font-size: 16px; text-decoration: none; }
+.month span.mv { opacity: .35; cursor: not-allowed; }
+.mlabel { height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: none; font-size: 15px; font-weight: 600; }
+.month a.mv:hover, .mlabel:hover { background: rgba(120, 120, 128, .2); }
+
+/* 選單跟著月份膠囊，不用 app.js 算的位置，所以要蓋掉它寫在 style 裡的 left、top */
+.mpick { position: absolute; top: calc(100% + 8px) !important; right: 0; left: auto !important; width: 264px; padding: 12px; border-radius: 14px; }
+.mp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
+.mp-head b { font-size: 15px; }
+.mpick .mp-head button { width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border-radius: 50%; color: var(--blue); font-size: 16px; }
+.mpick .mp-head button:disabled { opacity: .3; cursor: not-allowed; }
+.mp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
+.mp-grid > * { height: 36px; display: grid; place-items: center; border-radius: 999px; font-size: 14px; font-weight: 500; }
+.mp-grid a { background: var(--hover); color: var(--text); text-decoration: none; }
+.mp-grid a:hover { background: var(--fill-2); }
+.mp-grid a.on { background: var(--blue); color: #fff; font-weight: 700; }
+.mp-grid span { opacity: .35; cursor: not-allowed; }
+.mpick .mp-note { margin: 10px 2px 0; color: var(--faint); font-size: 12px; line-height: 1.5; }
+
+/* ---- 卡片 ---- */
+.tr-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+.card { min-width: 0; padding: 18px 20px; border-radius: 10px; background: var(--card); }
+.card h2 { margin: 0 0 2px; font-size: 16px; font-weight: 700; }
+.card .q { margin: 0 0 12px; color: var(--sub); font-size: 13px; }
+.card .foot { margin: 12px 0 0; color: var(--sub); font-size: 12.5px; }
+.card .muted { color: var(--faint); }
+.ref-tag { display: inline-block; margin-left: 8px; padding: 1px 6px; border-radius: 4px; background: light-dark(#FFF1DF, #2E2414); color: var(--wait); font-size: 11px; font-weight: 600; vertical-align: middle; }
+.monthnote { margin-top: 10px; padding: 8px 12px; border-radius: 6px; background: var(--bg); color: var(--text-2); font-size: 12.5px; line-height: 1.6; }
+.hero { display: flex; align-items: baseline; gap: 6px; }
+.hero b { font-size: 45px; font-weight: 700; line-height: 1; }
+.hero span { color: var(--sub); font-size: 16px; font-weight: 700; }
+.hero.sm { margin-bottom: 10px; }
+.hero.sm b { font-size: 32px; }
+
+/* ---- 做得怎樣 ---- */
+.donutwrap { display: flex; align-items: center; gap: 22px; }
+.donut { position: relative; width: 150px; height: 150px; flex: none; }
+.donut svg { width: 100%; height: 100%; transform: rotate(-90deg); fill: none; stroke-width: 14; }
+.donut .bg { stroke: light-dark(#E4E4EA, #3A3A3C); }
+.donut .fg { stroke: var(--ok-fill); stroke-linecap: round; }
+.donut .c { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1.1; }
+.donut .c b { font-size: 30px; font-weight: 700; }
+.donut .c span { color: var(--sub); font-size: 12px; }
+.legend { display: grid; gap: 8px; font-size: 14px; }
+.legend div { min-width: 170px; display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 8px; }
+.legend i { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 6px; background: var(--fill); font-size: 11.5px; font-style: normal; font-weight: 700; }
+.legend .ok { color: var(--ok); }
+.legend .no { color: var(--no); }
+.legend .skip { color: var(--sub); }
+
+/* ---- 達標週數、各目標：名稱｜圖｜數字 ---- */
+.mini, .hbars { display: grid; grid-template-columns: fit-content(36%) minmax(0, 1fr) auto; align-items: center; column-gap: 12px; }
+.mini { row-gap: 8px; margin-top: 14px; }
+.hbars { row-gap: 12px; }
+.mini > div, .hbars > div { display: contents; }
+.gn { min-width: 0; display: flex; flex-wrap: wrap; align-items: center; gap: 0 6px; font-size: 14px; }
+.gn > span { min-width: 0; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tag-arch { flex: none; padding: 1px 6px; border-radius: 4px; background: light-dark(#EEEAE5, #2C2C2E); color: var(--sub); font-size: 11px; font-weight: 600; }
+.weeks { display: flex; gap: 4px; }
+.weeks i { flex: 1; height: 14px; border-radius: 4px; background: light-dark(#ECE7E1, #3A3A3C); }
+.weeks .hit { background: var(--ok-fill); }
+.weeks .now { border: 1.5px dashed light-dark(#B5AEA4, #6E6E73); background: none; }
+.weeks .blank { background: none; }
+.mini .r { color: var(--sub); text-align: right; }
+.hbars .t { height: 14px; overflow: hidden; border-radius: 4px; background: light-dark(#F6F5F2, #2C2C2F); }
+.hbars .t i { display: block; height: 100%; border-radius: 0 4px 4px 0; background: var(--ok-fill); }
+.hbars .v { min-width: 40px; font-weight: 700; text-align: right; }
+
+/* ---- 每週完成率 ---- */
+.combo { grid-column: 1 / -1; display: grid; grid-template-columns: minmax(0, 1fr) 1px minmax(0, 1fr); gap: 24px; }
+.vline { background: var(--line); }
+.bars { display: flex; }
+.bar { flex: 1; min-width: 0; text-align: center; }
+/* 上面留 24px 給數字，100% 的直條才不會把數字擠出去 */
+.bar .col { height: 150px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; padding: 24px 6px 0; border-bottom: 1px solid var(--line); }
+.bar em { margin: -24px 0 4px; font-size: 13px; font-style: normal; font-weight: 700; line-height: 20px; }
+.bar i { width: 100%; max-width: 64px; flex: none; border-radius: 4px 4px 0 0; background: var(--ok-fill); }
+.bar .now { background: repeating-linear-gradient(45deg, light-dark(rgba(48, 182, 90, .35), rgba(48, 209, 88, .4)) 0 6px, transparent 6px 12px); }
+.bar > span { display: block; padding: 6px 2px 0; color: var(--sub); font-size: 11px; overflow-wrap: anywhere; }
+
+/* ---- 鎖頭、空月份 ---- */
+.tr-note { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text-2); font-size: 13px; }
+.lock { width: 16px; height: 16px; flex: none; fill: var(--blue); }
+.lockbox { padding: 8px 0 4px; }
+.lockbox .lt { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 14px; }
+.lockbox .pbar { max-width: 320px; height: 6px; margin: 12px 0 6px; overflow: hidden; border-radius: 3px; background: var(--hover); }
+.lockbox .pbar i { display: block; height: 100%; background: var(--ok-fill); }
+.lockbox small { color: var(--sub); font-size: 12px; }
+.nd-box { display: flex; align-items: flex-start; gap: 8px; padding: 12px 0 4px; color: var(--sub); font-size: 14px; line-height: 1.5; }
+.nd-box svg { width: 16px; height: 16px; flex: none; margin-top: 3px; fill: var(--faint); }
+
+@media (max-width: 680px) and (pointer: coarse) {
+  .tr-head { position: relative; flex-direction: column; align-items: stretch; gap: 12px; padding: 0; }
+  .tr-head h1 { font-size: 34px; line-height: 1.15; letter-spacing: -.02em; }
+  .tr-head .dk { display: none; }
+  .month { margin-left: 0; }
+  .mlabel { flex: 1; }
+  .mpick { left: 0 !important; width: auto; }
+
+  .tr-grid, .combo { grid-template-columns: minmax(0, 1fr); }
+  .card { border-radius: 16px; }
+  .vline { display: none; }
+  .donutwrap { gap: 18px; }
+  .donut { width: 118px; height: 118px; }
+  .donut .c b { font-size: 24px; }
+  .legend div { min-width: 0; grid-template-columns: 22px auto auto; justify-content: start; }
+  .legend b { margin-left: 12px; }
+}

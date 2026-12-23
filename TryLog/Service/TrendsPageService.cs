@@ -28,10 +28,13 @@ namespace TryLog.Service
 
             var model = new TrendsIndexViewModel();
             model.Month = monthStart;
+            await FillRangeAsync(model, user, today);
 
             // 1. 這個月有哪幾週：看「星期日」在哪個月，所以 10/26～11/1 算 11 月；還沒到的週不列
+            //    例外：看這個月時一定列出本週，不然月底跨月的那幾天會看不到本週進度
+            bool isThisMonth = monthStart <= today && today < nextMonth;
             DateTime firstWeek = GoalCalendar.WeekStart(monthStart);
-            for (DateTime start = firstWeek; start.AddDays(6) < nextMonth && start <= thisWeek; start = start.AddDays(7))
+            for (DateTime start = firstWeek; start <= thisWeek && (start.AddDays(6) < nextMonth || (isThisMonth && start == thisWeek)); start = start.AddDays(7))
             {
                 model.Weeks.Add(new TrendsWeekViewModel
                 {
@@ -134,6 +137,24 @@ namespace TryLog.Service
             }
 
             return model;
+        }
+
+        // 月份切換的範圍，和使用者打卡了幾天
+        private async Task FillRangeAsync(TrendsIndexViewModel model, AppUser user, DateTime today)
+        {
+            DateTime? firstStart = await db.Goals.Where(g => g.UserId == user.Id).MinAsync(g => (DateTime?)g.StartDate);
+            model.FirstCheckInDate = await db.CheckIns
+                .Where(c => c.Goal.UserId == user.Id && c.Status != null)
+                .MinAsync(c => (DateTime?)c.Date);
+            if (model.FirstCheckInDate != null)
+            {
+                model.UsedDayCount = (today - model.FirstCheckInDate.Value).Days + 1;
+            }
+
+            // 目標可以設成以後才開始，不擋的話最早的月份會跑到未來
+            DateTime first = firstStart != null && firstStart < today ? firstStart.Value : today;
+            model.FirstMonth = new DateTime(first.Year, first.Month, 1);
+            model.LastMonth = new DateTime(today.Year, today.Month, 1);
         }
     }
 }
