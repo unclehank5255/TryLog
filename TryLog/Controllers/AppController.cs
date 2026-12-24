@@ -36,6 +36,7 @@ namespace TryLog.Controllers
                 Theme = CurrentUser.Theme,
                 HasPassword = CurrentUser.PasswordHash != null,
                 PushPublicKey = PushService.PublicKey,
+                IsReminderEnabled = ReminderScheduler.IsEnabled,
                 TimeZone = TimeZoneHelper.BuildSetting(CurrentUser, DateTime.UtcNow)
             };
             base.OnActionExecuting(filterContext);

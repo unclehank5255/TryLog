@@ -342,6 +342,8 @@ tr:hover .more, .more:focus-visible, .more[aria-expanded="true"] { opacity: 1; }
 .arch-empty { margin: 0; padding: 16px 20px 22px; border-top: 1px solid var(--line); color: var(--faint); }
 dialog.confirm { width: min(420px, calc(100% - 32px)); }
 .note-box { margin: 6px 0 0; padding: 10px 12px; border-radius: 12px; background: var(--dlg-field); font-size: .86rem; line-height: 1.6; }
+.remind-off { margin: 0 0 12px; }
+.remind-off button { padding: 0; border: 0; background: none; color: inherit; font-weight: 700; text-decoration: underline; }
 .note-box.warn { background: light-dark(#FDF1EF, #3A2420); color: light-dark(#8A2A1D, #F5B3A6); }
 .btn.danger { background: light-dark(#FDF1EF, #3A2420); color: var(--no); }
 .dlg-foot .btn.danger { background: light-dark(#FDF1EF, #3A2420); }

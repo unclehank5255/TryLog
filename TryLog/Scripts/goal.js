@@ -26,7 +26,17 @@
     else if (!count) hint.textContent = '每週' + picked.join('、') + '，共 ' + picked.length + ' 天';
     else hint.textContent = n === 7 ? '每天都做' : '哪天做都可以，做滿 ' + n + ' 天就算達標';
     renderWeekHint(count, n);
+    renderRemindHint();
   }
+
+  // 自動提醒關著時沒有這兩個提示
+  function renderRemindHint() {
+    if (!$('remindOff')) return;
+    var state = $('goalRemind').value && window.tryLogPush ? window.tryLogPush.state : '';
+    $('remindOff').hidden = state !== 'off';
+    $('remindBlocked').hidden = state !== 'blocked';
+  }
+  document.addEventListener('pushstate', renderRemindHint);
 
   // 日期字串直接拆開算：new Date('2026-12-02') 會當成 UTC，在美洲時區會少一天
   function parseDate(value) {
@@ -112,7 +122,7 @@
   });
   $('daysMinus').addEventListener('click', function () { step(-1); });
   $('daysPlus').addEventListener('click', function () { step(1); });
-  $('clearRemind').addEventListener('click', function () { $('goalRemind').value = ''; });
+  $('clearRemind').addEventListener('click', function () { $('goalRemind').value = ''; renderRemindHint(); });
   form.addEventListener('change', render);
   // 連點兩下會送出兩次，建立兩個一樣的目標
   form.addEventListener('submit', function () { $('goalSave').disabled = true; });

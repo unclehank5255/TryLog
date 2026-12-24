@@ -9,7 +9,7 @@ using TryLog.Service;
 namespace TryLog
 {
     /// <summary>
-    /// 網站進入點：啟動時註冊篩選器和路由，每個請求檢查 SecurityStamp，出錯時寫紀錄。
+    /// 網站進入點：啟動時註冊篩選器、路由和自動提醒，每個請求檢查 SecurityStamp，出錯時寫紀錄。
     /// 不檢查的話，改密碼或停權後，其他裝置的舊 Cookie 還能用 14 天。
     /// </summary>
     public class MvcApplication : System.Web.HttpApplication
@@ -19,6 +19,12 @@ namespace TryLog
             AreaRegistration.RegisterAllAreas();
             FilterConfig.RegisterGlobalFilters(GlobalFilters.Filters);
             RouteConfig.RegisterRoutes(RouteTable.Routes);
+            ReminderScheduler.Start();
+        }
+
+        protected void Application_End()
+        {
+            ReminderScheduler.Stop();
         }
 
         protected void Application_PostAuthenticateRequest(object sender, EventArgs e)

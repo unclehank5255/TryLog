@@ -15,8 +15,13 @@ namespace TryLog
         /// <summary>記下例外和網址路徑；網址參數和表單內容都不記。</summary>
         public static void Write(Exception error, HttpRequest request)
         {
-            var text = new StringBuilder();
-            text.Append(request.HttpMethod).Append(' ').Append(request.Url.AbsolutePath);
+            Write(error, request.HttpMethod + " " + request.Url.AbsolutePath);
+        }
+
+        /// <summary>記下例外和發生的地方；背景工作沒有網址，用這個。</summary>
+        public static void Write(Exception error, string source)
+        {
+            var text = new StringBuilder(source);
             for (Exception ex = error; ex != null; ex = ex.InnerException)
             {
                 text.AppendLine().Append(ex.GetType().FullName).Append("：").Append(SafeMessage(ex));

@@ -20,6 +20,9 @@ namespace TryLog.ViewModels
         /// <summary>瀏覽器訂閱通知要用的公鑰；網站沒設定推播時是 null。</summary>
         public string PushPublicKey { get; set; }
 
+        /// <summary>自動提醒有沒有開；關著時，畫面不能寫「會跳出提醒」。</summary>
+        public bool IsReminderEnabled { get; set; }
+
         /// <summary>頭像上的字：名稱的第一個字。</summary>
         public string Initial
         {

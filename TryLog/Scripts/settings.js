@@ -41,8 +41,9 @@
   document.addEventListener('click', function (e) {
     var opener = e.target.closest('[data-open-settings]');
     if (!opener) return;
-    var menu = opener.closest('.menu'), button = document.querySelector('[data-menu="' + menu.id + '"][aria-expanded="true"]');
-    menu.hidden = true;
+    // 目標視窗裡的「設定」連結不在選單裡
+    var menu = opener.closest('.menu'), button = menu && document.querySelector('[data-menu="' + menu.id + '"][aria-expanded="true"]');
+    if (menu) menu.hidden = true;
     if (button) {
       button.setAttribute('aria-expanded', 'false');
       // 視窗關掉時焦點會回到打開前的元素，選單裡的按鈕那時已經藏起來了

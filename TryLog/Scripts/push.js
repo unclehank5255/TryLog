@@ -25,6 +25,9 @@
 
   function getEndpoint() { return getSubscription().then(function (s) { return s ? s.endpoint : ''; }); }
 
+  // 給其他頁面用：改密碼時要留下這台；目標視窗要知道這台開了沒（state 在查完之前是空的）
+  window.tryLogPush = { getEndpoint: getEndpoint, state: '' };
+
   // 只停掉瀏覽器這邊；資料庫那筆由呼叫的人處理
   function dropSubscription() {
     write('localStorage', OWNER, null);
@@ -67,6 +70,9 @@
     $('pushNone').textContent = !data.pushKey ? '這個網站還沒設定通知'
       : isApple ? 'iPhone、iPad 要先把 TryLog 加入主畫面，再從主畫面打開，步驟在下面。' : '這個瀏覽器不支援通知，請換一個瀏覽器。';
     dialog.querySelectorAll('.nt-dot').forEach(function (dot) { dot.hidden = !data.pushKey || state === 'on'; });
+    // 目標視窗要提醒「這台收不到」，狀態變了就通知它
+    window.tryLogPush.state = state;
+    document.dispatchEvent(new Event('pushstate'));
   }
 
   // 有沒有開，以資料庫的列表為準：可能已經從別台裝置移除了
@@ -211,7 +217,4 @@
   });
   // 按上一頁回來時，頁面還是登出前的樣子，不重設的話登出會按不動
   addEventListener('pageshow', function () { isLeaving = false; });
-
-  // 改密碼時要留下這台，其他裝置的通知一起停
-  window.tryLogPush = { getEndpoint: getEndpoint };
 })();

@@ -123,7 +123,7 @@
                 <p class="set-msg" id="settingsZoneMsg" role="status">
                     @if (zone.PendingEffectiveDate == null)
                     {
-                        @:決定「今天」幾點結束
+                        @:決定「今天」幾點結束@(Model.IsReminderEnabled ? "、提醒幾點跳出來" : "")
                     }
                     else
                     {
@@ -188,7 +188,14 @@
                     <div>
                         <b>這台裝置</b>
                         <span class="nt-state off" id="pushState" role="status"><i></i><span>未開啟</span></span>
-                        <small>目前只能傳送測試通知，提醒時間到了不會自動跳出。電腦、手機、不同瀏覽器要各自開啟。</small>
+                        @if (Model.IsReminderEnabled)
+                        {
+                            <small>開啟後，有設提醒時間的目標，時間到了會在這台裝置跳出通知。電腦、手機、不同瀏覽器要各自開啟。目標名稱會出現在鎖定畫面。</small>
+                        }
+                        else
+                        {
+                            <small>目前只能傳送測試通知，提醒時間到了不會自動跳出。電腦、手機、不同瀏覽器要各自開啟。</small>
+                        }
                     </div>
                     <button type="button" class="btn primary" id="pushToggle" hidden>開啟</button>
                 </div>
@@ -205,7 +212,7 @@
                 </details>
                 <h5>已開啟通知的裝置</h5>
                 <div class="set-group" id="pushDevices"></div>
-                <p class="set-msg">不用的裝置可以移除。</p>
+                <p class="set-msg">@(Model.IsReminderEnabled ? "提醒時間到了，會傳到這裡列出的每一台。" : "")不用的裝置可以移除。</p>
             </section>
 
             <section data-page="app" data-section="look">
