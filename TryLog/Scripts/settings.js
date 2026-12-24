@@ -41,8 +41,9 @@
   document.addEventListener('click', function (e) {
     var opener = e.target.closest('[data-open-settings]');
     if (!opener) return;
-    var menu = opener.closest('.menu'), button = document.querySelector('[data-menu="' + menu.id + '"][aria-expanded="true"]');
-    menu.hidden = true;
+    // 目標視窗裡的「設定」連結不在選單裡
+    var menu = opener.closest('.menu'), button = menu && document.querySelector('[data-menu="' + menu.id + '"][aria-expanded="true"]');
+    if (menu) menu.hidden = true;
     if (button) {
       button.setAttribute('aria-expanded', 'false');
       // 視窗關掉時焦點會回到打開前的元素，選單裡的按鈕那時已經藏起來了
@@ -50,6 +51,7 @@
     }
     addDetectedZone();
     dialog.showModal();
+    dialog.dispatchEvent(new Event('settingsopen'));
     document.documentElement.classList.add('set-lock');
     go(opener.dataset.openSettings);
   });
@@ -202,7 +204,11 @@
       var data = { CurrentPassword: fields.CurrentPassword.value, NewPassword: fields.NewPassword.value, ConfirmPassword: fields.ConfirmPassword.value };
       passwordSubmit.disabled = true;
       show('settingsPasswordMsg');
-      save(passwordForm.action, data).then(function () {
+      // 帶上這台的通知訂閱，後端只留這台，其他裝置的一起停
+      window.tryLogPush.getEndpoint().then(function (endpoint) {
+        data.endpoint = endpoint;
+        return save(passwordForm.action, data);
+      }).then(function () {
         show('settingsPasswordMsg', true, '', false, '✓ 已更新');
         passwordTimer = setTimeout(function () { openPassword(false); }, 1200);
       }, function (err) {

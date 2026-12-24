@@ -92,6 +92,12 @@ namespace TryLog.ViewModels.Goals
         /// <summary>封存前要跳的確認文字；沒有方法時是 null，直接封存。</summary>
         public string ArchiveMessage { get; set; }
 
+        /// <summary>「加到行事曆」視窗的說明，例如「從今天起，每天 22:30」；沒設提醒時間是 null。</summary>
+        public string CalendarText { get; set; }
+
+        /// <summary>內容先填好的 Google 日曆連結；沒設提醒時間是 null，選單就不出現。</summary>
+        public string GoogleCalendarUrl { get; set; }
+
         /// <summary>本週進度條的百分比，做超過設定天數也只到 100。</summary>
         public int WeekPercent
         {

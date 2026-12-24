@@ -116,7 +116,7 @@ namespace TryLog.Service
                     week.DoneCount += cell.DoneCount;
                     week.TargetCount += cell.TargetCount;
 
-                    if (week.IsCurrent)    // ④ 這週還沒結束
+                    if (week.IsCurrent)
                     {
                         continue;    // 還沒結束的週，不算進目標和整頁的總數
                     }

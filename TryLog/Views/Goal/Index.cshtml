@@ -132,6 +132,7 @@
 <div class="menu" id="goalMenu" role="menu" hidden>
     <button type="button" role="menuitem" data-act="pin">釘選</button>
     <button type="button" role="menuitem" data-act="edit">編輯</button>
+    <button type="button" role="menuitem" data-act="calendar">加到行事曆</button>
     <button type="button" role="menuitem" data-act="archive">封存</button>
     <button type="button" role="menuitem" class="danger" data-act="delete">刪除</button>
 </div>
@@ -165,6 +166,22 @@
             </div>
         </div>
     }
+</dialog>
+
+<dialog id="calendarDialog" aria-labelledby="calendarTitle">
+    <div class="dlg-head">
+        <h3 id="calendarTitle">加到行事曆</h3>
+        <button type="button" class="dlg-x" data-close aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-close" /></svg></button>
+    </div>
+    <div class="dlg-body cal">
+        <p><b id="calendarName"></b><span id="calendarText"></span></p>
+        <div class="cal-btns">
+            <a class="btn primary" id="calendarGoogle" target="_blank" rel="noopener noreferrer">Google 日曆</a>
+            <a class="btn" id="calendarIcs">下載 .ics（iPhone、Outlook）</a>
+        </div>
+        <p class="note-box remind-again">在 TryLog 改了時間、頻率或名稱後，請先刪掉行事曆裡舊的，再重新加一次。</p>
+        <p class="hint">Google 日曆會照你的預設時間通知。</p>
+    </div>
 </dialog>
 
 <dialog id="archiveDialog" class="confirm" aria-labelledby="archiveTitle">

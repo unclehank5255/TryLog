@@ -1,0 +1,23 @@
+﻿@model List<TryLog.ViewModels.Settings.PushDeviceViewModel>
+@* 設定視窗「已開啟通知的裝置」的列表，由 push.js 載入 *@
+@foreach (var device in Model)
+{
+    <div class="set-row nt-dev" data-current="@(device.IsCurrent ? "true" : null)">
+        <span>
+            @device.Name
+            @if (device.IsCurrent)
+            {
+                <em>這台</em>
+            }
+        </span>
+        <small>@(device.CreatedOn == ViewBag.Today ? "今天" : device.CreatedOn.Month + "/" + device.CreatedOn.Day + " ")開啟</small>
+        @if (!device.IsCurrent)
+        {
+            <button type="button" class="set-change" data-remove="@device.Id" aria-label="移除 @device.Name">移除</button>
+        }
+    </div>
+}
+@if (Model.Count == 0)
+{
+    <div class="set-row nt-empty">還沒有裝置開啟通知</div>
+}

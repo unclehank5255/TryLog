@@ -26,7 +26,17 @@
     else if (!count) hint.textContent = '每週' + picked.join('、') + '，共 ' + picked.length + ' 天';
     else hint.textContent = n === 7 ? '每天都做' : '哪天做都可以，做滿 ' + n + ' 天就算達標';
     renderWeekHint(count, n);
+    renderRemindHint();
   }
+
+  // 自動提醒關著時沒有這兩個提示
+  function renderRemindHint() {
+    if (!$('remindOff')) return;
+    var state = $('goalRemind').value && window.tryLogPush ? window.tryLogPush.state : '';
+    $('remindOff').hidden = state !== 'off';
+    $('remindBlocked').hidden = state !== 'blocked';
+  }
+  document.addEventListener('pushstate', renderRemindHint);
 
   // 日期字串直接拆開算：new Date('2026-12-02') 會當成 UTC，在美洲時區會少一天
   function parseDate(value) {
@@ -112,7 +122,7 @@
   });
   $('daysMinus').addEventListener('click', function () { step(-1); });
   $('daysPlus').addEventListener('click', function () { step(1); });
-  $('clearRemind').addEventListener('click', function () { $('goalRemind').value = ''; });
+  $('clearRemind').addEventListener('click', function () { $('goalRemind').value = ''; renderRemindHint(); });
   form.addEventListener('change', render);
   // 連點兩下會送出兩次，建立兩個一樣的目標
   form.addEventListener('submit', function () { $('goalSave').disabled = true; });
@@ -142,12 +152,21 @@
     $('archiveDialog').showModal();
   }
 
+  function openCalendar(d) {
+    $('calendarName').textContent = d.goalName;
+    $('calendarText').textContent = d.calendarText;
+    $('calendarGoogle').href = d.calendarGoogle;
+    $('calendarIcs').href = d.calendarIcs;
+    $('calendarDialog').showModal();
+  }
+
   // 用捕捉階段先記下是哪一列、換好「釘選」字樣，app.js 量選單寬度時才是對的
   document.addEventListener('click', function (e) {
     var more = e.target.closest('.more[data-menu]');
     if (!more) return;
     menuRow = more.closest('tr');
     $('goalMenu').querySelector('[data-act="pin"]').textContent = menuRow.dataset.pinned === 'true' ? '取消釘選' : '釘選';
+    $('goalMenu').querySelector('[data-act="calendar"]').hidden = !menuRow.dataset.calendarGoogle;
   }, true);
 
   $('goalMenu').addEventListener('click', function (e) {
@@ -158,6 +177,7 @@
     switch (b.dataset.act) {
       case 'pin': submitAction('pin', d.goalId); break;
       case 'edit': openEdit(menuRow); break;
+      case 'calendar': openCalendar(d); break;
       case 'archive':
         if (d.archive) confirmArchive(d.goalId, d.goalName, d.archive);
         else submitAction('archive', d.goalId);

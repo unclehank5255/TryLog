@@ -7,7 +7,7 @@ namespace TryLog
     {
         public static void RegisterGlobalFilters(GlobalFilterCollection filters)
         {
-            filters.Add(new HandleErrorAttribute());
+            // 不加 HandleErrorAttribute：它會先把例外處理掉，Application_Error 就記不到
             filters.Add(new RequireHttpsAttribute());
             filters.Add(new AuthorizeAttribute());
         }

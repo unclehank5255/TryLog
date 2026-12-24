@@ -19,7 +19,7 @@ else if (problem == "pending")
     <div class="msg warn">這個 Email 正在等待驗證，請到信箱點驗證信裡的連結。</div>
 }
 
-@using (Html.BeginForm("Register", "Account", FormMethod.Post, new { novalidate = "novalidate" }))
+@using (Html.BeginForm("Register", "Account", FormMethod.Post, new { novalidate = "novalidate", data_submit_once = "" }))
 {
     @Html.AntiForgeryToken()
     @Html.HiddenFor(m => m.TimeZone, new { id = "TimeZone" })

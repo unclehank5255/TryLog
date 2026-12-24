@@ -7,7 +7,7 @@
     string returnUrl = ViewData["ReturnUrl"] as string;
 }
 
-@using (Html.BeginForm("GoogleLogin", "Account", FormMethod.Post, new { id = "googleForm" }))
+@using (Html.BeginForm("GoogleLogin", "Account", FormMethod.Post, new { id = "googleForm", data_submit_once = "" }))
 {
     @Html.AntiForgeryToken()
     <input type="hidden" name="credential" id="googleCredential">
@@ -29,7 +29,8 @@
                 try { document.getElementById('googleTimeZone').value = Intl.DateTimeFormat().resolvedOptions().timeZone || ''; } catch (e) { }
                 var remember = document.getElementById('RememberMe');
                 document.getElementById('googleRememberMe').value = remember && remember.checked ? 'true' : 'false';
-                document.getElementById('googleForm').submit();
+                // 用 requestSubmit 才會觸發 submit 事件，submit-once.js 靠它擋連按
+                document.getElementById('googleForm').requestSubmit();
             }
         });
         google.accounts.id.renderButton(box, {

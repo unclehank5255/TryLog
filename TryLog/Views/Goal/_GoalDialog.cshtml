@@ -1,5 +1,6 @@
 ﻿@using TryLog.Models
 @using TryLog.Service
+@using TryLog.ViewModels
 @using TryLog.ViewModels.Goals
 @model GoalIndexViewModel
 @{
@@ -8,6 +9,7 @@
     var picked = form.Weekdays ?? new int[0];
     // 送出有錯、重新畫頁面時，用送出時的模式打開
     var editing = Model.EditGoalId != null;
+    var isReminderEnabled = ((LayoutUserViewModel)ViewBag.LayoutUser).IsReminderEnabled;
 }
 @* 新增和編輯共用這個視窗，前端打開時切換標題、送出網址和提示 *@
 <dialog id="goalDialog" aria-labelledby="goalDialogTitle" data-today="@Model.Today.ToString("yyyy-MM-dd")" data-show="@(Model.ShowForm ? "true" : "false")"
@@ -73,12 +75,18 @@
             </div>
         </div>
 
+        if (isReminderEnabled)
+        {
+            @* 有填提醒時間、這台裝置又收不到時，由 goal.js 顯示 *@
+            <p class="note-box remind-off" id="remindOff" hidden>這台裝置還沒開啟通知，提醒不會跳出來。到 <button type="button" data-open-settings="notify">設定</button> 開啟</p>
+            <p class="note-box warn remind-off" id="remindBlocked" hidden>這台裝置的瀏覽器封鎖了通知，提醒不會跳出來。可以到 <button type="button" data-open-settings="notify">設定</button> 看怎麼打開。</p>
+        }
         <div class="hint">
             <span id="createHint" hidden="@editing">
                 開始日期建立後不能改。<br>
                 建立後會先從「還沒用方法」開始紀錄，之後可隨時到 Try 試方法，並在 Trends 對比有沒有幫助。<br>
             </span>
-            提醒時間到了還沒打卡，會在開啟通知的裝置跳出提醒。
+            @(isReminderEnabled ? "提醒時間到了還沒打卡，會在開啟通知的裝置跳出提醒。" : "想收到提醒，建立後可以從「⋯」加到行事曆。")
         </div>
         <div class="dlg-foot">
             <button type="button" class="btn" data-close>取消</button>

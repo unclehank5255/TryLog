@@ -41,8 +41,6 @@
 .set-body section { max-width: 600px; }
 .set-body section:not(.on) { display: none; }
 .set-body h4 { margin: 6px 0 12px; font-size: 15px; }
-/* 電腦版這一頁只有外觀，上面的大標題已經寫了 */
-.set-body section[data-section="look"] h4 { display: none; }
 
 .set-group { overflow: hidden; border-radius: 12px; background: var(--row-bg); }
 .set-msg + .set-group { margin-top: 12px; }
@@ -95,6 +93,38 @@ button.set-row i { margin-left: auto; }
 .set-sw.dark i:nth-child(1) { background: #000000; } .set-sw.dark i:nth-child(2) { background: #1C1C1E; }
 .set-sw.dark i:nth-child(3) { background: #0A84FF; } .set-sw.dark i:nth-child(4) { background: #30D158; }
 
+/* ---- 通知 ---- */
+.set-body section[data-section="look"] { margin-top: 26px; }
+.nt-dot { display: inline-block; width: 7px; height: 7px; margin-left: 6px; border-radius: 50%; background: #FF3B30; vertical-align: 2px; }
+.nt-top { display: flex; align-items: flex-start; gap: 14px; }
+.nt-top > div { flex: 1; min-width: 0; }
+.nt-top b { display: block; font-size: .92rem; }
+.nt-top small { display: block; margin-top: 6px; color: var(--faint); font-size: .78rem; line-height: 1.6; }
+.nt-top .btn, .nt-test .btn { flex: none; }
+.nt-state { display: inline-flex; align-items: center; gap: 6px; margin-top: 3px; font-size: .84rem; }
+.nt-state i { width: 8px; height: 8px; border-radius: 50%; background: var(--dash); }
+.nt-state.on i { background: var(--ok-fill); }
+.nt-state.blocked i { background: var(--no); }
+.nt-test { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; color: var(--faint); font-size: .8rem; }
+.nt-test span { flex: 1; min-width: 160px; }
+.nt-note { margin: 10px 0 0; padding: 9px 12px; border-radius: 10px; background: light-dark(#F6F5F2, #38383A); font-size: .82rem; line-height: 1.6; }
+.nt-note.blocked { background: light-dark(#FDF1EF, #3A2420); color: light-dark(#8A2A1D, #F5B3A6); }
+.nt-help { margin: 12px 0 4px; font-size: 13px; }
+.nt-help summary { color: var(--blue); font-weight: 600; list-style: none; cursor: pointer; }
+.nt-help summary::-webkit-details-marker { display: none; }
+.nt-help summary::after { content: ' ›'; }
+.nt-tabs { display: flex; gap: 6px; margin: 10px 0 8px; }
+.nt-tabs button { padding: 5px 12px; border: 0; border-radius: 999px; background: var(--fill); color: var(--text-2); font-size: 12.5px; }
+.nt-tabs button.on { background: var(--text); color: light-dark(#FFFFFF, #1C1C1E); }
+.nt-help ol { margin: 0; padding-left: 20px; color: var(--text-2); line-height: 1.8; }
+.set-body h5 { margin: 22px 0 8px; font-size: 14px; }
+.nt-dev > span:first-child { flex: 1; min-width: 0; }
+.nt-dev em { margin-left: 6px; padding: 1px 6px; border-radius: 4px; background: light-dark(#E2F5E9, #1C3C26); color: var(--ok); font-size: 11px; }
+.nt-dev small { color: var(--faint); font-size: 12px; }
+.nt-empty { justify-content: center; color: var(--faint); }
+/* 電腦版的設定視窗右邊是白底，列表要有框才看得出範圍 */
+#pushDevices { border: 1px solid var(--rule); }
+
 /* ---- 手機：不滿版的視窗，一路往下捲 ---- */
 @media (max-width: 680px) and (pointer: coarse) {
   #settingsDialog { width: calc(100% - 32px); max-width: 480px; height: 78dvh; border-radius: 16px; }
@@ -103,11 +133,12 @@ button.set-row i { margin-left: auto; }
   .set-tabs { position: relative; display: flex; gap: 24px; margin: 0 16px; padding: 2px 2px 0; border-bottom: 1px solid var(--rule); }
   .set-tabs .set-sub { padding: 8px 0 10px; border: 0; background: none; color: var(--faint); font-size: 15px; }
   .set-tabs .set-sub.on { color: var(--text); font-weight: 700; }
+  /* 不佔位置，紅點消失時底線才不用重算 */
+  .set-tabs .nt-dot { position: absolute; margin: 7px 0 0 3px; }
   .set-tabs i { position: absolute; bottom: 0; left: 0; width: 0; height: 3px; border-radius: 2px; background: var(--text); transition: left .25s ease, width .25s ease; }
   .set-body { padding: 4px 16px 24px; }
   .set-body section:not(.on) { display: block; }
   .set-body h4 { margin-top: 14px; }
-  .set-body section[data-section="look"] h4 { display: block; }
   .set-body section + section { margin-top: 18px; border-top: 1px solid var(--rule); }
   /* 已經有紅框，不用再畫分隔線 */
   .set-body section[data-section="danger"] { margin-top: 0; border-top: 0; }
