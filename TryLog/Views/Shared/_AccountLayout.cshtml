@@ -8,6 +8,9 @@
     <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;500;700&family=DM+Sans:opsz,wght@9..40,500;9..40,700&display=swap" rel="stylesheet">
     <link href="@Url.Asset("~/Content/account.css")" rel="stylesheet">
     <link href="@Url.Asset("~/Content/password-eye.css")" rel="stylesheet">
+    @* 加到手機主畫面時的名稱和圖示；iPhone 要加到主畫面才能開通知 *@
+    <link href="@Url.Content("~/manifest.webmanifest")" rel="manifest">
+    <link href="@Url.Asset("~/Content/icons/apple-touch-icon.png")" rel="apple-touch-icon">
 </head>
 <body>
     @Html.Partial("_Icons")

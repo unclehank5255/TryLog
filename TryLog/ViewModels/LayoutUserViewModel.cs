@@ -17,6 +17,9 @@ namespace TryLog.ViewModels
         public bool HasPassword { get; set; }    // 只用 Google 登入的帳號是 false
         public TimeZoneSettingViewModel TimeZone { get; set; }
 
+        /// <summary>瀏覽器訂閱通知要用的公鑰；網站沒設定推播時是 null。</summary>
+        public string PushPublicKey { get; set; }
+
         /// <summary>頭像上的字：名稱的第一個字。</summary>
         public string Initial
         {

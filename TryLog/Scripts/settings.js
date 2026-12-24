@@ -50,6 +50,7 @@
     }
     addDetectedZone();
     dialog.showModal();
+    dialog.dispatchEvent(new Event('settingsopen'));
     document.documentElement.classList.add('set-lock');
     go(opener.dataset.openSettings);
   });
@@ -202,7 +203,11 @@
       var data = { CurrentPassword: fields.CurrentPassword.value, NewPassword: fields.NewPassword.value, ConfirmPassword: fields.ConfirmPassword.value };
       passwordSubmit.disabled = true;
       show('settingsPasswordMsg');
-      save(passwordForm.action, data).then(function () {
+      // 帶上這台的通知訂閱，後端只留這台，其他裝置的一起停
+      window.tryLogPush.getEndpoint().then(function (endpoint) {
+        data.endpoint = endpoint;
+        return save(passwordForm.action, data);
+      }).then(function () {
         show('settingsPasswordMsg', true, '', false, '✓ 已更新');
         passwordTimer = setTimeout(function () { openPassword(false); }, 1200);
       }, function (err) {

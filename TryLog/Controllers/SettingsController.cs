@@ -1,4 +1,5 @@
 ﻿using System;
+using System.Data.Entity;
 using System.Globalization;
 using System.Linq;
 using System.Net;
@@ -95,10 +96,10 @@ namespace TryLog.Controllers
             });
         }
 
-        /// <summary>改密碼：這台保持登入，其他裝置下一次請求會被登出。</summary>
+        /// <summary>改密碼：這台保持登入，其他裝置下一次請求會被登出，通知也一起停；endpoint 是這台的訂閱。</summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<ActionResult> ChangePassword(ChangePasswordForm form)
+        public async Task<ActionResult> ChangePassword(ChangePasswordForm form, string endpoint)
         {
             if (CurrentUser.PasswordHash == null)
             {
@@ -122,6 +123,9 @@ namespace TryLog.Controllers
             CurrentUser.PasswordResetTokenHash = null;
             CurrentUser.PasswordResetTokenExpiresAt = null;
             CurrentUser.SecurityStamp = Guid.NewGuid().ToString("N");
+            db.PushSubscriptions.RemoveRange(await db.PushSubscriptions
+                .Where(d => d.UserId == CurrentUser.Id && d.Endpoint != endpoint)
+                .ToListAsync());
             await db.SaveChangesAsync();
 
             // 不重發 Cookie 的話，這台自己也會因為 SecurityStamp 對不上被登出

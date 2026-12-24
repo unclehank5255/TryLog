@@ -39,7 +39,16 @@
         data-name-url="@Url.Action("SaveUserName", "Settings")"
         data-color-url="@Url.Action("SaveAvatarColor", "Settings")"
         data-theme-url="@Url.Action("SaveTheme", "Settings")"
-        data-zone-url="@Url.Action("SaveTimeZone", "Settings")">
+        data-zone-url="@Url.Action("SaveTimeZone", "Settings")"
+        data-user-id="@User.Identity.Name"
+        data-push-key="@Model.PushPublicKey"
+        data-push-worker="@Url.Content("~/sw.js")"
+        data-push-devices-url="@Url.Action("Devices", "Push")"
+        data-push-subscribe-url="@Url.Action("Subscribe", "Push")"
+        data-push-unsubscribe-url="@Url.Action("Unsubscribe", "Push")"
+        data-push-remove-url="@Url.Action("Remove", "Push")"
+        data-push-check-url="@Url.Action("CheckDevice", "Push")"
+        data-push-test-url="@Url.Action("SendTest", "Push")">
     <nav class="set-nav" aria-label="設定選單">
         <button type="button" class="set-me" data-go="profile" title="到個人資料">
             <span class="avatar av-@Model.AvatarColor" data-user-initial>@Model.Initial</span>
@@ -49,11 +58,14 @@
         <button type="button" class="set-it" data-page="account" data-go="profile"><svg class="ic" aria-hidden="true"><use href="#i-user" /></svg>我的帳號</button>
         <div class="set-subs"><button type="button" class="set-sub" data-go="profile">帳號</button><button type="button" class="set-sub" data-go="danger">危險區域</button></div>
         <div class="set-grp">App 設定</div>
-        <button type="button" class="set-it" data-page="app" data-go="look"><svg class="ic" aria-hidden="true"><use href="#i-look" /></svg>外觀</button>
+        <button type="button" class="set-it" data-page="app" data-go="notify"><svg class="ic" aria-hidden="true"><use href="#i-look" /></svg>通知與外觀</button>
+        <div class="set-subs"><button type="button" class="set-sub" data-go="notify">通知<span class="nt-dot" title="這台裝置還沒開啟" hidden></span></button><button type="button" class="set-sub" data-go="look">外觀</button></div>
         <div class="set-sep"></div>
-        @using (Html.BeginForm("Logout", "Account", FormMethod.Post))
+        @using (Html.BeginForm("Logout", "Account", FormMethod.Post, new { data_logout = "" }))
         {
             @Html.AntiForgeryToken()
+            @* push.js 送出前填入這台裝置的訂閱 *@
+            <input type="hidden" name="endpoint">
             <button type="submit" class="set-it out"><svg class="ic" aria-hidden="true"><use href="#i-logout" /></svg>登出</button>
         }
         <div class="set-about">@About()</div>
@@ -67,6 +79,7 @@
         <div class="set-tabs">
             <button type="button" class="set-sub" data-go="profile">帳號</button>
             <button type="button" class="set-sub" data-go="danger">危險區域</button>
+            <button type="button" class="set-sub" data-go="notify">通知<span class="nt-dot" title="這台裝置還沒開啟" hidden></span></button>
             <button type="button" class="set-sub" data-go="look">外觀</button>
             <i id="settingsLine"></i>
         </div>
@@ -169,6 +182,32 @@
                 </div>
             </section>
 
+            <section data-page="app" data-section="notify">
+                <h4>通知</h4>
+                <div class="nt-top">
+                    <div>
+                        <b>這台裝置</b>
+                        <span class="nt-state off" id="pushState" role="status"><i></i><span>未開啟</span></span>
+                        <small>目前只能傳送測試通知，提醒時間到了不會自動跳出。電腦、手機、不同瀏覽器要各自開啟。</small>
+                    </div>
+                    <button type="button" class="btn primary" id="pushToggle" hidden>開啟</button>
+                </div>
+                <p class="set-msg" id="pushMsg" role="status"></p>
+                <p class="nt-note" id="pushNone" hidden></p>
+                <div class="nt-test" id="pushTestBox" hidden><button type="button" class="btn" id="pushTest">傳送測試通知</button><span id="pushTestMsg" role="status">按一下確認這台裝置收得到</span></div>
+                <p class="nt-note blocked" id="pushBlocked" hidden>你之前在瀏覽器按了「封鎖」，網站沒辦法再問一次。請點網址列左邊的圖示 → 通知 → 改成「允許」，再重新整理這一頁。</p>
+                <details class="nt-help" id="pushHelp">
+                    <summary>怎麼開啟？</summary>
+                    <div class="nt-tabs"><button type="button" data-device="pc">電腦</button><button type="button" data-device="android">Android</button><button type="button" data-device="ios">iPhone</button></div>
+                    <ol data-steps="pc"><li>按上面的「開啟」</li><li>瀏覽器左上角會跳出詢問，選「允許」</li><li>按「傳送測試通知」，確認右下角有跳出來</li><li>沒跳出來：檢查 Windows「專注模式」或 Mac「勿擾模式」有沒有開著</li></ol>
+                    <ol data-steps="android" hidden><li>用 Chrome 打開 TryLog</li><li>按上面的「開啟」，跳出詢問時選「允許」</li><li>按「傳送測試通知」確認收得到</li><li>沒收到：到手機「設定 → 應用程式 → Chrome → 通知」確認是開的</li></ol>
+                    <ol data-steps="ios" hidden><li>用 Safari 打開 TryLog，按下方的分享按鈕</li><li>選「加入主畫面」，之後都從主畫面的 TryLog 圖示打開</li><li>在主畫面打開的 TryLog 裡按「開啟」，選「允許」</li><li>需要 iOS 16.4 以上；直接在 Safari 分頁裡沒辦法開通知</li></ol>
+                </details>
+                <h5>已開啟通知的裝置</h5>
+                <div class="set-group" id="pushDevices"></div>
+                <p class="set-msg">不用的裝置可以移除。</p>
+            </section>
+
             <section data-page="app" data-section="look">
                 <h4>外觀</h4>
                 <div role="radiogroup" aria-label="外觀">
@@ -180,9 +219,11 @@
             </section>
 
             <div class="set-end">
-                @using (Html.BeginForm("Logout", "Account", FormMethod.Post))
+                @using (Html.BeginForm("Logout", "Account", FormMethod.Post, new { data_logout = "" }))
                 {
                     @Html.AntiForgeryToken()
+                    @* push.js 送出前填入這台裝置的訂閱 *@
+                    <input type="hidden" name="endpoint">
                     <button type="submit" class="set-out">登出</button>
                 }
                 <div class="set-about">@About()</div>

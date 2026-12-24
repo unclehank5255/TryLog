@@ -1,8 +1,10 @@
 ﻿using System;
 using System.Configuration;
+using System.Data;
 using System.Data.Entity;
 using System.Data.Entity.Infrastructure;
 using System.Diagnostics;
+using System.Linq;
 using System.Threading.Tasks;
 using System.Web;
 using System.Web.Hosting;
@@ -84,14 +86,31 @@ namespace TryLog.Controllers
             return RedirectToLocal(model.ReturnUrl);
         }
 
-        /// <summary>登出目前這台裝置，回到登入頁。</summary>
+        /// <summary>登出目前這台裝置，並停掉這台的通知，回到登入頁。</summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
         [SignedOutToLogin]
-        public ActionResult Logout()
+        public async Task<ActionResult> Logout(string endpoint)
         {
             // 用 GET 的話，別的網站放一張 <img src="/Account/Logout"> 就能把人登出
             AuthService.SignOut();
+
+            int? userId = AuthService.GetUserId(User);
+            if (userId != null && !string.IsNullOrEmpty(endpoint))
+            {
+                try
+                {
+                    db.PushSubscriptions.RemoveRange(await db.PushSubscriptions
+                        .Where(d => d.UserId == userId.Value && d.Endpoint == endpoint)
+                        .ToListAsync());
+                    await db.SaveChangesAsync();
+                }
+                catch (DataException error)
+                {
+                    // 瀏覽器那邊已經取消訂閱了，這筆沒刪到也收不到通知；不能因為這樣登不出去
+                    Trace.TraceError("登出時沒刪到裝置：{0}", error.GetType().Name);
+                }
+            }
             return RedirectToAction("Login");
         }
 
@@ -424,6 +443,8 @@ namespace TryLog.Controllers
             user.PasswordResetTokenHash = null;
             user.PasswordResetTokenExpiresAt = null;
             user.SecurityStamp = Guid.NewGuid().ToString("N");
+            // 所有裝置都會被登出，通知也要一起停
+            db.PushSubscriptions.RemoveRange(await db.PushSubscriptions.Where(d => d.UserId == user.Id).ToListAsync());
             await db.SaveChangesAsync();
 
             AuthService.SignOut();

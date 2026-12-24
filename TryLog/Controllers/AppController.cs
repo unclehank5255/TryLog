@@ -35,6 +35,7 @@ namespace TryLog.Controllers
                 AvatarColor = CurrentUser.AvatarColor,
                 Theme = CurrentUser.Theme,
                 HasPassword = CurrentUser.PasswordHash != null,
+                PushPublicKey = PushService.PublicKey,
                 TimeZone = TimeZoneHelper.BuildSetting(CurrentUser, DateTime.UtcNow)
             };
             base.OnActionExecuting(filterContext);
