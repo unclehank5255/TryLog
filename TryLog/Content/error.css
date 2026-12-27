@@ -1,0 +1,11 @@
+﻿/* 404 和 500 錯誤頁（ErrorPages 資料夾），顏色跟 account.css 一樣。 */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { min-height: 100vh; display: grid; place-items: center; padding: 24px; background: #F6F5F2; color: #1C1C1E; font-family: "Noto Sans TC", sans-serif; }
+main { width: 100%; max-width: 420px; padding: 36px 32px; border-radius: 14px; background: #FFFFFF; box-shadow: 0 10px 30px rgba(0, 0, 0, .06); text-align: center; }
+.logo { display: flex; align-items: center; justify-content: center; gap: 10px; font-family: "DM Sans", "Noto Sans TC", sans-serif; font-size: 26px; font-weight: 700; letter-spacing: -.02em; }
+.code { margin-top: 28px; color: #A47551; font-family: "DM Sans", sans-serif; font-size: 56px; font-weight: 700; line-height: 1; }
+h1 { margin-top: 12px; font-size: 22px; }
+.text { margin-top: 8px; color: #6B6B70; font-size: 15px; line-height: 1.7; word-break: keep-all; }
+.home { display: inline-block; margin-top: 24px; padding: 12px 32px; border-radius: 10px; background: #6F4A2F; color: #FFF7EE; font-weight: 700; text-decoration: none; }
+.home:hover { background: #5E3E27; }
+.home:focus-visible { outline: 3px solid rgba(91, 58, 41, .35); outline-offset: 2px; }

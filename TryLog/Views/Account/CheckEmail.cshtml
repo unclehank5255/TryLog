@@ -1,0 +1,13 @@
+﻿@{
+    ViewBag.Title = "請到信箱收信";
+    Layout = "~/Views/Shared/_AccountLayout.cshtml";
+    string sentTo = ViewBag.SentTo as string;
+}
+
+<div class="big-icon" aria-hidden="true">✉</div>
+<h2 class="card-title center">請到信箱收信</h2>
+<p class="card-sub center">
+    我們寄了一封驗證信@(string.IsNullOrEmpty(sentTo) ? "" : "到 " + sentTo)，點信裡的連結就能開始使用。連結 24 小時內有效。
+</p>
+<p class="card-sub center small">沒收到？先看看垃圾郵件。</p>
+<a href="@Url.Action("Login", "Account")" class="btn ghost-btn btn-as-link">回到登入</a>

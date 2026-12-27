@@ -1,0 +1,78 @@
+﻿/* 每日紀錄和成績摘要：Try 的評估視窗、這輪紀錄視窗，和 Log 的詳細視窗共用。
+   搭配 Views/Shared 的 _RecordDays、_AttemptFacts，和 Scripts/record-days.js。 */
+
+/* ---- 成績摘要：圓環和事實列 ---- */
+.sumbox { margin-bottom: 14px; padding: 14px; border: 1px solid var(--hover); border-radius: 8px; background: var(--side-bg); }
+.sumbox b { display: block; font-size: 16px; }
+.sumbox em { color: var(--sub); font-size: 13px; font-style: normal; }
+.ring2 { width: 60px; height: 60px; flex: none; display: grid; place-items: center; border-radius: 50%; background: conic-gradient(var(--ok-fill) calc(var(--p) * 1%), var(--dlg-fill) 0); }
+.ring2 > span { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; border-radius: 50%; background: var(--dlg-field); font-size: 15px; font-weight: 700; letter-spacing: -.02em; white-space: nowrap; }
+.ring2 small { color: var(--sub); font-size: 10px; }
+.sumtop { display: flex; align-items: center; gap: 14px; }
+.facts { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 12px; }
+.facts > span { display: inline-flex; align-items: center; gap: 4px; padding: 3px 9px; border: 1px solid var(--line); border-radius: 6px; background: var(--dlg-field); color: var(--text-2); font-size: 13px; }
+.facts b { color: var(--text); }
+.facts svg { width: 15px; height: 15px; }
+
+/* ---- 每日紀錄：整塊、每一週都能展開收合，點縮圖放大照片 ---- */
+.recs { margin: 14px 0; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--dlg-field); }
+.recs-h { width: 100%; display: flex; align-items: baseline; gap: 8px; padding: 11px 14px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; }
+.recs-h span { font-size: 14px; font-weight: 600; }
+.recs-h small { color: var(--faint); font-size: 12px; }
+.recs-h i { margin-left: auto; color: var(--faint); font-style: normal; transition: transform .15s; }
+.recs.open .recs-h i { transform: rotate(180deg); }
+.recs-b { display: none; border-top: 1px solid var(--line); }
+.recs.open .recs-b { display: block; }
+.wk { border-bottom: 1px solid var(--line); }
+.wk:last-child { border-bottom: 0; }
+.wk-h { width: 100%; display: flex; align-items: center; gap: 10px; padding: 9px 14px; border: 0; background: var(--side-bg); color: var(--text); font: inherit; font-size: 13px; text-align: left; }
+.wk-h b { font-weight: 600; }
+.wk-h em { color: var(--faint); font-style: normal; }
+.wk-h .cnt { margin-left: auto; display: flex; gap: 8px; color: var(--sub); }
+.wk-h .arr { color: var(--faint); transition: transform .15s; }
+.wk.open .wk-h .arr { transform: rotate(90deg); }
+.wk-b { display: none; padding: 0 14px; }
+.wk.open .wk-b { display: block; }
+.wk-b .day { display: grid; grid-template-columns: 88px 28px 24px 1fr 40px; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.wk-b .day:last-child { border-bottom: 0; }
+.wk-b .day .d { color: var(--sub); font-size: 14px; }
+.wk-b .day .d b { color: var(--text); }
+.wk-b .day.gapline { display: block; padding: 8px 0; color: var(--faint); font-size: 13px; }
+.wk-b .res { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; font-size: 14px; font-weight: 700; }
+.wk-b .res.ok { background: var(--fill); color: var(--ok-fill); }
+.wk-b .res.no { background: var(--fill); color: var(--no); }
+.wk-b .res.skip { background: var(--dlg-fill); color: var(--faint); }
+.wk-b .res.none { box-shadow: inset 0 0 0 1.5px var(--dash); }
+.wk-b .mood { display: grid; place-items: center; }
+.wk-b .mood svg { width: 22px; height: 22px; }
+.wk-b .txt { color: var(--sub); font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
+.wk-b .txt.empty { color: var(--faint); }
+.wk-b .thumb { width: 36px; height: 36px; padding: 0; overflow: hidden; border: 0; border-radius: 6px; background: var(--line); cursor: zoom-in; }
+.wk-b .thumb img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.phbig { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 4px 0 10px; border-bottom: 1px solid var(--line); }
+.phbig img { width: 100%; max-height: 360px; object-fit: contain; border-radius: 8px; background: var(--line); }
+.phrow { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.phrow small { color: var(--faint); font-size: 12px; }
+.phrow .phx { margin-left: auto; }
+.phrow .phdel { background: light-dark(#FDF1EF, #3A2420); color: var(--no); }
+.phrow .phdel.sure { background: var(--no); color: #fff; }
+.phbig .error { margin: 0; }
+.m1 { fill: #D9614C; }
+.m2 { fill: #E39A4F; }
+.m3 { fill: #A1A1A8; }
+.m4 { fill: #3B94FF; }
+.m5 { fill: #0A7AFF; }
+.mood-icons { position: absolute; width: 0; height: 0; overflow: hidden; }
+.wk-b .day .d small { color: var(--sub); font-size: 12px; font-weight: 400; }
+.wk-b .res.todo { background: var(--dlg-field); box-shadow: inset 0 0 0 2px var(--dash); }
+.wk-b .todo-hint { color: var(--sub); font-size: 13px; }
+.rec-msg { margin: 0; padding: 24px 0; color: var(--faint); font-size: 14px; text-align: center; }
+
+/* ---- 手機 ---- */
+@media (max-width: 680px) {
+  .wk-b .day { grid-template-columns: 58px 26px 22px 1fr 36px; gap: 8px; }
+  .wk-b .day .d { font-size: 13px; }
+  .wk-h { gap: 6px; padding: 9px 10px; }
+  .wk-b { padding: 0 10px; }
+  .recs-h small { display: none; }
+}

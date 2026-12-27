@@ -1,0 +1,194 @@
+﻿@using TryLog.Models
+@using TryLog.Service
+@using TryLog.ViewModels.Goals
+@using TryLog.ViewModels.Trends
+@model TrendsIndexViewModel
+@{
+    // 月曆和當日明細。整個月一次畫好，點日期只切換要顯示哪一塊（trends.js）
+    const int CellCount = 42;
+    Func<DateTime, string> dl = d => d.Month + "/" + d.Day + "（" + GoalCalendar.WeekdayNames[GoalCalendar.WeekdayIndex(d)] + "）";
+    Func<DateTime, string> key = d => d.ToString("yyyy-MM-dd", System.Globalization.CultureInfo.InvariantCulture);
+
+    // 照片走 Goal 頁同一個網址；檔名當版本，可以讓瀏覽器快取
+    Func<TrendsDayGoalViewModel, DateTime, string> photoUrl = (g, d) => Url.Action("Photo", "Goal", new { goalId = g.GoalId, date = key(d), v = System.IO.Path.GetFileNameWithoutExtension(g.PhotoPath) });
+
+    bool isNewUser = Model.FirstCheckInDate == null;
+    int leadCount = GoalCalendar.WeekdayIndex(Model.Month);
+    var openDays = isNewUser ? new List<TrendsDayViewModel>() : Model.CalendarDays.Where(d => !d.IsFuture).ToList();
+    bool hasToday = openDays.Any(d => d.IsToday);
+}
+@Html.Partial("_MoodIcons")
+
+<section class="card cal-card">
+    <h2>月曆</h2>
+    <p class="q">點一天，看那天每個目標的結果、心情和心得</p>
+    <div class="calrow">
+        <div>
+            <div class="calhead" aria-hidden="true">
+                @foreach (string name in GoalCalendar.WeekdayNames)
+                {
+                    <div>@name</div>
+                }
+            </div>
+            @* 一律 6 列，換月份時高度才不會跳 *@
+            <div class="cal">
+                @for (int i = 0; i < CellCount; i++)
+                {
+                    DateTime date = Model.Month.AddDays(i - leadCount);
+                    if (date.Month != Model.Month.Month)
+                    {
+                        <div class="d out" aria-hidden="true"><b>@date.Day</b></div>
+                        continue;
+                    }
+                    var day = Model.CalendarDays[date.Day - 1];
+                    if (day.IsFuture || isNewUser)
+                    {
+                        <div class="d @(day.IsToday ? "today" : "future")"><b>@date.Day</b>@if (day.IsToday)
+                        {<span class="s">今天</span>}</div>
+                        continue;
+                    }
+                    string level = day.DoneCount >= 4 ? " l3" : day.DoneCount >= 2 ? " l2" : day.DoneCount == 1 ? " l1" : null;
+                    string label = dl(date) + (day.IsToday ? "，今天" : null) + "，做到 " + day.DoneCount + " 個目標" + (day.Mood == null ? null : "，心情" + MoodDayViewModel.Labels[day.Mood.Value - 1]);
+                    <button type="button" class="d@(level)@(day.IsToday ? " today sel" : null)" data-day="@key(date)" aria-pressed="@(day.IsToday ? "true" : "false")" aria-label="@label">
+                        <b>@date.Day</b>
+                        @if (day.HasPhoto)
+                        {
+                            <span class="cam" title="這天有照片">@Camera()</span>
+                        }
+                        <span class="s">@(day.IsToday ? "今天" : day.Goals.Count == 0 ? null : "✓ " + day.DoneCount)@Mood(day.Mood)</span>
+                    </button>
+                }
+            </div>
+            <div class="scale"><span class="dk"><span class="cam">@Camera()</span>這天有照片　·　</span>做到幾個　少<i class="l1"></i><i class="l2"></i><i class="l3"></i>多</div>
+            <p class="cal-note"><span class="dk">格子裡：✓ 當天做到幾個目標、當天心情。</span>「一週幾天」的目標不是每天都要做，所以只算做到的，不算比例。</p>
+        </div>
+
+        <div class="dayside" id="dayside" data-delete-photo-url="@Url.Action("DeleteRecordPhoto", "Goal")">
+            @if (!hasToday)
+            {
+                <div class="dayhint">@(isNewUser ? "開始打卡後，每天的結果和心情會出現在月曆上，點一天就能看那天的紀錄。" : "點月曆上的任一天，這裡會顯示那天每個目標的結果、心情和心得。")</div>
+            }
+            @foreach (var day in openDays)
+            {
+                var recorded = day.Goals.Where(g => g.HasRecord).ToList();
+                var blank = day.Goals.Where(g => !g.HasRecord).ToList();
+                <section class="daybox" data-day="@key(day.Date)" aria-label="@dl(day.Date) 的紀錄" hidden="@(!day.IsToday)">
+                    <div class="mh"><h3>@dl(day.Date)</h3><div class="mood"><span>心情</span>@Mood(day.Mood)@(day.Mood == null ? "—" : null)</div></div>
+                    <div class="dayscroll">
+                        @if (day.Goals.Count == 0)
+                        {
+                            <p class="dmempty">這天沒有要做的目標。</p>
+                        }
+                        @foreach (var goal in recorded)
+                        {
+                            <div class="gr">
+                                @Mark(goal.Status)
+                                <div>
+                                    @GoalName(goal)
+                                    <small>@((goal.Status == null ? "沒有結果・" : null) + MethodText(goal))</small>
+                                    @if (!string.IsNullOrWhiteSpace(goal.Note))
+                                    {
+                                        <p>@goal.Note</p>
+                                    }
+                                </div>
+                                @if (goal.PhotoPath != null)
+                                {
+                                    <button type="button" class="pthumb" data-goal-id="@goal.GoalId" data-src="@photoUrl(goal, day.Date)" data-title="@goal.GoalName · @dl(day.Date)" aria-label="放大「@goal.GoalName」的照片"><img src="@photoUrl(goal, day.Date)" alt="" loading="lazy"></button>
+                                }
+                            </div>
+                        }
+                        @if (blank.Count > 0)
+                        {
+                            string names = string.Join("、", blank.Take(3).Select(g => g.GoalName)) + (blank.Count > 3 ? "⋯" : null);
+                            <button type="button" class="grmore" aria-expanded="false"><b class="shut">還有 @blank.Count 個目標沒記錄</b><b class="opened">收起</b><span class="shut">@names</span><i aria-hidden="true">⌄</i></button>
+                            <div class="blanks" hidden>
+                                @foreach (var goal in blank)
+                                {
+                                    <div class="gr">
+                                        @Mark(null)
+                                        <div>
+                                            @GoalName(goal)
+                                            <small>@BlankText(goal)</small>
+                                        </div>
+                                    </div>
+                                }
+                            </div>
+                        }
+                        <div class="dayfade"></div>
+                    </div>
+                </section>
+            }
+        </div>
+    </div>
+</section>
+
+<dialog id="photoDialog" aria-labelledby="photoTitle">
+    <div class="dlg-head">
+        <h3 id="photoTitle"></h3>
+        <button type="button" class="dlg-x" data-close aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-close" /></svg></button>
+    </div>
+    <img id="photoBig" alt="">
+    <div class="photo-foot">
+        <span id="photoHint">刪除後不能復原，也不能換成別張。</span>
+        <button type="button" class="btn" id="photoDelete">刪除照片</button>
+        <p class="error" id="photoError" role="alert" hidden></p>
+    </div>
+</dialog>
+
+@functions {
+    // 那天用的方法。評估有用之後的日子寫「用」，實驗期間寫「試」
+    static string MethodText(TrendsDayGoalViewModel goal)
+    {
+        if (goal.AttemptContent == null)
+        {
+            return goal.HasPreviousAttempt ? "沒有方法" : "還沒用方法";
+        }
+        return goal.IsAdopted
+            ? "用「" + goal.AttemptContent + "」（" + (goal.IsCurrentAttempt ? "沿用中" : "沿用") + "）"
+            : "試「" + goal.AttemptContent + "」";
+    }
+
+    static string BlankText(TrendsDayGoalViewModel goal)
+    {
+        return goal.FrequencyText == "每天" ? "沒記錄" : "沒記錄・" + goal.FrequencyText + (goal.CanSkip ? "，這天可以不做" : null);
+    }
+}
+
+@helper Camera()
+{
+    <svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M208,52H182.42L170,33.34A12,12,0,0,0,160,28H96a12,12,0,0,0-10,5.34L73.57,52H48A28,28,0,0,0,20,80V192a28,28,0,0,0,28,28H208a28,28,0,0,0,28-28V80A28,28,0,0,0,208,52Zm4,140a4,4,0,0,1-4,4H48a4,4,0,0,1-4-4V80a4,4,0,0,1,4-4H80a12,12,0,0,0,10-5.34L102.42,52h51.15L166,70.66A12,12,0,0,0,176,76h32a4,4,0,0,1,4,4ZM128,84a48,48,0,1,0,48,48A48.05,48.05,0,0,0,128,84Zm0,72a24,24,0,1,1,24-24A24,24,0,0,1,128,156Z" /></svg>
+}
+
+@helper Mood(byte? mood)
+{
+    if (mood != null)
+    {
+        string text = MoodDayViewModel.Labels[mood.Value - 1];
+        <svg class="m@(mood)" role="img" aria-label="@text"><title>@text</title><use href="#m-@mood" /></svg>
+    }
+}
+
+@helper Mark(CheckInStatus? status)
+{
+    switch (status)
+    {
+        case CheckInStatus.Done:
+            <div class="res ok" role="img" aria-label="成功">✓</div>
+            break;
+        case CheckInStatus.Missed:
+            <div class="res no" role="img" aria-label="失敗">×</div>
+            break;
+        case CheckInStatus.Skipped:
+            <div class="res skip" role="img" aria-label="跳過">—</div>
+            break;
+        default:
+            <div class="res none" role="img" aria-label="沒有結果"></div>
+            break;
+    }
+}
+
+@helper GoalName(TrendsDayGoalViewModel goal)
+{
+    <b>@goal.GoalName@if (goal.IsArchived)
+    {<span class="tag-arch">已封存</span>}</b>
+}

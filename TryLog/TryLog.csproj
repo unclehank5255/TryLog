@@ -1,5 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8"?>
 <Project ToolsVersion="15.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <Import Project="..\packages\EntityFramework.6.5.2\build\EntityFramework.props" Condition="Exists('..\packages\EntityFramework.6.5.2\build\EntityFramework.props')" />
   <Import Project="..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props" Condition="Exists('..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props')" />
   <Import Project="$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props" Condition="Exists('$(MSBuildExtensionsPath)\$(MSBuildToolsVersion)\Microsoft.Common.props')" />
   <PropertyGroup>
@@ -8,7 +9,7 @@
     <ProductVersion>
     </ProductVersion>
     <SchemaVersion>2.0</SchemaVersion>
-    <ProjectGuid>{CA2BB091-5EA0-4CB7-8D76-53FB26BA95CE}</ProjectGuid>
+    <ProjectGuid>{BF1EA619-C34F-7C3B-B456-C8B6276AA8C1}</ProjectGuid>
     <ProjectTypeGuids>{349c5851-65df-11da-9384-00065b846f21};{fae04ec0-301f-11d3-bf4b-00c04f79efbc}</ProjectTypeGuids>
     <OutputType>Library</OutputType>
     <AppDesignerFolder>Properties</AppDesignerFolder>
@@ -45,10 +46,38 @@
     <WarningLevel>4</WarningLevel>
   </PropertyGroup>
   <ItemGroup>
+    <Reference Include="EntityFramework, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089, processorArchitecture=MSIL">
+      <HintPath>..\packages\EntityFramework.6.5.2\lib\net45\EntityFramework.dll</HintPath>
+    </Reference>
+    <Reference Include="EntityFramework.SqlServer, Version=6.0.0.0, Culture=neutral, PublicKeyToken=b77a5c561934e089, processorArchitecture=MSIL">
+      <HintPath>..\packages\EntityFramework.6.5.2\lib\net45\EntityFramework.SqlServer.dll</HintPath>
+    </Reference>
+    <Reference Include="Google.Apis, Version=1.78.0.0, Culture=neutral, PublicKeyToken=4b01fa6e34db77ab, processorArchitecture=MSIL">
+      <HintPath>..\packages\Google.Apis.1.78.0\lib\net462\Google.Apis.dll</HintPath>
+    </Reference>
+    <Reference Include="Google.Apis.Auth, Version=1.78.0.0, Culture=neutral, PublicKeyToken=4b01fa6e34db77ab, processorArchitecture=MSIL">
+      <HintPath>..\packages\Google.Apis.Auth.1.78.0\lib\net462\Google.Apis.Auth.dll</HintPath>
+    </Reference>
+    <Reference Include="Google.Apis.Core, Version=1.78.0.0, Culture=neutral, PublicKeyToken=4b01fa6e34db77ab, processorArchitecture=MSIL">
+      <HintPath>..\packages\Google.Apis.Core.1.78.0\lib\net462\Google.Apis.Core.dll</HintPath>
+    </Reference>
     <Reference Include="Microsoft.CSharp" />
+    <Reference Include="Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed, processorArchitecture=MSIL">
+      <HintPath>..\packages\Newtonsoft.Json.13.0.4\lib\net45\Newtonsoft.Json.dll</HintPath>
+    </Reference>
     <Reference Include="System" />
     <Reference Include="System.Data" />
     <Reference Include="System.Drawing" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.Management" />
+    <Reference Include="System.Runtime.InteropServices.RuntimeInformation, Version=4.0.1.0, Culture=neutral, PublicKeyToken=b03f5f7f11d50a3a, processorArchitecture=MSIL">
+      <HintPath>..\packages\System.Runtime.InteropServices.RuntimeInformation.4.3.0\lib\net45\System.Runtime.InteropServices.RuntimeInformation.dll</HintPath>
+      <Private>True</Private>
+      <Private>True</Private>
+    </Reference>
+    <Reference Include="System.Runtime.Serialization" />
+    <Reference Include="System.Security" />
+    <Reference Include="System.ValueTuple" />
     <Reference Include="System.Web.DynamicData" />
     <Reference Include="System.Web.Entity" />
     <Reference Include="System.Web.ApplicationServices" />
@@ -68,6 +97,28 @@
       <Private>True</Private>
       <HintPath>..\packages\Microsoft.Web.Infrastructure.2.0.0\lib\net40\Microsoft.Web.Infrastructure.dll</HintPath>
     </Reference>
+    <Reference Include="BouncyCastle.Crypto">
+      <HintPath>..\packages\Portable.BouncyCastle.1.9.0\lib\net40\BouncyCastle.Crypto.dll</HintPath>
+    </Reference>
+    <Reference Include="Hangfire.Core">
+      <HintPath>..\packages\Hangfire.Core.1.8.25\lib\net46\Hangfire.Core.dll</HintPath>
+    </Reference>
+    <Reference Include="Hangfire.SqlServer">
+      <HintPath>..\packages\Hangfire.SqlServer.1.8.25\lib\net451\Hangfire.SqlServer.dll</HintPath>
+    </Reference>
+    <Reference Include="Owin">
+      <HintPath>..\packages\Owin.1.0\lib\net40\Owin.dll</HintPath>
+    </Reference>
+    <Reference Include="Lib.Net.Http.EncryptedContentEncoding">
+      <HintPath>..\packages\Lib.Net.Http.EncryptedContentEncoding.2.1.1\lib\net461\Lib.Net.Http.EncryptedContentEncoding.dll</HintPath>
+    </Reference>
+    <Reference Include="Lib.Net.Http.WebPush">
+      <HintPath>..\packages\Lib.Net.Http.WebPush.3.3.1\lib\net461\Lib.Net.Http.WebPush.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Buffers">
+      <HintPath>..\packages\System.Buffers.4.4.0\lib\netstandard2.0\System.Buffers.dll</HintPath>
+    </Reference>
+    <Reference Include="System.Runtime.Caching" />
     <Reference Include="System.Net.Http">
     </Reference>
     <Reference Include="System.Net.Http.WebRequest">
@@ -79,9 +130,6 @@
     <Reference Include="System.Web.Mvc, Version=5.2.9.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
       <Private>True</Private>
       <HintPath>..\packages\Microsoft.AspNet.Mvc.5.2.9\lib\net45\System.Web.Mvc.dll</HintPath>
-    </Reference>
-    <Reference Include="System.Web.Optimization">
-      <HintPath>..\packages\Microsoft.AspNet.Web.Optimization.1.1.3\lib\net40\System.Web.Optimization.dll</HintPath>
     </Reference>
     <Reference Include="System.Web.Razor, Version=3.0.0.0, Culture=neutral, PublicKeyToken=31bf3856ad364e35, processorArchitecture=MSIL">
       <Private>True</Private>
@@ -99,16 +147,8 @@
       <Private>True</Private>
       <HintPath>..\packages\Microsoft.AspNet.WebPages.3.2.9\lib\net45\System.Web.WebPages.Razor.dll</HintPath>
     </Reference>
-    <Reference Include="Newtonsoft.Json">
-      <HintPath>..\packages\Newtonsoft.Json.13.0.3\lib\net45\Newtonsoft.Json.dll</HintPath>
-    </Reference>
-    <Reference Include="WebGrease">
-      <Private>True</Private>
-      <HintPath>..\packages\WebGrease.1.6.0\lib\WebGrease.dll</HintPath>
-    </Reference>
-    <Reference Include="Antlr3.Runtime">
-      <Private>True</Private>
-      <HintPath>..\packages\Antlr.3.5.0.2\lib\Antlr3.Runtime.dll</HintPath>
+    <Reference Include="TimeZoneConverter, Version=8.0.1.0, Culture=neutral, PublicKeyToken=e20ab7d0d9479841, processorArchitecture=MSIL">
+      <HintPath>..\packages\TimeZoneConverter.8.0.1\lib\net462\TimeZoneConverter.dll</HintPath>
     </Reference>
   </ItemGroup>
   <ItemGroup>
@@ -117,52 +157,154 @@
     </Reference>
   </ItemGroup>
   <ItemGroup>
-    <Compile Include="App_Start\BundleConfig.cs" />
     <Compile Include="App_Start\FilterConfig.cs" />
     <Compile Include="App_Start\RouteConfig.cs" />
+    <Compile Include="Controllers\AccountController.cs" />
+    <Compile Include="Controllers\AppController.cs" />
+    <Compile Include="Controllers\GoalController.cs" />
     <Compile Include="Controllers\HomeController.cs" />
+    <Compile Include="Controllers\LogController.cs" />
+    <Compile Include="Controllers\PushController.cs" />
+    <Compile Include="Controllers\SettingsController.cs" />
+    <Compile Include="Controllers\TrendsController.cs" />
+    <Compile Include="Controllers\TryController.cs" />
     <Compile Include="Global.asax.cs">
       <DependentUpon>Global.asax</DependentUpon>
     </Compile>
+    <Compile Include="Helpers\AssetUrlExtensions.cs" />
+    <Compile Include="Helpers\ErrorLog.cs" />
+    <Compile Include="Helpers\PasswordRuleAttribute.cs" />
+    <Compile Include="Helpers\SignedOutToLoginAttribute.cs" />
+    <Compile Include="Migrations\202611152055451_InitialCreate.cs" />
+    <Compile Include="Migrations\202611152055451_InitialCreate.Designer.cs">
+      <DependentUpon>202611152055451_InitialCreate.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Migrations\202611251009068_AddEmailChangeAndUserSettings.cs" />
+    <Compile Include="Migrations\202611251009068_AddEmailChangeAndUserSettings.Designer.cs">
+      <DependentUpon>202611251009068_AddEmailChangeAndUserSettings.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Migrations\202611260606201_UserNameLengthAndDeviceInfo.cs" />
+    <Compile Include="Migrations\202611260606201_UserNameLengthAndDeviceInfo.Designer.cs">
+      <DependentUpon>202611260606201_UserNameLengthAndDeviceInfo.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Migrations\202612160832453_AddAttemptIsEarlyEvaluated.cs" />
+    <Compile Include="Migrations\202612160832453_AddAttemptIsEarlyEvaluated.Designer.cs">
+      <DependentUpon>202612160832453_AddAttemptIsEarlyEvaluated.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Migrations\202612171439244_AddAttemptCompletion.cs" />
+    <Compile Include="Migrations\202612171439244_AddAttemptCompletion.Designer.cs">
+      <DependentUpon>202612171439244_AddAttemptCompletion.cs</DependentUpon>
+    </Compile>
+    <Compile Include="Migrations\Configuration.cs" />
+    <Compile Include="Models\AppUser.cs" />
+    <Compile Include="Models\Attempt.cs" />
+    <Compile Include="Models\CheckIn.cs" />
+    <Compile Include="Models\DailyMood.cs" />
+    <Compile Include="Models\EmailChangeRequest.cs" />
+    <Compile Include="Models\Enums.cs" />
+    <Compile Include="Models\Goal.cs" />
+    <Compile Include="Models\GoalSchedule.cs" />
+    <Compile Include="Models\TryLogContext.cs" />
+    <Compile Include="Models\TryLogDbConfiguration.cs" />
+    <Compile Include="Models\PushSubscription.cs" />
+    <Compile Include="Models\UserLogin.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Service\CheckInRules.cs" />
+    <Compile Include="Service\EmailSender.cs" />
+    <Compile Include="Service\GoalCalendar.cs" />
+    <Compile Include="Service\GoalPageService.cs" />
+    <Compile Include="Service\GoalReminderEvent.cs" />
+    <Compile Include="Service\LogPageService.cs" />
+    <Compile Include="Service\PasswordHasher.cs" />
+    <Compile Include="Service\PhotoService.cs" />
+    <Compile Include="Service\PushService.cs" />
+    <Compile Include="Service\ReminderJob.cs" />
+    <Compile Include="Service\ReminderScheduler.cs" />
+    <Compile Include="Service\TestPushLimiter.cs" />
+    <Compile Include="Service\TimeZoneHelper.cs" />
+    <Compile Include="Service\TokenHelper.cs" />
+    <Compile Include="Service\AuthService.cs" />
+    <Compile Include="Service\TrendsInsights.cs" />
+    <Compile Include="Service\TrendsPageService.cs" />
+    <Compile Include="Service\TryPageService.cs" />
+    <Compile Include="ViewModels\Account\ForgotPasswordViewModel.cs" />
+    <Compile Include="ViewModels\Account\LoginViewModel.cs" />
+    <Compile Include="ViewModels\Account\ResetPasswordViewModel.cs" />
+    <Compile Include="ViewModels\Account\RegisterViewModel.cs" />
+    <Compile Include="ViewModels\Goals\CheckInForms.cs" />
+    <Compile Include="ViewModels\Goals\GoalFormViewModel.cs" />
+    <Compile Include="ViewModels\Goals\GoalIndexViewModel.cs" />
+    <Compile Include="ViewModels\LayoutUserViewModel.cs" />
+    <Compile Include="ViewModels\AttemptStatus.cs" />
+    <Compile Include="ViewModels\Logs\LogAttemptDetailViewModel.cs" />
+    <Compile Include="ViewModels\Logs\LogGoalExportViewModel.cs" />
+    <Compile Include="ViewModels\Logs\LogRecentAttemptState.cs" />
+    <Compile Include="ViewModels\Logs\LogRecentAttemptViewModel.cs" />
+    <Compile Include="ViewModels\Logs\LogCurrentAttemptViewModel.cs" />
+    <Compile Include="ViewModels\Logs\LogAttemptRowViewModel.cs" />
+    <Compile Include="ViewModels\Logs\LogFilter.cs" />
+    <Compile Include="ViewModels\Logs\LogGoalRowViewModel.cs" />
+    <Compile Include="ViewModels\Logs\LogGoalViewModel.cs" />
+    <Compile Include="ViewModels\Logs\LogIndexViewModel.cs" />
+    <Compile Include="ViewModels\Settings\ChangePasswordForm.cs" />
+    <Compile Include="ViewModels\Settings\DeleteAccountForm.cs" />
+    <Compile Include="ViewModels\Settings\PushDeviceViewModel.cs" />
+    <Compile Include="ViewModels\Settings\PushSubscriptionForm.cs" />
+    <Compile Include="ViewModels\Settings\TimeZoneOptionViewModel.cs" />
+    <Compile Include="ViewModels\Settings\TimeZoneSettingViewModel.cs" />
+    <Compile Include="ViewModels\Settings\UserNameForm.cs" />
+    <Compile Include="ViewModels\trends\TrendsDayGoalViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsDayViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsExperimentAttemptViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsExperimentGoalViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsExperimentInsightViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsMoodInsightViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsRestInsightViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsWeekdayInsightViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsWeekdayViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsExportViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsGoalViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsGoalWeekViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsIndexViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsWeekViewModel.cs" />
+    <Compile Include="ViewModels\Trys\TryFormViewModel.cs" />
+    <Compile Include="ViewModels\Trys\TryIndexViewModel.cs" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="Content\bootstrap-grid.css" />
-    <Content Include="Content\bootstrap-grid.min.css" />
-    <Content Include="Content\bootstrap-grid.rtl.css" />
-    <Content Include="Content\bootstrap-grid.rtl.min.css" />
-    <Content Include="Content\bootstrap-reboot.css" />
-    <Content Include="Content\bootstrap-reboot.min.css" />
-    <Content Include="Content\bootstrap-reboot.rtl.css" />
-    <Content Include="Content\bootstrap-reboot.rtl.min.css" />
-    <Content Include="Content\bootstrap-utilities.css" />
-    <Content Include="Content\bootstrap-utilities.min.css" />
-    <Content Include="Content\bootstrap-utilities.rtl.css" />
-    <Content Include="Content\bootstrap-utilities.rtl.min.css" />
-    <Content Include="Content\bootstrap.css" />
-    <Content Include="Content\bootstrap.min.css" />
-    <Content Include="Content\bootstrap.rtl.css" />
-    <Content Include="Content\bootstrap.rtl.min.css" />
     <Content Include="favicon.ico" />
+    <Content Include="manifest.webmanifest" />
+    <Content Include="sw.js" />
+    <Content Include="Content\icons\apple-touch-icon.png" />
+    <Content Include="Content\icons\icon-192.png" />
+    <Content Include="Content\icons\icon-512.png" />
     <Content Include="Global.asax" />
-    <Content Include="Content\Site.css" />
-    <Content Include="Scripts\bootstrap.bundle.js" />
-    <Content Include="Scripts\bootstrap.bundle.min.js" />
-    <Content Include="Scripts\bootstrap.esm.js" />
-    <Content Include="Scripts\bootstrap.esm.min.js" />
-    <Content Include="Scripts\bootstrap.js" />
-    <Content Include="Scripts\bootstrap.min.js" />
-    <None Include="Scripts\jquery-3.7.0.intellisense.js" />
-    <Content Include="Scripts\jquery-3.7.0.js" />
-    <Content Include="Scripts\jquery-3.7.0.min.js" />
-    <Content Include="Scripts\jquery-3.7.0.slim.js" />
-    <Content Include="Scripts\jquery-3.7.0.slim.min.js" />
-    <None Include="Scripts\jquery.validate-vsdoc.js" />
-    <Content Include="Scripts\jquery.validate.js" />
-    <Content Include="Scripts\jquery.validate.min.js" />
-    <Content Include="Scripts\jquery.validate.unobtrusive.js" />
-    <Content Include="Scripts\jquery.validate.unobtrusive.min.js" />
-    <Content Include="Scripts\modernizr-2.8.3.js" />
+    <Content Include="Content\about.css" />
+    <Content Include="Content\account.css" />
+    <Content Include="Content\app.css" />
+    <Content Include="Content\goal.css" />
+    <Content Include="Content\log.css" />
+    <Content Include="Content\log-export.css" />
+    <Content Include="Content\record-days.css" />
+    <Content Include="Content\error.css" />
+    <Content Include="Content\password-eye.css" />
+    <Content Include="ErrorPages\404.html" />
+    <Content Include="ErrorPages\500.html" />
+    <Content Include="Content\settings.css" />
+    <Content Include="Content\trends.css" />
+    <Content Include="Content\trends-export.css" />
+    <Content Include="Content\try.css" />
+    <Content Include="Scripts\app.js" />
+    <Content Include="Scripts\goal-checkin.js" />
+    <Content Include="Scripts\goal.js" />
+    <Content Include="Scripts\log.js" />
+    <Content Include="Scripts\log-export.js" />
+    <Content Include="Scripts\record-days.js" />
+    <Content Include="Scripts\password-eye.js" />
+    <Content Include="Scripts\push.js" />
+    <Content Include="Scripts\submit-once.js" />
+    <Content Include="Scripts\settings.js" />
+    <Content Include="Scripts\trends.js" />
+    <Content Include="Scripts\try.js" />
     <Content Include="Web.config" />
     <Content Include="Web.Debug.config">
       <DependentUpon>Web.config</DependentUpon>
@@ -172,42 +314,69 @@
     </Content>
     <Content Include="Views\Web.config" />
     <Content Include="Views\_ViewStart.cshtml" />
-    <Content Include="Views\Shared\Error.cshtml" />
-    <Content Include="Views\Shared\_Layout.cshtml" />
+    <Content Include="Views\Shared\_AccountLayout.cshtml" />
+    <Content Include="Views\Shared\_AppLayout.cshtml" />
+    <Content Include="Views\Shared\_Icons.cshtml" />
+    <Content Include="Views\Shared\_MoodIcons.cshtml" />
+    <Content Include="Views\Shared\_PushDevices.cshtml" />
+    <Content Include="Views\Shared\_SettingsDialog.cshtml" />
+    <Content Include="Views\Goal\Index.cshtml" />
+    <Content Include="Views\Goal\_GoalDialog.cshtml" />
+    <Content Include="Views\Goal\_GoalHero.cshtml" />
+    <Content Include="Views\Goal\_GoalRow.cshtml" />
+    <Content Include="Views\Account\CheckEmail.cshtml" />
+    <Content Include="Views\Account\ForgotPassword.cshtml" />
+    <Content Include="Views\Account\ForgotPasswordSent.cshtml" />
+    <Content Include="Views\Account\ResetPassword.cshtml" />
+    <Content Include="Views\Account\ResetPasswordDone.cshtml" />
+    <Content Include="Views\Account\ResetPasswordInvalid.cshtml" />
+    <Content Include="Views\Account\Login.cshtml" />
+    <Content Include="Views\Account\Register.cshtml" />
+    <Content Include="Views\Account\VerifyEmail.cshtml" />
+    <Content Include="Views\Account\_GoogleButton.cshtml" />
+    <Content Include="Views\Account\_TermsDialog.cshtml" />
     <Content Include="Views\Home\About.cshtml" />
-    <Content Include="Views\Home\Contact.cshtml" />
-    <Content Include="Views\Home\Index.cshtml" />
+    <Content Include="Views\Try\Index.cshtml" />
+    <Content Include="Views\Try\_EvaluateModal.cshtml" />
+    <Content Include="Views\Try\_NewAttemptDialog.cshtml" />
+    <Content Include="Views\Try\_RenameDialog.cshtml" />
+    <Content Include="Views\Shared\_AttemptFacts.cshtml" />
+    <Content Include="Views\Try\_RecordBody.cshtml" />
+    <Content Include="Views\Shared\_RecordDays.cshtml" />
+    <Content Include="Views\Log\Index.cshtml" />
+    <Content Include="Views\Log\Goal.cshtml" />
+    <Content Include="Views\Log\_AttemptDetail.cshtml" />
+    <Content Include="Views\Log\ExportGoal.cshtml" />
+    <Content Include="Views\Log\_GoalExport.cshtml" />
+    <Content Include="Views\Trends\Index.cshtml" />
+    <Content Include="Views\Trends\_Calendar.cshtml" />
+    <Content Include="Views\Trends\_Export.cshtml" />
+    <Content Include="Views\Trends\Export.cshtml" />
+    <Content Include="Views\Trends\_Insights.cshtml" />
+    <Content Include="Views\Trends\_LockBox.cshtml" />
   </ItemGroup>
   <ItemGroup>
     <Folder Include="App_Data\" />
-    <Folder Include="Models\" />
   </ItemGroup>
   <ItemGroup>
-    <Content Include="Content\bootstrap.rtl.min.css.map" />
-    <Content Include="Content\bootstrap.rtl.css.map" />
-    <Content Include="Content\bootstrap.min.css.map" />
-    <Content Include="Content\bootstrap.css.map" />
-    <Content Include="Content\bootstrap-utilities.rtl.min.css.map" />
-    <Content Include="Content\bootstrap-utilities.rtl.css.map" />
-    <Content Include="Content\bootstrap-utilities.min.css.map" />
-    <Content Include="Content\bootstrap-utilities.css.map" />
-    <Content Include="Content\bootstrap-reboot.rtl.min.css.map" />
-    <Content Include="Content\bootstrap-reboot.rtl.css.map" />
-    <Content Include="Content\bootstrap-reboot.min.css.map" />
-    <Content Include="Content\bootstrap-reboot.css.map" />
-    <Content Include="Content\bootstrap-grid.rtl.min.css.map" />
-    <Content Include="Content\bootstrap-grid.rtl.css.map" />
-    <Content Include="Content\bootstrap-grid.min.css.map" />
-    <Content Include="Content\bootstrap-grid.css.map" />
     <None Include="packages.config" />
-    <Content Include="Scripts\bootstrap.min.js.map" />
-    <Content Include="Scripts\bootstrap.js.map" />
-    <Content Include="Scripts\bootstrap.esm.min.js.map" />
-    <Content Include="Scripts\bootstrap.esm.js.map" />
-    <Content Include="Scripts\bootstrap.bundle.min.js.map" />
-    <Content Include="Scripts\bootstrap.bundle.js.map" />
-    <Content Include="Scripts\jquery-3.7.0.slim.min.map" />
-    <Content Include="Scripts\jquery-3.7.0.min.map" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="Migrations\202611152055451_InitialCreate.resx">
+      <DependentUpon>202611152055451_InitialCreate.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Migrations\202611251009068_AddEmailChangeAndUserSettings.resx">
+      <DependentUpon>202611251009068_AddEmailChangeAndUserSettings.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Migrations\202611260606201_UserNameLengthAndDeviceInfo.resx">
+      <DependentUpon>202611260606201_UserNameLengthAndDeviceInfo.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Migrations\202612160832453_AddAttemptIsEarlyEvaluated.resx">
+      <DependentUpon>202612160832453_AddAttemptIsEarlyEvaluated.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Migrations\202612171439244_AddAttemptCompletion.resx">
+      <DependentUpon>202612171439244_AddAttemptCompletion.cs</DependentUpon>
+    </EmbeddedResource>
   </ItemGroup>
   <PropertyGroup>
     <VisualStudioVersion Condition="'$(VisualStudioVersion)' == ''">10.0</VisualStudioVersion>
@@ -248,5 +417,10 @@
       <ErrorText>此專案參考這部電腦上所缺少的 NuGet 套件。請啟用 NuGet 套件還原，以下載該套件。如需詳細資訊，請參閱 http://go.microsoft.com/fwlink/?LinkID=322105。缺少的檔案是 {0}。</ErrorText>
     </PropertyGroup>
     <Error Condition="!Exists('..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.2.0.1\build\net46\Microsoft.CodeDom.Providers.DotNetCompilerPlatform.props'))" />
+    <Error Condition="!Exists('..\packages\EntityFramework.6.5.2\build\EntityFramework.props')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\EntityFramework.6.5.2\build\EntityFramework.props'))" />
+    <Error Condition="!Exists('..\packages\EntityFramework.6.5.2\build\EntityFramework.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\EntityFramework.6.5.2\build\EntityFramework.targets'))" />
+    <Error Condition="!Exists('..\packages\System.ValueTuple.4.6.2\build\net471\System.ValueTuple.targets')" Text="$([System.String]::Format('$(ErrorText)', '..\packages\System.ValueTuple.4.6.2\build\net471\System.ValueTuple.targets'))" />
   </Target>
+  <Import Project="..\packages\EntityFramework.6.5.2\build\EntityFramework.targets" Condition="Exists('..\packages\EntityFramework.6.5.2\build\EntityFramework.targets')" />
+  <Import Project="..\packages\System.ValueTuple.4.6.2\build\net471\System.ValueTuple.targets" Condition="Exists('..\packages\System.ValueTuple.4.6.2\build\net471\System.ValueTuple.targets')" />
 </Project>

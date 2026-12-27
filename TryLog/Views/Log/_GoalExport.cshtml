@@ -1,0 +1,147 @@
+﻿@using TryLog.Models
+@using TryLog.ViewModels.Goals
+@using TryLog.ViewModels.Logs
+@using TryLog.ViewModels.Trys
+@model LogGoalExportViewModel
+@{
+    LogGoalViewModel goal = Model.Goal;
+    Func<DateTime, string> md = d => d.Month + "/" + d.Day;
+    Func<DateTime, string> ymd = d => d.Year + "/" + d.Month + "/" + d.Day;
+    // 結束日平常不寫年份，跨年才補
+    Func<DateTime, DateTime, string> period = (from, to) => ymd(from) + "～" + (from.Year == to.Year ? md(to) : ymd(to));
+    Func<DateTime, string> weekday = d => "日一二三四五六".Substring((int)d.DayOfWeek, 1);
+}
+@* 匯出報告的內容。第 1 部分：目標和每個方法的結果 *@
+<div class="paper">
+    <div class="head">
+        <div>
+            <h1>@goal.GoalName</h1>
+            <div class="g">
+                <div>@goal.FrequencyText・從 @ymd(goal.GoalStartDate) 開始</div>
+                @if (!string.IsNullOrWhiteSpace(goal.GoalWhy))
+                {
+                    <div>為什麼想做：@(goal.GoalWhy)</div>
+                }
+            </div>
+        </div>
+        <div>
+            <b>最好的一次</b>
+            @if (goal.BestPercent == null)
+            {
+                <div class="big">—</div>
+            }
+            else
+            {
+                <div class="big">@goal.BestPercent<small> %</small></div>
+            }
+            <div class="g">
+                <div>@(goal.BestPercent == null ? "還沒有可以比較的方法" : goal.BestAttemptContent)</div>
+                <div>評估過 @goal.EvaluatedCount 個方法（有用 @goal.UsefulCount・沒用 @goal.NotUsefulCount）</div>
+                @* 上面的數字不跟著篩選變，要說明為什麼下面列的比較少 *@
+                @if (goal.Filter != LogFilter.All && Model.Attempts.Count > 0)
+                {
+                    <div>這份報告只列@(goal.Filter == LogFilter.Useful ? "有用" : "沒用")的方法</div>
+                }
+            </div>
+        </div>
+    </div>
+
+    @foreach (LogAttemptDetailViewModel attempt in Model.Attempts)
+    {
+        bool isUseful = attempt.Result == AttemptResult.Useful;
+        <section class="b">
+            <div class="t">
+                <h2>第 @attempt.AttemptNo 次　@(attempt.AttemptContent)</h2>
+                <span class="@(isUseful ? "yes" : "no")">@(isUseful ? "✓ 有用" : "× 沒用")</span>
+            </div>
+            <div class="g">
+                <div>@period(attempt.StartDate, attempt.EndDate)・@(attempt.PeriodDayCount % 7 == 0 ? attempt.PeriodDayCount / 7 + " 週" : attempt.PeriodDayCount + " 天")・記錄 @(attempt.Facts.ActualDoneCount + attempt.Facts.MissedCount + attempt.Facts.SkippedCount) 天</div>
+                @if (attempt.Percent != null)
+                {
+                    <div>完成率 <strong>@(attempt.Percent)%</strong>（@attempt.DoneCount ÷ @attempt.TargetCount 天）@(attempt.IsEarlyEvaluated ? "・參考就好" : null)</div>
+                }
+                else
+                {
+                    <div>完成率 <strong>—</strong>@(attempt.TargetCount == 0 ? "（這段期間沒有排到要做的日子）" : null)</div>
+                }
+                <div>成功 @attempt.Facts.ActualDoneCount・沒做到 @attempt.Facts.MissedCount・跳過 @attempt.Facts.SkippedCount@(attempt.Facts.AverageMood == null ? null : "・平均心情 " + MoodDayViewModel.Labels[attempt.Facts.AverageMood.Value - 1])</div>
+            </div>
+            <div class="pm">
+                <div><b>Plus</b><p>@(string.IsNullOrWhiteSpace(attempt.Plus) ? "沒有寫" : attempt.Plus)</p></div>
+                <div><b>Minus</b><p>@(string.IsNullOrWhiteSpace(attempt.Minus) ? "沒有寫" : attempt.Minus)</p></div>
+            </div>
+        </section>
+    }
+    @if (Model.Attempts.Count == 0)
+    {
+        <p class="none">這個篩選沒有可以匯出的方法</p>
+    }
+
+    <p class="g end">匯出日期 @ymd(Model.ExportDate)・TryLog</p>
+</div>
+
+@* 第 2 部分：每日紀錄，從新的一頁開始；勾選框由 log-export.js 控制顯示 *@
+@if (Model.Attempts.Count > 0)
+{
+    <div class="paper days" id="days">
+        <div class="top">@goal.GoalName・@ymd(Model.ExportDate) 匯出</div>
+        <div class="days-head">
+            <h2>每日紀錄</h2>
+            <span class="lg">✓ 成功　× 沒做到　— 跳過　下方文字是當天心情</span>
+        </div>
+        @foreach (LogAttemptDetailViewModel attempt in Model.Attempts)
+        {
+            <section class="b">
+                <h3>第 @attempt.AttemptNo 次　@(attempt.AttemptContent)</h3>
+                <div class="scroll">
+                    <table>
+                        @for (int start = 0; start < attempt.RecordDays.Count; start += 7)
+                        {
+                            <tr>
+                                <th scope="row">第 @(start / 7 + 1) 週</th>
+                                @for (int i = start; i < start + 7; i++)
+                                {
+                                    @* 方法不滿一週時，剩下的格子留空白 *@
+                                    <td>@if (i < attempt.RecordDays.Count) { @DayCell(attempt.RecordDays[i], md, weekday) }</td>
+                                }
+                            </tr>
+                        }
+                    </table>
+                </div>
+                @foreach (RecordDayViewModel day in attempt.RecordDays)
+                {
+                    bool hasNote = !string.IsNullOrWhiteSpace(day.Note);
+                    bool hasPhoto = !string.IsNullOrEmpty(day.PhotoPath);
+                    if (hasNote || hasPhoto)
+                    {
+                        <div class="n"><span>@md(day.Date)</span><p>@(hasNote ? day.Note + (hasPhoto ? "（有照片）" : null) : "有照片")</p></div>
+                    }
+                }
+            </section>
+        }
+    </div>
+}
+
+@* 一天一格：日期、結果、心情。沒有結果但有心情、心得或照片，結果留空白，不寫「沒記錄」 *@
+@helper DayCell(RecordDayViewModel day, Func<DateTime, string> md, Func<DateTime, string> weekday)
+{
+    bool hasRecord = day.Status != null || day.Mood != null || !string.IsNullOrWhiteSpace(day.Note) || !string.IsNullOrEmpty(day.PhotoPath);
+    <i>@md(day.Date)（@weekday(day.Date)）</i>
+    if (day.Status == CheckInStatus.Done)
+    {
+        <b class="yes">✓</b>
+    }
+    else if (day.Status == CheckInStatus.Missed)
+    {
+        <b class="no">×</b>
+    }
+    else if (day.Status == CheckInStatus.Skipped)
+    {
+        <b class="skip">—</b>
+    }
+    else
+    {
+        <b class="blank">@(hasRecord ? "\u00A0" : "沒記錄")</b>
+    }
+    <i>@(day.Mood == null ? "\u00A0" : MoodDayViewModel.Labels[day.Mood.Value - 1])</i>
+}

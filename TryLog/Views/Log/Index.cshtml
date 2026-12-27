@@ -1,0 +1,142 @@
+﻿@using TryLog.Models
+@using TryLog.ViewModels.Logs
+@model LogIndexViewModel
+@{
+    ViewBag.Title = "Log";
+    ViewBag.Nav = "log";
+    Layout = "~/Views/Shared/_AppLayout.cshtml";
+    bool isEmpty = Model.EvaluatedGoalCount == 0;
+    var activeGoals = Model.Goals.Where(g => !g.IsArchived).ToList();
+    var archivedGoals = Model.Goals.Where(g => g.IsArchived).ToList();
+}
+@section Styles {
+    <link href="@Url.Asset("~/Content/try.css")" rel="stylesheet">
+    <link href="@Url.Asset("~/Content/log.css")" rel="stylesheet">
+}
+
+<div class="log-head">
+    <div>
+        <h1>Log 紀錄</h1>
+        <p>只放評估完的方法。看每個目標試過什麼、哪個有用。</p>
+    </div>
+    @* 篩選是一般連結，換篩選就是重新載入這一頁；還沒評估過任何方法時變淡不能按（照預覽） *@
+    <nav class="seg2@(isEmpty ? " off" : null)" aria-label="篩選">
+        <a href="@Url.Action("Index", "Log")" class="@(Model.Filter == LogFilter.All ? "on" : null)" aria-current="@(Model.Filter == LogFilter.All ? "page" : null)" tabindex="@(isEmpty ? "-1" : null)">全部</a>
+        <a href="@Url.Action("Index", "Log", new { filter = "useful" })" class="@(Model.Filter == LogFilter.Useful ? "on" : null)" aria-current="@(Model.Filter == LogFilter.Useful ? "page" : null)" tabindex="@(isEmpty ? "-1" : null)">有用</a>
+        <a href="@Url.Action("Index", "Log", new { filter = "notuseful" })" class="@(Model.Filter == LogFilter.NotUseful ? "on" : null)" aria-current="@(Model.Filter == LogFilter.NotUseful ? "page" : null)" tabindex="@(isEmpty ? "-1" : null)">沒用</a>
+    </nav>
+</div>
+
+<div class="log-stats">
+    <div class="stat">
+        <small><span class="dk">評估過的方法</span><span class="mo">評估過</span></small>
+        <b>@Model.EvaluatedCount<span> 個</span></b>
+        <em>@(isEmpty ? "評估完的方法會算進來" : "有用 " + Model.UsefulCount + "・沒用 " + Model.NotUsefulCount)</em>
+    </div>
+    <div class="stat">
+        <small><span class="dk">找到有用方法的目標</span><span class="mo">有用的目標</span></small>
+        <b>@Model.UsefulGoalCount<span>／@Model.EvaluatedGoalCount</span></b>
+        <em>@(isEmpty ? "還沒有評估過的目標" : "分母是評估過方法的目標（含已封存）")</em>
+    </div>
+    <div class="stat">
+        <small><span class="dk">還沒評估的方法</span><span class="mo">還沒評估</span></small>
+        <b>@Model.UnevaluatedCount<span> 個</span></b>
+        <em>@(Model.UnevaluatedCount == 0 ? "還沒有在試的方法" : "進行中和待評估，評估完才會收進來")</em>
+    </div>
+</div>
+
+<button type="button" class="lg-btn" aria-expanded="false" aria-controls="logLegend"><svg class="ic" aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20Zm0,192a84,84,0,1,1,84-84A84.09,84.09,0,0,1,128,212Zm12-84v40a12,12,0,0,1-24,0V128a12,12,0,0,1,0-24A12,12,0,0,1,140,128ZM112,84a16,16,0,1,1,16,16A16,16,0,0,1,112,84Z" /></svg><span>圖例</span></button>
+<div class="log-legend" id="logLegend">
+    <span><span class="mc no"><b>×</b>方法</span>沒用</span>
+    <span><span class="mc yes"><b>✓</b>方法</span>有用</span>
+    <span><span class="mc now">現在試：…</span>還在 Try</span>
+    <span class="sep">由左到右＝由舊到新；超過 3 個只顯示最近 3 個</span>
+</div>
+
+<div class="log-table">
+    <div class="tr g th"><div>目標</div><div>試過的方法（舊 → 新）</div><div>結果</div><div></div></div>
+
+    @if (isEmpty)
+    {
+        <div class="ob-row">
+            <h2>評估完的方法會收在這裡</h2>
+            <p>在 Try 試完一個方法、評估有用或沒用之後，它就會出現在這裡。<br>同一個目標試過的方法會由舊到新排成一列，一眼就看得出哪個對你有用。</p>
+            <div class="ob-ex"><span class="lab">範例</span><b class="gn">早起</b><span class="mc no"><b>×</b>手機放床邊當鬧鐘</span><span class="ar">→</span><span class="mc yes"><b>✓</b>鬧鐘放門口</span></div>
+            <a class="go" href="@Url.Action("Index", "Try")">去 Try 看看</a>
+        </div>
+    }
+    else if (Model.Goals.Count == 0)
+    {
+        @* 預覽沒有這個畫面，文字照 12/17 的決定 *@
+        <div class="log-none">
+            @(Model.Filter == LogFilter.Useful ? "還沒找到有用的方法。" : "還沒有沒用的方法。")
+            <a href="@Url.Action("Index", "Log")">看全部</a>
+        </div>
+    }
+    else
+    {
+        if (activeGoals.Count > 0)
+        {
+            <div class="grp"><span><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg>進行中的目標</span><em>@activeGoals.Count</em></div>
+            foreach (var goal in activeGoals)
+            {
+                @GoalRow(goal, Url.Action("Goal", "Log", new { id = goal.GoalId }))
+            }
+        }
+        if (archivedGoals.Count > 0)
+        {
+            <div class="grp arch"><span><svg class="ic" aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M224,44H32A20,20,0,0,0,12,64V88a20,20,0,0,0,16,19.6V192a20,20,0,0,0,20,20H208a20,20,0,0,0,20-20V107.6A20,20,0,0,0,244,88V64A20,20,0,0,0,224,44ZM36,68H220V84H36ZM52,188V108H204v80Zm112-52a12,12,0,0,1-12,12H104a12,12,0,0,1,0-24h48A12,12,0,0,1,164,136Z" /></svg>已封存</span><em>@archivedGoals.Count</em></div>
+            foreach (var goal in archivedGoals)
+            {
+                @GoalRow(goal, Url.Action("Goal", "Log", new { id = goal.GoalId }))
+            }
+        }
+    }
+</div>
+
+@section Scripts {
+    <script src="@Url.Asset("~/Scripts/log.js")"></script>
+}
+
+@* 一個目標一列，整列連到第二層（@helper 裡拿不到 Url，所以網址從外面傳進來） *@
+@helper GoalRow(LogGoalRowViewModel goal, string href)
+{
+    <a class="tr g" href="@href">
+        <div class="m">
+            <b title="@goal.Name"><span>@goal.Name</span>@if (goal.IsArchived)
+            {<span class="tag-arch">已封存</span>}</b>
+            <small>評估過 @goal.EvaluatedCount 個</small>
+        </div>
+        <div class="chips">
+            @for (int i = 0; i < goal.RecentAttempts.Count; i++)
+            {
+                var a = goal.RecentAttempts[i];
+                if (i > 0)
+                {
+                    <span class="ar" aria-hidden="true">→</span>
+                }
+                switch (a.State)
+                {
+                    case LogRecentAttemptState.Useful:
+                        <span class="mc yes" title="有用：@a.AttemptContent"><b aria-hidden="true">✓</b><span>@a.AttemptContent</span></span>
+                        if (a.IsAdopted)
+                        {
+                            <span class="adopt-tag">沿用中</span>
+                        }
+                        break;
+                    case LogRecentAttemptState.NotUseful:
+                        <span class="mc no" title="沒用：@a.AttemptContent"><b aria-hidden="true">×</b><span>@a.AttemptContent</span></span>
+                        break;
+                    case LogRecentAttemptState.Current:
+                        <span class="mc now" title="現在試：@a.AttemptContent"><span>現在試：@a.AttemptContent</span></span>
+                        break;
+                    default:
+                        <span class="mc now wait" title="@a.AttemptContent・待評估"><span>@a.AttemptContent・待評估</span></span>
+                        break;
+                }
+            }
+        </div>
+        <div class="cnt2">有用 @goal.UsefulCount・沒用 @goal.NotUsefulCount<small>最近：@(goal.LatestResult == AttemptResult.Useful ? "有用" : "沒用")</small></div>
+        <div class="act"><span class="chev" aria-hidden="true">›</span></div>
+    </a>
+}
