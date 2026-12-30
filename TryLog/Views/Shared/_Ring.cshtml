@@ -1,7 +1,7 @@
 ﻿@using TryLog.ViewModels
 @model RingViewModel
 @* 方法的圓環，就是 Logo 那個還沒畫完的圓：沒有方法是虛線點、在試照天數走、試完走完但有缺口、沿用中整圈接起來。
-   視窗標題的大圓環裡可以放擺爛獸（盯著你、開心、法官），要先畫，圓點才不會被蓋住；眼睛看的方向由外層的 --ring-look-x、--ring-look-y 決定。 *@
+   視窗標題的大圓環裡可以放擺爛獸（盯著你、開心、睡著、法官），要先畫，圓點才不會被蓋住；眼睛看的方向由外層的 --ring-look-x、--ring-look-y 決定。 *@
 @{
     bool isAdopted = Model.Status == AttemptStatus.Adopted;
     bool hasAttempt = Model.Status != AttemptStatus.NotStarted && Model.Status != AttemptStatus.Paused;
@@ -66,6 +66,10 @@
                     @if (Model.Face == MonsterFace.Happy)
                     {
                         <path d="M56 74 Q80 44 104 74 M116 74 Q140 44 164 74" fill="none" stroke="#FFFDF8" stroke-width="10" stroke-linecap="round" />
+                    }
+                    else if (Model.Face == MonsterFace.Asleep)
+                    {
+                        <path d="M58 66 Q80 84 102 66 M118 66 Q140 84 162 66" fill="none" stroke="#FFFDF8" stroke-width="8" stroke-linecap="round" />
                     }
                     else
                     {

@@ -1,5 +1,6 @@
 ﻿@using TryLog.Models
 @using TryLog.Service
+@using TryLog.ViewModels
 @using TryLog.ViewModels.Goals
 @model GoalIndexViewModel
 @{
@@ -132,24 +133,22 @@
     <button type="button" role="menuitemradio" aria-checked="@(Model.SortMode == GoalSortMode.Name ? "true" : "false")" data-sort="Name"><span class="ck" aria-hidden="true">@(Model.SortMode == GoalSortMode.Name ? "✓" : "")</span>照名字</button>
 </div>
 
-<dialog id="archivedDialog" aria-labelledby="archivedTitle">
-    <div class="dlg-head">
-        <h3 id="archivedTitle">已封存的目標</h3>
-        <button type="button" class="dlg-x" data-close aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-close" /></svg></button>
+<dialog id="archivedDialog" class="ev-dlg" aria-labelledby="archivedTitle">
+    <div class="dh">
+        @Html.Partial("_Ring", new RingViewModel { Status = AttemptStatus.NotStarted, Width = 68, Face = MonsterFace.Asleep }, new ViewDataDictionary())
+        <div class="dh-text">
+            <div class="kicker">已封存 @Model.Archived.Count</div>
+            <h3 id="archivedTitle">先放著的目標</h3>
+        </div>
+        <button type="button" class="dlg-x" data-close aria-label="關閉">×</button>
     </div>
-    <p class="dlg-sub">封存的目標不會出現在 Goal 頁，也不用打卡；紀錄都還在，Log 看得到。</p>
-    @if (Model.Archived.Count == 0)
-    {
-        <p class="arch-empty">沒有封存的目標。</p>
-    }
+    <p class="arch-sub">不會出現在 Goal 頁，也不用打卡。紀錄都還在，Log 看得到。</p>
     @foreach (var goal in Model.Archived)
     {
         <div class="arch-row">
             <div><b>@goal.Name</b><span>@goal.FrequencyText・@(goal.ArchivedOn.Month)/@(goal.ArchivedOn.Day) 封存</span></div>
-            <div class="r">
-                <button type="button" class="btn" data-restore="@goal.Id">恢復</button>
-                <button type="button" class="btn danger" data-delete="@goal.Id" data-name="@goal.Name">刪除</button>
-            </div>
+            <button type="button" class="b-line" data-restore="@goal.Id">恢復</button>
+            <button type="button" class="b-text danger" data-delete="@goal.Id" data-name="@goal.Name">刪除</button>
         </div>
     }
 </dialog>
