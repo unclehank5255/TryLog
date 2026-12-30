@@ -1,5 +1,6 @@
-﻿/* 個人資料與設定視窗，還有從這裡打開的服務條款彈窗。顏色變數在 app.css。 */
-#settingsDialog { --nav-bg: light-dark(#F2F2F7, #1C1C1E); --main-bg: light-dark(#FFFFFF, #2C2C2E); --row-bg: light-dark(#FFFFFF, #1C1C1E); --rule: light-dark(#E5E5EA, #3A3A3C); width: min(960px, calc(100% - 48px)); height: min(680px, calc(100dvh - 48px)); max-width: none; max-height: none; overflow: hidden; background: var(--main-bg); }
+﻿/* 電腦的設定視窗和手機的設定頁，還有從這裡打開的服務條款彈窗。顏色變數在 app.css。 */
+.setw { --main-bg: light-dark(#FFFFFF, #2C2C2E); --row-bg: light-dark(#FFFFFF, #1C1C1E); --rule: light-dark(#ECE8E1, #3A3A3C); --faint: light-dark(#6B665F, #8D8D92); }
+#settingsDialog { --nav-bg: light-dark(#F2EEE7, #1C1C1E); width: min(960px, calc(100% - 48px)); height: min(680px, calc(100dvh - 48px)); max-width: none; max-height: none; overflow: hidden; background: var(--main-bg); }
 #settingsDialog[open] { display: flex; }
 .set-lock, .set-lock body { overflow: hidden; }
 
@@ -14,10 +15,10 @@
 .set-me small { color: var(--faint); font-size: 11px; }
 .set-grp { padding: 12px 10px 6px; color: var(--faint); font-size: 11px; font-weight: 700; letter-spacing: .04em; }
 .set-it { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: var(--text-2); font-size: 14px; }
-.set-it:hover { background: light-dark(#E5E5EA, #3A3A3C); }
+.set-it:hover { background: light-dark(#E6E0D6, #3A3A3C); }
 .set-it.on { background: light-dark(#FFFFFF, #3A3A3C); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .06); }
 .set-it.out { color: light-dark(#A3341F, #FF6B5A); }
-.set-subs { margin: 2px 0 6px 28px; border-left: 2px solid light-dark(#D1D1D6, #48484A); }
+.set-subs { margin: 2px 0 6px 28px; border-left: 2px solid light-dark(#D6CFC2, #48484A); }
 .set-subs .set-sub { display: block; width: 100%; margin-left: -2px; padding: 6px 12px; border-left: 2px solid transparent; color: var(--sub); font-size: 13px; }
 .set-subs .set-sub:is(:hover, .on) { color: var(--text); }
 .set-subs .set-sub.on { border-left-color: var(--text); font-weight: 600; }
@@ -35,8 +36,8 @@
 .set-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .set-head { display: flex; align-items: center; justify-content: space-between; padding: 22px 28px 8px; }
 .set-head h3 { margin: 0; font-size: 20px; }
-.set-head .dlg-x { background: light-dark(#F2F2F7, #3A3A3C); }
-.set-tabs, .set-end { display: none; }
+.set-head .dlg-x { background: light-dark(#F2EEE7, #3A3A3C); }
+.set-end { display: none; }
 .set-body { position: relative; flex: 1; padding: 4px 28px 28px; overflow-y: auto; scrollbar-width: thin; }
 .set-body section { max-width: 600px; }
 .set-body section:not(.on) { display: none; }
@@ -102,6 +103,8 @@ button.set-row i { margin-left: auto; }
 .nt-top small { display: block; margin-top: 6px; color: var(--faint); font-size: .78rem; line-height: 1.6; }
 .nt-top .btn, .nt-test .btn { flex: none; }
 .nt-state { display: inline-flex; align-items: center; gap: 6px; margin-top: 3px; font-size: .84rem; }
+/* app.css 的 .off 會變淡，這裡是要看清楚的狀態 */
+.nt-state.off { opacity: 1; }
 .nt-state i { width: 8px; height: 8px; border-radius: 50%; background: var(--dash); }
 .nt-state.on i { background: var(--ok-fill); }
 .nt-state.blocked i { background: var(--danger); }
@@ -125,33 +128,50 @@ button.set-row i { margin-left: auto; }
 /* 電腦版的設定視窗右邊是白底，列表要有框才看得出範圍 */
 #pushDevices { border: 1px solid var(--rule); }
 
-/* ---- 手機：不滿版的視窗，一路往下捲 ---- */
+/* ---- 手機的設定頁：全部一路往下捲，四個分頁固定在上面 ---- */
+.setP { max-width: 640px; margin: 0 auto; }
+.setP h1 { margin: 4px 2px 6px; font-size: 24px; }
+.setP .set-tabs { position: sticky; top: 0; z-index: 5; display: flex; gap: 24px; padding: 0 2px; border-bottom: 1px solid light-dark(#DDD7CC, #38383A); background: var(--bg); }
+.setP .set-tabs .set-sub { min-height: 46px; padding: 0; border: 0; background: none; color: var(--sub); font-size: 15px; }
+.setP .set-tabs .set-sub.on { color: var(--text); font-weight: 700; }
+/* 不佔位置，紅點消失時底線才不用重算 */
+.setP .set-tabs .nt-dot { position: absolute; margin: 1px 0 0 3px; }
+.setP .set-tabs > i { position: absolute; bottom: 0; left: 0; width: 0; height: 3px; border-radius: 2px; background: var(--text); transition: left .25s ease, width .25s ease; }
+.setP .set-body { padding: 16px 0 0; overflow: visible; }
+.setP .set-body section { display: block; max-width: none; scroll-margin-top: 62px; }
+.setP .set-body section + section { margin-top: 26px; }
+.setP :is(.set-group, .set-card) { border: 1px solid var(--rule); }
+.setP .set-danger .set-group { border: 0; }
+.setP .set-card { padding: 14px; border-radius: 12px; background: var(--row-bg); }
+.setP .set-row { min-height: 50px; font-size: 15px; }
+.setP .set-row em { color: var(--sub); }
+/* 小於 16px 時，iPhone 點輸入框會自動放大整頁 */
+.setP .set-row :is(input, select) { font-size: 16px; }
+.setP .set-change { min-height: 44px; padding-left: 12px; font-size: 15px; }
+.setP .set-msg { color: var(--sub); font-size: 13px; }
+.setP .set-msg.err { color: var(--danger); }
+.setP :is(.nt-top small, .nt-test, .nt-dev small, .set-row small) { color: var(--sub); font-size: 13px; }
+.setP .btn { min-height: 44px; }
+.setP .btn:not(.primary):not(.danger) { background: light-dark(#EAE6E0, #3A3A3C); }
+.setP .nt-help summary, .setP .nt-tabs button { min-height: 44px; }
+.setP .nt-help summary { display: flex; align-items: center; }
+.setP .nt-help ol { font-size: 14px; }
+.setP .set-form .input { min-height: 46px; border: 1px solid light-dark(#E0DACF, transparent); background: light-dark(#FFFFFF, #38383A); font-size: 16px; }
+.setP .set-form > :is(p, label) { font-size: 14px; }
+.setP .set-look { min-height: 46px; font-size: 15px; }
+/* 9 個排一行，手機再窄就跟著縮小 */
+.setP .set-colors > div { display: grid; grid-template-columns: repeat(9, minmax(0, 34px)); justify-content: space-between; gap: 4px; }
+.setP .set-colors button { width: 100%; height: auto; aspect-ratio: 1; font-size: 13px; }
+.setP .set-end { display: block; margin-top: 26px; }
+.setP .set-out { width: 100%; min-height: 50px; border: 1px solid var(--rule); border-radius: 12px; background: var(--row-bg); color: light-dark(#A3341F, #FF6B5A); font-size: 16px; }
+.setP .set-about { margin-top: 24px; color: var(--sub); font-size: 13px; line-height: 1.8; text-align: center; }
+.setP .set-about button { min-height: 32px; }
+.setP .set-brand { justify-content: center; }
 @media (max-width: 680px) and (pointer: coarse) {
-  #settingsDialog { width: calc(100% - 32px); max-width: 480px; height: 78dvh; border-radius: 16px; }
-  .set-nav { display: none; }
-  .set-head { padding: 16px 16px 4px; }
-  .set-tabs { position: relative; display: flex; gap: 24px; margin: 0 16px; padding: 2px 2px 0; border-bottom: 1px solid var(--rule); }
-  .set-tabs .set-sub { padding: 8px 0 10px; border: 0; background: none; color: var(--faint); font-size: 15px; }
-  .set-tabs .set-sub.on { color: var(--text); font-weight: 700; }
-  /* 不佔位置，紅點消失時底線才不用重算 */
-  .set-tabs .nt-dot { position: absolute; margin: 7px 0 0 3px; }
-  .set-tabs i { position: absolute; bottom: 0; left: 0; width: 0; height: 3px; border-radius: 2px; background: var(--text); transition: left .25s ease, width .25s ease; }
-  .set-body { padding: 4px 16px 24px; }
-  .set-body section:not(.on) { display: block; }
-  .set-body h4 { margin-top: 14px; }
-  .set-body section + section { margin-top: 18px; border-top: 1px solid var(--rule); }
-  /* 已經有紅框，不用再畫分隔線 */
-  .set-body section[data-section="danger"] { margin-top: 0; border-top: 0; }
-  /* 9 個排一行，手機再窄就跟著縮小 */
-  .set-colors > div { display: grid; grid-template-columns: repeat(9, minmax(0, 28px)); justify-content: space-between; gap: 4px; }
-  .set-colors button { width: 100%; height: auto; aspect-ratio: 1; font-size: 12px; }
-  /* 小於 16px 時，iPhone 點輸入框會自動放大整頁 */
-  .set-row :is(input, select) { font-size: 16px; }
-  .set-end { display: block; margin-top: 24px; }
-  .set-out { width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: light-dark(#F6F5F2, #1C1C1E); color: light-dark(#A3341F, #FF6B5A); font-size: .92rem; }
-  .set-end .set-about { margin: 26px 0 6px; line-height: 1.8; text-align: center; }
-  .set-end .set-brand { justify-content: center; }
+  /* 分頁列的底線滿版 */
+  .setP .set-tabs { margin: 0 -16px; padding: 0 18px; }
 }
+@media (prefers-reduced-motion: reduce) { .setP .set-tabs > i { transition: none; } }
 
 /* ---- 服務條款彈窗：內容跟註冊頁共用，那邊的樣式在 account.css ---- */
 #terms { width: min(520px, calc(100% - 32px)); max-height: 80vh; background: var(--raised); }

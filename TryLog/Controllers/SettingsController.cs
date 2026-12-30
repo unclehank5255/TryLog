@@ -14,8 +14,8 @@ using TryLog.ViewModels.Settings;
 namespace TryLog.Controllers
 {
     /// <summary>
-    /// 設定視窗的存檔：顯示名稱、頭貼顏色、明暗主題、時區、密碼，還有刪除帳號。
-    /// 視窗每一頁都能打開，所以只收 fetch 送來的小更新，不換頁。
+    /// 手機的設定頁，還有設定的存檔：顯示名稱、頭貼顏色、明暗主題、時區、密碼、刪除帳號。
+    /// 電腦的設定視窗每一頁都能打開，所以存檔只收 fetch 送來的小更新，不換頁。
     /// </summary>
     public class SettingsController : AppController
     {
@@ -23,6 +23,12 @@ namespace TryLog.Controllers
         private const byte MaxAvatarColor = 8;
 
         private readonly PasswordHasher passwordHasher = new PasswordHasher();
+
+        /// <summary>手機的設定頁，內容跟電腦的設定視窗共用。</summary>
+        public ActionResult Index()
+        {
+            return View((LayoutUserViewModel)ViewBag.LayoutUser);
+        }
 
         /// <summary>改顯示名稱，回傳存好的名稱和頭貼上的字。</summary>
         [HttpPost]

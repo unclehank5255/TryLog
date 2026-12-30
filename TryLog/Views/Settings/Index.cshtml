@@ -1,0 +1,20 @@
+﻿@model TryLog.ViewModels.LayoutUserViewModel
+@{
+    ViewBag.Title = "設定";
+    ViewBag.Nav = "settings";
+}
+@section Styles {
+    <link href="@Url.Asset("~/Content/hero.css")" rel="stylesheet">
+}
+
+<div class="setw setP" id="settingsPage">
+    <h1>設定</h1>
+    <div class="set-tabs">
+        <button type="button" class="set-sub on" data-go="profile">帳號</button>
+        <button type="button" class="set-sub" data-go="danger">危險區域</button>
+        <button type="button" class="set-sub" data-go="notify">通知<span class="nt-dot" title="這台裝置還沒開啟" hidden></span></button>
+        <button type="button" class="set-sub" data-go="look">外觀</button>
+        <i id="settingsLine" aria-hidden="true"></i>
+    </div>
+    @Html.Partial("_SettingsBody", Model)
+</div>

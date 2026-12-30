@@ -340,6 +340,9 @@
     <Content Include="Views\Shared\_Ring.cshtml" />
     <Content Include="Views\Shared\_DayMark.cshtml" />
     <Content Include="Views\Shared\_PushDevices.cshtml" />
+    <Content Include="Views\Settings\Index.cshtml" />
+    <Content Include="Views\Shared\_SettingsAbout.cshtml" />
+    <Content Include="Views\Shared\_SettingsBody.cshtml" />
     <Content Include="Views\Shared\_SettingsDialog.cshtml" />
     <Content Include="Views\Goal\Index.cshtml" />
     <Content Include="Views\Goal\_GoalDialog.cshtml" />
