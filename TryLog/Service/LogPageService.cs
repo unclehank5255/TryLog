@@ -110,6 +110,7 @@ namespace TryLog.Service
             model.Filter = filter;
             model.GoalId = goal.Id;
             model.GoalName = goal.Name;
+            model.GoalWhy = goal.Why;
             model.IsArchived = goal.ArchivedAt != null;
             model.GoalStartDate = goal.StartDate;
 
@@ -248,10 +249,9 @@ namespace TryLog.Service
         /// <summary>組出 Log 詳細視窗。找不到、不是本人、還沒評估的回傳 null。</summary>
         public async Task<LogAttemptDetailViewModel> BuildLogAttemptDetailAsync(AppUser user, int goalId, int attemptNo)
         {
-            // 1. 撈：這個目標的第幾次方法，連同目標和頻率
+            // 1. 撈：這個目標的第幾次方法，連同目標
             Attempt attempt = await db.Attempts.AsNoTracking()
                 .Include(a => a.Goal)
-                .Include(a => a.Goal.Schedules)
                 .Where(a => a.Goal.UserId == user.Id && a.GoalId == goalId && a.AttemptNo == attemptNo)
                 .Where(a => a.Result != null) // 只能看評估過的
                 .SingleOrDefaultAsync();
@@ -265,10 +265,7 @@ namespace TryLog.Service
             TryPageService tryService = new TryPageService(db);
             List<RecordDayViewModel> recordDays = await tryService.BuildRecordDaysAsync(user, attempt.GoalId, attempt.StartDate, attempt.EndDate);
 
-            // 3. 頻率：用結束那天的，才對得上當時「應該做到幾天」
-            GoalSchedule schedule = GoalCalendar.ScheduleOn(attempt.Goal.Schedules, attempt.EndDate);
-
-            //4. 裝
+            // 3. 裝
             var model = new LogAttemptDetailViewModel();
             model.GoalId = attempt.GoalId;
             model.GoalName = attempt.Goal.Name;
@@ -279,7 +276,6 @@ namespace TryLog.Service
             model.StartDate = attempt.StartDate;
             model.EndDate = attempt.EndDate;
             model.PeriodDayCount = (attempt.EndDate - attempt.StartDate).Days + 1;
-            model.FrequencyText = GoalCalendar.FrequencyText(schedule);
 
             model.DoneCount = attempt.DoneCount;
             model.TargetCount = attempt.TargetCount;
@@ -289,7 +285,7 @@ namespace TryLog.Service
             model.Plus = attempt.Plus;
             model.Minus = attempt.Minus;
 
-            model.Facts = TryPageService.BuildFacts(recordDays, attempt.StartDate, attempt.EndDate, showTriedDays: true);
+            model.Facts = TryPageService.BuildFacts(recordDays, attempt.StartDate, attempt.EndDate);
             model.RecordDays = recordDays;
             return model;   
         }

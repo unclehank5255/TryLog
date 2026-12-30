@@ -58,7 +58,7 @@
                 <div>@period(attempt.StartDate, attempt.EndDate)・@(attempt.PeriodDayCount % 7 == 0 ? attempt.PeriodDayCount / 7 + " 週" : attempt.PeriodDayCount + " 天")・記錄 @(attempt.Facts.ActualDoneCount + attempt.Facts.MissedCount + attempt.Facts.SkippedCount) 天</div>
                 @if (attempt.Percent != null)
                 {
-                    <div>完成率 <strong>@(attempt.Percent)%</strong>（@attempt.DoneCount ÷ @attempt.TargetCount 天）@(attempt.IsEarlyEvaluated ? "・參考就好" : null)</div>
+                    <div>完成率 <strong>@(attempt.Percent)%</strong>（@attempt.DoneCount ÷ @attempt.TargetCount 天）@(attempt.IsEarlyEvaluated ? "・提前評估，參考就好" : null)</div>
                 }
                 else
                 {
@@ -67,8 +67,8 @@
                 <div>成功 @attempt.Facts.ActualDoneCount・沒做到 @attempt.Facts.MissedCount・跳過 @attempt.Facts.SkippedCount@(attempt.Facts.AverageMood == null ? null : "・平均心情 " + MoodDayViewModel.Labels[attempt.Facts.AverageMood.Value - 1])</div>
             </div>
             <div class="pm">
-                <div><b>Plus</b><p>@(string.IsNullOrWhiteSpace(attempt.Plus) ? "沒有寫" : attempt.Plus)</p></div>
-                <div><b>Minus</b><p>@(string.IsNullOrWhiteSpace(attempt.Minus) ? "沒有寫" : attempt.Minus)</p></div>
+                <div><b>做得好的</b><p>@(string.IsNullOrWhiteSpace(attempt.Plus) ? "沒有寫" : attempt.Plus)</p></div>
+                <div><b>卡住的</b><p>@(string.IsNullOrWhiteSpace(attempt.Minus) ? "沒有寫" : attempt.Minus)</p></div>
             </div>
         </section>
     }

@@ -1,29 +1,4 @@
-﻿/* Try 頁：橫幅、方法列表、視窗 */
-.mo { display: none; }
-
-/* ---- 橫幅 ---- */
-.hero { position: relative; overflow: hidden; margin-bottom: 18px; padding: 22px 24px 20px; border-radius: 14px; background: linear-gradient(135deg, var(--hero-from), var(--hero-to)); }
-.hero-deco { position: absolute; left: -15px; bottom: -76px; width: 254px; height: 254px; opacity: .55; pointer-events: none; }
-.hero-deco path { fill: none; stroke: light-dark(#D4CBBE, #48484C); stroke-width: 5; stroke-linecap: round; }
-.hero-deco circle { fill: var(--accent); opacity: .6; }
-/* 要按的地方在右邊，所以往右看 */
-.hero-mon { --look-x: 8px; --face-flip: -1; position: absolute; left: 14px; bottom: 0; z-index: 2; line-height: 0; }
-.hero-in { position: relative; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 24px; min-height: 136px; padding-left: 210px; }
-.hero-text { flex: 0 0 320px; min-width: 0; }
-.hero-say { position: relative; display: inline-block; margin-bottom: 8px; padding: 7px 13px; border-radius: 13px; background: var(--raised); box-shadow: 0 2px 8px rgba(60, 45, 25, .10); font-size: 15px; font-weight: 600; white-space: nowrap; }
-.hero-say::after { content: ""; position: absolute; top: 50%; left: -5px; width: 11px; height: 11px; margin-top: -5px; background: inherit; transform: rotate(45deg); }
-.hero h1 { margin: 0; font-size: 1.6rem; font-weight: 800; letter-spacing: -.01em; }
-.hero p { margin: 4px 0 0; color: var(--sub); font-size: 1.05rem; font-weight: 500; }
-.hero-add { min-height: 30px; margin: 3px 0 -6px -8px; padding: 0 8px; border: 0; background: none; color: var(--warm); font-size: 14px; font-weight: 700; }
-.hero-add:hover { color: var(--text); }
-.hero-card { flex: 0 1 360px; display: flex; align-items: center; gap: 14px; min-height: 72px; margin: 0 12px 0 auto; padding: 13px 14px 13px 18px; border-radius: 12px; background: var(--raised); box-shadow: 0 1px 4px rgba(60, 45, 25, .10); }
-.hero-what { flex: 1; min-width: 0; overflow-wrap: anywhere; }
-.hero-what > b { font-size: 17px; font-weight: 700; line-height: 1.4; }
-.hero-what > b:not(.mo), .hero-what > span { display: block; }
-.hero-what > span { margin-top: 2px; color: var(--warm); font-size: 14px; }
-.hero-go { flex: none; min-height: 42px; display: inline-flex; align-items: center; justify-content: center; padding: 0 20px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font-size: 15px; font-weight: 700; text-decoration: none; white-space: nowrap; }
-.hero-go:hover:not(:disabled) { filter: brightness(1.3); }
-
+﻿/* Try 頁：方法列表、三個視窗。橫幅在 hero.css；視窗外框、成績、週清單在 record-days.css，要比這份先載入。 */
 /* ---- 列表 ---- */
 .try-list { overflow: hidden; border-radius: 14px; background: var(--card); }
 .tr { display: grid; grid-template-columns: 62px minmax(0, 1fr) 228px 84px 104px; align-items: center; gap: 0 18px; padding: 16px 20px; }
@@ -71,26 +46,6 @@
 
 /* ---- 手機 ---- */
 @media (max-width: 680px) and (pointer: coarse) {
-  .page { padding: 16px 16px 110px; }
-  .dk { display: none !important; }
-  .mo { display: block; }
-
-  .hero { margin-bottom: 14px; padding: 0; border-radius: 16px; }
-  .hero-deco { top: 14px; bottom: auto; left: -10px; width: 172px; height: 172px; }
-  .hero-mon { top: 57px; bottom: auto; left: 4px; }
-  .hero-mon svg { width: 140px; height: 83px; }
-  .hero-in { display: block; min-height: 0; padding: 0; }
-  .hero-text { height: 140px; padding: 10px 0 0 154px; }
-  .hero-say { margin-bottom: 6px; padding: 6px 11px; border-radius: 12px; font-size: 14px; }
-  .hero-say::after { width: 12px; height: 12px; margin-top: -6px; }
-  .hero h1 { font-size: 23px; font-weight: 700; line-height: 1.2; letter-spacing: 0; }
-  .hero p { margin-top: 2px; color: var(--warm); font-size: 14px; font-weight: 400; white-space: nowrap; }
-  .hero-add { min-height: 44px; margin: 0 0 0 -8px; font-size: 15px; white-space: nowrap; }
-  .hero-card { z-index: 2; display: block; margin: 0 10px 10px; padding: 14px; box-shadow: none; }
-  .hero-what > b { line-height: 1.45; }
-  .hero-what > span { margin-top: 1px; }
-  .hero-go { width: 100%; min-height: 46px; margin-top: 10px; border-radius: 12px; }
-
   .tr { grid-template-columns: 62px minmax(0, 1fr) auto; gap: 11px 12px; padding: 14px 14px 15px; }
   .m b { font-size: 16px; }
   .m .when { margin-top: 2px; line-height: 1.45; }
@@ -106,26 +61,9 @@
   .try-steps { display: block; }
   .try-steps li + li { border-top: 1px solid var(--row-line); border-left: 0; }
 }
-/* 最長的一句台詞在 360px 會碰到橫幅右邊 */
-@media (max-width: 375px) and (pointer: coarse) {
-  .hero-say { padding-inline: 9px; font-size: 13px; }
-}
-
-/* ---- 視窗共用：外框、標題、欄位、按鈕 ---- */
-.ev-dlg { width: min(500px, calc(100% - 32px)); padding: 24px 24px 20px; border-radius: 16px; background: var(--panel); max-width: none; }
-.dh { display: flex; align-items: flex-start; gap: 14px; }
-.dh-text { flex: 1; min-width: 0; padding-top: 8px; overflow-wrap: anywhere; }
-.kicker { color: var(--kicker); font-size: 13px; font-weight: 700; }
-.dh h3 { margin: 0; font-size: 20px; line-height: 1.4; }
-.dh .dlg-x { width: 36px; height: 36px; flex: none; background: light-dark(#F2F0EB, #3A3A3C); font-size: 18px; }
-
-.score { margin-top: 18px; padding: 10px 18px; border-radius: 12px; background: var(--panel-box); }
+/* ---- 視窗共用：成績、欄位、按鈕 ---- */
 .score.open { padding-bottom: 10px; }
 .score-top { display: flex; align-items: center; gap: 16px; }
-.score-num { display: flex; align-items: center; font-weight: 700; white-space: nowrap; }
-.score-num b { font-size: 24px; font-weight: 700; line-height: 1.2; }
-.score-num span { margin-left: 5px; font-size: 16px; }
-.score-num small { margin-left: 14px; color: var(--dim); font-size: 15px; font-weight: 500; }
 .score-top button { min-height: 44px; margin-left: auto; padding: 0; border: 0; background: none; font-size: 15px; font-weight: 700; white-space: nowrap; }
 .score #evDayList { margin-top: 10px; }
 
@@ -175,14 +113,6 @@ textarea.f-input { height: 64px; display: block; resize: none; }
 .b-main:disabled { background: light-dark(#E4E0D8, #3A3A3C); color: var(--sub); cursor: not-allowed; }
 
 @media (max-width: 680px) and (pointer: coarse) {
-  .ev-dlg { padding: 20px 20px 18px; border-radius: 22px; }
-  .dh { gap: 12px; }
-  .dh .ring { width: 60px; height: 60px; }
-  .dh-text { padding-top: 3px; }
-  .dh h3 { font-size: 18px; }
-  .score { padding: 10px 14px; }
-  .score-num { flex-wrap: wrap; }
-  .score-num:has(small) small { width: 100%; margin-left: 0; }
   .note { padding: 11px 14px; }
   /* 小於 16px 時，iPhone 點輸入框會自動放大整頁 */
   .f-input { font-size: 16px; }
@@ -256,21 +186,6 @@ textarea.f-input { height: 64px; display: block; resize: none; }
 .rn .b-text { min-height: 44px; padding: 0 14px; font-size: 15px; }
 .rn .b-main { min-height: 44px; padding: 0 22px; }
 
-.rec-score { padding-bottom: 6px; }
-.rec-score .score-num { margin-bottom: 10px; }
-.rec-score .score-num small { margin-left: auto; }
-.week { border-top: 1px solid var(--panel-line); }
-.week-h { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: var(--text); font-size: 14px; text-align: left; }
-.week-h i { width: 12px; color: var(--sub); font-style: normal; }
-.week-h i::before { content: "▸"; }
-.week.open .week-h i::before { content: "▾"; }
-.week-name { display: flex; gap: 8px; }
-.week-name span, .week-cnt { color: var(--dim); }
-.week-cnt { display: flex; gap: 10px; margin-left: auto; font-size: 13px; white-space: nowrap; }
-.week-cnt b { color: var(--text); }
-.week-b { display: none; }
-.week.open .week-b { display: block; }
-
 .b-line { min-height: 46px; padding: 0 20px; border: 1px solid var(--primary); border-radius: 999px; background: light-dark(#FFFFFF, transparent); color: light-dark(var(--primary), var(--text)); font-size: 15px; font-weight: 700; white-space: nowrap; }
 .b-line:hover { background: var(--hover); }
 .b-line.danger { border-color: light-dark(#D9B4AB, #6B3A30); color: var(--danger); }
@@ -291,8 +206,4 @@ textarea.f-input { height: 64px; display: block; resize: none; }
   .rn { grid-area: 2 / 1 / 3 / -1; margin-top: 14px; }
   .rn input[type="text"] { font-size: 16px; }
   .renaming .rn-title { display: block; font-size: 18px; font-weight: 700; line-height: 1.4; }
-  .rec-score { padding-bottom: 6px; }
-  .week-name { display: block; padding: 5px 0; line-height: 1.4; }
-  .week-name > * { display: block; }
-  .week-name span { font-size: 13px; }
 }

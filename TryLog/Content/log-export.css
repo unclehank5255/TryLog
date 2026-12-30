@@ -2,14 +2,14 @@
 @page { size: A4; margin: 18mm; }
 [hidden] { display: none !important; }
 body { margin: 0; color: #1d1d1f; font-family: "Noto Sans TC", "Noto Sans CJK TC", "Microsoft JhengHei", "PingFang TC", sans-serif; font-size: 14px; overflow-wrap: anywhere; }
-h1 { margin: 0 0 8px; font-size: 40px; line-height: 1.2; }
+h1 { margin: 0 0 8px; font-size: 34px; line-height: 1.2; }
 h2 { margin: 0; font-size: 24px; }
 h3 { margin: 0 0 10px; font-size: 17px; break-after: avoid; }
 p { margin: 0; }
 .g { color: #636368; line-height: 1.75; }
 .g strong { color: #1d1d1f; }
 .yes { color: #23803f; }
-.no { color: #a33a2a; }
+.no { color: #5F5A54; }
 
 /* ---- 第 1 部分：目標和每個方法的結果 ---- */
 .head { display: grid; grid-template-columns: 1fr 1fr; padding-bottom: 22px; border-bottom: 1px solid #ccc; }
@@ -52,7 +52,9 @@ td .blank { color: #767676; font-size: 11px; font-weight: 400; }
 @media screen {
   body { padding: 24px 16px 48px; background: #eceae6; }
   .bar { max-width: 210mm; display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 12px; margin: 0 auto 16px; }
-  .bar button { padding: 9px 18px; border: 0; border-radius: 20px; background: #0a6fd6; color: #fff; font: inherit; font-weight: 700; cursor: pointer; }
+  .bar label { min-height: 44px; display: inline-flex; align-items: center; gap: 8px; font-size: 15px; }
+  .bar input { width: 18px; height: 18px; accent-color: #1C1C1E; }
+  .bar button { min-height: 44px; padding: 0 22px; border: 0; border-radius: 999px; background: #1C1C1E; color: #fff; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
   .paper { box-sizing: border-box; max-width: 210mm; min-height: 297mm; margin: 0 auto 20px; padding: 18mm; background: #fff; box-shadow: 0 1px 6px rgba(0, 0, 0, .12); }
   .scroll { overflow-x: auto; }
   .scroll table { min-width: 560px; }

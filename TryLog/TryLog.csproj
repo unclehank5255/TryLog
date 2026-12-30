@@ -295,6 +295,7 @@
     <Content Include="Content\log-export.css" />
     <Content Include="Content\monster.css" />
     <Content Include="Content\record-days.css" />
+    <Content Include="Content\hero.css" />
     <Content Include="Content\ring.css" />
     <Content Include="Content\error.css" />
     <Content Include="Content\password-eye.css" />
@@ -355,10 +356,10 @@
     <Content Include="Views\Try\_EvaluateModal.cshtml" />
     <Content Include="Views\Try\_NewAttemptDialog.cshtml" />
     <Content Include="Views\Try\_Banner.cshtml" />
-    <Content Include="Views\Try\_DayRows.cshtml" />
-    <Content Include="Views\Shared\_AttemptFacts.cshtml" />
+    <Content Include="Views\Shared\_DayRows.cshtml" />
     <Content Include="Views\Try\_RecordModal.cshtml" />
-    <Content Include="Views\Shared\_RecordDays.cshtml" />
+    <Content Include="Views\Shared\_WeekList.cshtml" />
+    <Content Include="Views\Shared\_HeroMonster.cshtml" />
     <Content Include="Views\Log\Index.cshtml" />
     <Content Include="Views\Log\Goal.cshtml" />
     <Content Include="Views\Log\_AttemptDetail.cshtml" />

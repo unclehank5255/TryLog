@@ -20,8 +20,7 @@
 }
 @* Try 的橫幅，由上往下四種：有試完的、都還在試、有目標但沒有在試的、一個目標都沒有 *@
 <header class="hero" data-monster-box>
-    <svg class="hero-deco" viewBox="0 0 46 46" aria-hidden="true"><path d="M37 14 A17 17 0 1 0 39 27" /><circle cx="38.5" cy="20.5" r="4" /></svg>
-    <div class="hero-mon">@Html.Partial("_Monster", new MonsterViewModel { Face = face, Width = 196, Lines = lines })</div>
+    @Html.Partial("_HeroMonster", new MonsterViewModel { Face = face, Width = 196, Lines = lines })
     <div class="hero-in">
         <div class="hero-text">
             <div class="hero-say"><span data-say aria-live="polite">@lines[0]</span></div>

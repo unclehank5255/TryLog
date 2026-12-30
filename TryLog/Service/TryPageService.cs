@@ -233,7 +233,7 @@ namespace TryLog.Service
                 UnfinishedWeekNo = isRateLow ? scoredDayCount / GoalCalendar.DaysInWeek + 1 : (int?)null,
                 WeeklyTargetCount = isRateLow ? lastSchedule.DaysPerWeek : null,
                 // 事實列跟清單同一段：StartDate～to（只到昨天或 EndDate）
-                Facts = BuildFacts(days, attempt.StartDate, to, true),
+                Facts = BuildFacts(days, attempt.StartDate, to),
                 RecordDays = days,
                 Plus = attempt.Plus,      // 把上次存的 Plus 放進評估視窗
                 Minus = attempt.Minus     // 把上次存的 Minus 放進評估視窗
@@ -314,17 +314,16 @@ namespace TryLog.Service
         }
 
         /// <summary>
-        /// 圓環下面的事實列：試了幾天、成功／沒做到／跳過幾次、平均心情。
+        /// 一段期間做到、沒做到、跳過幾天和平均心情。
         /// 從已經撈好的每日紀錄裡數 from～to 這段，不另外查資料庫。
         /// </summary>
-        public static AttemptFactsViewModel BuildFacts(List<RecordDayViewModel> days, DateTime from, DateTime to, bool showTriedDays)
+        public static AttemptFactsViewModel BuildFacts(List<RecordDayViewModel> days, DateTime from, DateTime to)
         {
             // to 比 from 早（今天才開始、只算到昨天）就是 0 天，下面也數不到任何一天
             List<RecordDayViewModel> range = days.Where(d => d.Date >= from && d.Date <= to).ToList();
             List<byte> moods = range.Where(d => d.Mood != null).Select(d => d.Mood.Value).ToList();
             return new AttemptFactsViewModel
             {
-                TriedDayCount = showTriedDays ? Math.Max(0, (to - from).Days + 1) : (int?)null,
                 ActualDoneCount = range.Count(d => d.Status == CheckInStatus.Done),
                 MissedCount = range.Count(d => d.Status == CheckInStatus.Missed),
                 SkippedCount = range.Count(d => d.Status == CheckInStatus.Skipped),
