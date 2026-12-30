@@ -144,7 +144,7 @@ namespace TryLog.Service
 
         /// <summary>
         /// 沒有方法的第幾天，只給狀態是 NotStarted 或 Paused 的目標用。
-        /// 從沒試過從目標開始日算，停用過從隔天算，沒用從評估那天算。
+        /// 從沒試過從目標開始日算，停用過從隔天算，沒用從評估那天算；之後封存過就從恢復那天重新算。
         /// </summary>
         public static int NoAttemptDayNumber(Goal goal, Attempt current, AppUser user, DateTime today)
         {
@@ -155,7 +155,19 @@ namespace TryLog.Service
                     ? current.AdoptedUntil.Value.AddDays(1)
                     : TimeZoneHelper.GetLocalNow(user, current.EvaluatedAt.Value).Date;
             }
-            return (today - from).Days + 1;
+            return (today - LaterOfRestored(goal, from)).Days + 1;
+        }
+
+        /// <summary>沿用從哪天算起：結束日隔天，之後封存過就從恢復那天算。提前評估會讓結束日還沒到，這時從今天算。</summary>
+        public static DateTime AdoptedFrom(Goal goal, Attempt attempt, DateTime today)
+        {
+            return attempt.EndDate < today ? LaterOfRestored(goal, attempt.EndDate.AddDays(1)) : today;
+        }
+
+        /// <summary>那天是不是在封存期間。封存當天和恢復當天照常算，所以都不是。</summary>
+        public static bool IsArchivedOn(Goal goal, DateTime date)
+        {
+            return goal.ArchivePeriods.Any(p => p.ArchivedOn < date && (p.RestoredOn == null || date < p.RestoredOn));
         }
 
         /// <summary>把頻率唸成一句話，例如「一週 3 天」「每週一～五」。</summary>
@@ -184,6 +196,12 @@ namespace TryLog.Service
             return "每週" + (isRun
                 ? WeekdayNames[picked.First()] + "～" + WeekdayNames[picked.Last()]
                 : string.Join("、", picked.Select(i => WeekdayNames[i])));
+        }
+
+        private static DateTime LaterOfRestored(Goal goal, DateTime from)
+        {
+            DateTime? restoredOn = goal.ArchivePeriods.Max(p => p.RestoredOn);
+            return restoredOn > from ? restoredOn.Value : from;
         }
 
         private static WeekdayFlags FlagAt(int weekdayIndex)

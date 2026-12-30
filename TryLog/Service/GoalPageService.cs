@@ -91,7 +91,7 @@ namespace TryLog.Service
                 case AttemptStatus.Pending:
                     return "「" + attempt.Content + "」這輪已經結束，還沒評估。封存期間不能評估，恢復目標後再到 Try 評估。";
                 case AttemptStatus.Adopted:
-                    return "「" + attempt.Content + "」評估過有用，現在沿用中。封存後不用再打卡，評估結果都留在 Log。恢復目標後會繼續沿用。";
+                    return "「" + attempt.Content + "」評估過有用，現在沿用中。封存後不用再打卡，評估結果都留在 Log。恢復目標後不會繼續沿用，要再試一次。";
                 default:
                     return null;
             }
@@ -127,6 +127,7 @@ namespace TryLog.Service
                 .AsNoTracking()
                 .Include(g => g.Schedules)
                 .Include(g => g.Attempts)
+                .Include(g => g.ArchivePeriods)
                 .Where(g => g.UserId == userId && g.ArchivedAt == null)
                 .OrderBy(g => g.Name)
                 .ThenBy(g => g.Id)
@@ -239,6 +240,7 @@ namespace TryLog.Service
                 .AsNoTracking()
                 .Include(g => g.Schedules)
                 .Include(g => g.Attempts)
+                .Include(g => g.ArchivePeriods)
                 .SingleAsync(g => g.Id == goalId && g.UserId == user.Id);
 
             List<DayRecord> records = await db.CheckIns

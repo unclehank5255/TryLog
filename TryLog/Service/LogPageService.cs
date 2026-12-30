@@ -94,6 +94,7 @@ namespace TryLog.Service
             // 1. 撈：只找這一個目標，連同它的方法和頻率設定
             Goal goal = await db.Goals.AsNoTracking()
                 .Include(g => g.Attempts)
+                .Include(g => g.ArchivePeriods)
                 .Include(g => g.Schedules)
                 .Where(g => g.UserId == user.Id && g.Id == goalId)
                 .SingleOrDefaultAsync();
@@ -164,7 +165,7 @@ namespace TryLog.Service
             }
             else if (status == AttemptStatus.Adopted)
             {
-                card3.DayCount = (today - current.EndDate).Days;     // 沿用第幾天
+                card3.DayCount = (today - GoalCalendar.AdoptedFrom(goal, current, today)).Days + 1;     // 沿用第幾天
             }
 
             model.Current = card3;

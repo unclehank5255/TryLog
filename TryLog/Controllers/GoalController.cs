@@ -134,7 +134,7 @@ namespace TryLog.Controllers
             return RedirectToAction("Index");
         }
 
-        /// <summary>封存：只寫 ArchivedAt，不動方法的日期；實驗第一天封存就取消那個實驗。</summary>
+        /// <summary>封存：記下封存期間，沿用中的方法只用到昨天；不動方法的日期。實驗第一天封存就取消那個實驗。</summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<ActionResult> Archive(int id)
@@ -151,23 +151,46 @@ namespace TryLog.Controllers
             if (GoalCalendar.StatusOf(attempt, today) == AttemptStatus.InProgress && attempt.StartDate == today)
             {
                 db.Attempts.Remove(attempt);
+                // 取消後會回到上一個方法，它可能還在沿用，也要一起結束
+                attempt = GoalCalendar.CurrentAttempt(goal.Attempts.Where(a => a != attempt), today);
+            }
+            if (GoalCalendar.StatusOf(attempt, today) == AttemptStatus.Adopted)
+            {
+                attempt.AdoptedUntil = today.AddDays(-1);
             }
             goal.ArchivedAt = utcNow;
+            db.GoalArchivePeriods.Add(new GoalArchivePeriod { GoalId = goal.Id, ArchivedOn = today });
             await db.SaveChangesAsync();
             return RedirectToAction("Index");
         }
 
-        /// <summary>恢復封存的目標：只把 ArchivedAt 清掉，紀錄本來就都在。</summary>
+        /// <summary>恢復封存的目標：清掉 ArchivedAt、記下恢復日；停用的方法不會自己回來。</summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
         public async Task<ActionResult> Restore(int id)
         {
-            Goal goal = await db.Goals.SingleOrDefaultAsync(g => g.Id == id && g.UserId == CurrentUser.Id && g.ArchivedAt != null);
+            Goal goal = await db.Goals
+                .Include(g => g.ArchivePeriods)
+                .SingleOrDefaultAsync(g => g.Id == id && g.UserId == CurrentUser.Id && g.ArchivedAt != null);
             if (goal == null)
             {
                 return HttpNotFound();
             }
             goal.ArchivedAt = null;
+
+            DateTime today = TimeZoneHelper.GetToday(CurrentUser, DateTime.UtcNow);
+            // 連點兩次封存可能留下兩筆，還沒恢復的都要處理
+            foreach (GoalArchivePeriod period in goal.ArchivePeriods.Where(p => p.RestoredOn == null).ToList())
+            {
+                if (today <= period.ArchivedOn)
+                {
+                    db.GoalArchivePeriods.Remove(period);   // 同一天恢復，等於沒封存過
+                }
+                else
+                {
+                    period.RestoredOn = today;
+                }
+            }
             await db.SaveChangesAsync();
             return RedirectToAction("Index");
         }
