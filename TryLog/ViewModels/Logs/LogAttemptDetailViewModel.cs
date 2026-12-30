@@ -20,8 +20,7 @@ namespace TryLog.ViewModels.Logs
         // 期間
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
-        public int PeriodDayCount { get; set; }
-        public string FrequencyText { get; set; }
+        public int PeriodDayCount { get; set; }         // 匯出報告寫「2 週」要用
 
         // 評估時存好的成績；沒有就是 null
         public int? DoneCount { get; set; }
@@ -32,6 +31,6 @@ namespace TryLog.ViewModels.Logs
         public string Plus { get; set; }
         public string Minus { get; set; }
 
-        public AttemptFactsViewModel Facts { get; set; }    // 試了幾天、成功、沒做到、平均心情
+        public AttemptFactsViewModel Facts { get; set; }    // 記錄幾天、平均心情
         public List<RecordDayViewModel> RecordDays { get; set; } = new List<RecordDayViewModel>();
     }}

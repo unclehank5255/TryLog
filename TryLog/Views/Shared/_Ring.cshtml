@@ -5,7 +5,8 @@
 @{
     bool isAdopted = Model.Status == AttemptStatus.Adopted;
     bool hasAttempt = Model.Status != AttemptStatus.NotStarted && Model.Status != AttemptStatus.Paused;
-    bool isBadge = Model.Face != null;
+    // 視窗標題的大圓環：線是圓頭，圓點放在右上；沿用中已經接起來，不用
+    bool isBadge = Model.Face != null || (Model.Width > 62 && !isAdopted);
     int percent = Model.Status == AttemptStatus.InProgress ? Model.Percent : hasAttempt ? 100 : 0;
     string arc = isBadge ? "M39 27 A17 17 0 1 1 37 14" : "M38.37 28.81 A17 17 0 1 1 38.37 17.19";
     string viewBox = isBadge || isAdopted ? "2.4 3 40.8 40" : "2 3 42 40";
@@ -27,7 +28,7 @@
             <path class="ring-line" d="@arc" pathLength="100" stroke-dasharray="@(dash >= 100 ? null : dash + " 200")" />
         }
     }
-    @if (isBadge && !isAdopted)
+    @if (Model.Face != null && !isAdopted)
     {
         <defs><clipPath id="@clipId"><circle cx="22.4" cy="23" r="14.6" /></clipPath></defs>
         <g clip-path="url(#@clipId)">

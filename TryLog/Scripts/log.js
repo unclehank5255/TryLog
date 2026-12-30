@@ -7,9 +7,9 @@
   var lastRow = null;
 
   function message(text) {
-    return '<div class="dlg-head"><div><h3 id="detTitle">詳細紀錄</h3></div>' +
-      '<button type="button" class="dlg-x" data-close aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-close" /></svg></button></div>' +
-      '<div class="dlg-body"><p class="rec-msg">' + text + '</p></div>';
+    return '<div class="dh"><div class="dh-text"><h3 id="detTitle">詳細紀錄</h3></div>' +
+      '<button type="button" class="dlg-x" data-close aria-label="關閉">×</button></div>' +
+      '<p class="rec-msg">' + text + '</p>';
   }
 
   // 內容跟後端拿（每天的紀錄、照片）；連點兩列時只放最後一次的結果

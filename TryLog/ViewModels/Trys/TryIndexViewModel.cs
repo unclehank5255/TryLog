@@ -185,13 +185,11 @@ namespace TryLog.ViewModels.Trys
     }
 
     /// <summary>
-    /// 圓環下面的事實列（_AttemptFacts），評估視窗和這輪紀錄視窗共用。
-    /// 數字在 TryPageService.BuildFacts 算好；0 次的項目畫面上不顯示。
+    /// 一段期間做到、沒做到、跳過幾天和平均心情，評估存檔、Log 的詳細視窗和匯出共用。
+    /// 數字在 TryPageService.BuildFacts 算好。
     /// </summary>
     public class AttemptFactsViewModel
     {
-        /// <summary>試了幾天：開始日到昨天（已結束到 EndDate）；沿用中不顯示，是 null。</summary>
-        public int? TriedDayCount { get; set; }
         /// <summary>實際做到幾天，不設上限；DoneCount 最多算到目標天數。</summary>
         public int ActualDoneCount { get; set; }
         public int MissedCount { get; set; }
@@ -201,7 +199,7 @@ namespace TryLog.ViewModels.Trys
     }
 
     /// <summary>
-    /// 每日紀錄清單（_RecordDays），評估視窗和這輪紀錄視窗共用。
+    /// 每日紀錄清單（_WeekList、_DayRows），Try 的視窗和 Log 的詳細視窗共用。
     /// 只管怎麼畫，範圍和資料由呼叫的那一頁準備好。
     /// </summary>
     public class RecordListViewModel
@@ -209,11 +207,10 @@ namespace TryLog.ViewModels.Trys
         public int GoalId { get; set; }
         /// <summary>分週從這天起算，每 7 天一組。</summary>
         public DateTime From { get; set; }
+        /// <summary>最後一週寫到哪一天：方法的結束日，沿用中是今天。</summary>
+        public DateTime To { get; set; }
         /// <summary>範圍包含今天才給；今天沒打卡時顯示「還沒打卡」那一行。</summary>
         public DateTime? Today { get; set; }
-        public string Title { get; set; }
-        /// <summary>一打開就展開（評估視窗先收起來）。</summary>
-        public bool IsOpen { get; set; }
         /// <summary>週標題要不要寫「第 N 週」；沿用中不是從方法開始日算，不寫。</summary>
         public bool ShowWeekNo { get; set; }
         public List<RecordDayViewModel> Days { get; set; } = new List<RecordDayViewModel>();

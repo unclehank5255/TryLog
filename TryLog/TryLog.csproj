@@ -356,10 +356,9 @@
     <Content Include="Views\Try\_EvaluateModal.cshtml" />
     <Content Include="Views\Try\_NewAttemptDialog.cshtml" />
     <Content Include="Views\Try\_Banner.cshtml" />
-    <Content Include="Views\Try\_DayRows.cshtml" />
-    <Content Include="Views\Shared\_AttemptFacts.cshtml" />
+    <Content Include="Views\Shared\_DayRows.cshtml" />
     <Content Include="Views\Try\_RecordModal.cshtml" />
-    <Content Include="Views\Shared\_RecordDays.cshtml" />
+    <Content Include="Views\Shared\_WeekList.cshtml" />
     <Content Include="Views\Shared\_HeroMonster.cshtml" />
     <Content Include="Views\Log\Index.cshtml" />
     <Content Include="Views\Log\Goal.cshtml" />

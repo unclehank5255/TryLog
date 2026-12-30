@@ -23,6 +23,7 @@
     List<string> lines = isEmpty ? new List<string> { "這裡還沒有東西。", "我先發呆。" } : new List<string> { "試過的都在這裡。", "沒用的也算數。" };
 }
 @section Styles {
+    <link href="@Url.Asset("~/Content/ring.css")" rel="stylesheet">
     <link href="@Url.Asset("~/Content/hero.css")" rel="stylesheet">
     <link href="@Url.Asset("~/Content/record-days.css")" rel="stylesheet">
     <link href="@Url.Asset("~/Content/log.css")" rel="stylesheet">
@@ -133,7 +134,7 @@
 
 @Html.Partial("_MoodIcons")
 @* 詳細視窗：點「評估完」的一列打開，內容由 log.js 用 GET /Log/AttemptDetail 拿 *@
-<dialog id="detailDialog" class="try-dlg rec-dlg log-dlg" aria-labelledby="detTitle"></dialog>
+<dialog id="detailDialog" class="try-dlg ev-dlg" aria-labelledby="detTitle"></dialog>
 
 @section Scripts {
     <script src="@Url.Asset("~/Scripts/record-days.js")"></script>
