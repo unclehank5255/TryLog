@@ -119,15 +119,15 @@
 .dh h3 { margin: 0; font-size: 20px; line-height: 1.4; }
 .dh .dlg-x { width: 36px; height: 36px; flex: none; background: light-dark(#F2F0EB, #3A3A3C); font-size: 18px; }
 
-.score { margin-top: 18px; padding: 12px 18px; border-radius: 12px; background: var(--panel-box); }
-.score.open { padding-bottom: 8px; }
+.score { margin-top: 18px; padding: 10px 18px; border-radius: 12px; background: var(--panel-box); }
+.score.open { padding-bottom: 10px; }
 .score-top { display: flex; align-items: center; gap: 16px; }
-.score-num { display: flex; align-items: baseline; font-weight: 700; white-space: nowrap; }
-.score-num b { font-size: 34px; font-weight: 700; line-height: 1.2; }
-.score-num span { margin-left: 5px; font-size: 19px; }
+.score-num { display: flex; align-items: center; font-weight: 700; white-space: nowrap; }
+.score-num b { font-size: 24px; font-weight: 700; line-height: 1.2; }
+.score-num span { margin-left: 5px; font-size: 16px; }
 .score-num small { margin-left: 14px; color: var(--dim); font-size: 15px; font-weight: 500; }
 .score-top button { min-height: 44px; margin-left: auto; padding: 0; border: 0; background: none; font-size: 15px; font-weight: 700; white-space: nowrap; }
-.score #evDayList { margin-top: 8px; }
+.score #evDayList { margin-top: 10px; }
 
 .note { margin-top: 10px; padding: 12px 18px; border-radius: 12px; background: var(--note-bg); font-size: 14px; line-height: 1.6; }
 .note b { font-size: 15px; }
@@ -180,7 +180,7 @@ textarea.f-input { height: 64px; display: block; resize: none; }
   .dh .ring { width: 60px; height: 60px; }
   .dh-text { padding-top: 3px; }
   .dh h3 { font-size: 18px; }
-  .score { padding: 11px 14px; }
+  .score { padding: 10px 14px; }
   .score-num { flex-wrap: wrap; }
   .score-num:has(small) small { width: 100%; margin-left: 0; }
   .note { padding: 11px 14px; }
@@ -257,7 +257,7 @@ textarea.f-input { height: 64px; display: block; resize: none; }
 .rn .b-main { min-height: 44px; padding: 0 22px; }
 
 .rec-score { padding-bottom: 6px; }
-.rec-score .score-num { margin-bottom: 8px; }
+.rec-score .score-num { margin-bottom: 10px; }
 .rec-score .score-num small { margin-left: auto; }
 .week { border-top: 1px solid var(--panel-line); }
 .week-h { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: var(--text); font-size: 14px; text-align: left; }
