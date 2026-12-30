@@ -69,8 +69,8 @@
                 <div class="dow">
                     @foreach (var day in weekday.Days)
                     {
-                        // 最高的那根當 100%；0% 也留一點高度，才看得出不是沒資料
-                        int height = day.MissedPercent == null ? 0 : max == 0 ? 4 : Math.Max(4, day.MissedPercent.Value * 100 / max);
+                        // 最高的那根佔 75%，上面留給星期的字；0% 也留一點高度，才看得出不是沒資料
+                        int height = day.MissedPercent == null ? 0 : max == 0 ? 4 : Math.Max(4, day.MissedPercent.Value * 75 / max);
                         string tip = "週" + day.Name + "：" + (day.MissedPercent == null ? "沒有 ✓ 或 × 的紀錄" : "失敗 " + day.MissedCount + "／" + day.ResultCount + "，" + day.MissedPercent + "%");
                         <div class="@(day.IsWorst ? "hi" : null)" role="img" aria-label="@tip" title="@tip"><i style="height:@height%"></i>@day.Name</div>
                     }
@@ -145,7 +145,10 @@
                         <div class="xgoal" data-goal-id="@goal.GoalId" hidden="@(goal != experiment.Goals[0])">@Comparisons(goal)</div>
                     }
                 }
-                <p class="foot">上面那句只比較評估完的方法：每個目標用最近評估完的方法，跟第一個方法開始前、沒有方法時的日子比，一個目標算一票；至少 7 天才算，只取最近 14 天。下面：同一個目標比前後兩個方法，灰色是比較早的那個。<br>成功率＝成功天數 ÷ 應該做到的天數，進行中的方法只算到昨天。</p>
+                <details class="how">
+                    <summary>怎麼算的</summary>
+                    <p>上面那句只比較評估完的方法：每個目標用最近評估完的方法，跟第一個方法開始前、沒有方法時的日子比，一個目標算一票；至少 7 天才算，只取最近 14 天。下面：同一個目標比前後兩個方法，灰色是比較早的那個。<br>沒有方法分兩段：「用之前」是第一個方法開始前，「停用後」是方法停用之後，都最多取 14 天。<br>成功率＝成功天數 ÷ 應該做到的天數，進行中的方法只算到昨天。</p>
+                </details>
             }
             else
             {
@@ -159,43 +162,48 @@
 @helper Comparisons(TrendsExperimentGoalViewModel goal)
 {
     bool hasBaseline = goal.BaselinePercent != null;
-    var attempts = goal.Attempts;
-    // 沒有方法時也算一組可以比的對象，排在第一個方法前面
-    int pairCount = attempts.Count - (hasBaseline ? 0 : 1);
-    for (int i = attempts.Count - 1; i >= 0; i--)
+    var pairs = goal.Comparisons;
+    for (int i = pairs.Count - 1; i >= 0; i--)
     {
-        var current = attempts[i];
-        var previous = i > 0 ? attempts[i - 1] : null;
-        bool isBaselinePair = i == 0 && hasBaseline;
-        if (i == 0 && !hasBaseline && attempts.Count > 1)
-        {
-            continue;
-        }
-        int? before = previous != null ? previous.Percent : isBaselinePair ? goal.BaselinePercent : null;
-        int pairNo = hasBaseline ? i + 1 : i;
-        <div class="xpair" hidden="@(i != attempts.Count - 1)">
+        var pair = pairs[i];
+        var current = pair.Attempt;
+        var previous = pair.Previous;
+        bool isBaselinePair = !pair.IsStopped && previous == null && hasBaseline;
+        <div class="xpair" hidden="@(i != pairs.Count - 1)">
             <p class="ans">
-                @if (before == null)
+                @if (pair.IsStopped)
+                {
+                    @:停用後沒有方法 @Changed(current.StoppedPercent.Value, current.Percent) 比用方法時 @current.Percent%@EarlyMark(current)
+                }
+                else if (previous == null && !hasBaseline)
                 {
                     @:只試過這 1 個方法：<em class="flat">@current.Percent%</em>@EarlyMark(current)
                 }
                 else
                 {
-                    int diff = current.Percent - before.Value;
-                    @(i == attempts.Count - 1 ? "目前的方法" : "較新的方法")
-                    <em class="@(diff >= 5 ? null : diff <= -5 ? "bad" : "flat")">@current.Percent%</em>@EarlyMark(current)
+                    int before = previous != null ? previous.Percent : goal.BaselinePercent.Value;
+                    @(goal.CurrentAttempt == current ? "目前的方法" : "較新的方法")
+                    @Changed(current.Percent, before)@EarlyMark(current)
                     @:比@(isBaselinePair ? "沒有方法時" : "上一個") @before%@EarlyMark(previous)
                 }
-                @if (current.Status == AttemptStatus.Pending)
+                @if (!pair.IsStopped && current.Status == AttemptStatus.Pending)
                 {<small>（待評估）</small>}
-                @if (current.Status == AttemptStatus.InProgress)
+                @if (!pair.IsStopped && current.Status == AttemptStatus.InProgress)
                 {<small>（還在試）</small>}
             </p>
             @if (isBaselinePair && goal.BaselineDayCount < 7)
             {
                 <p class="xshort">沒有方法時的紀錄只有 @goal.BaselineDayCount 天，參考就好</p>
             }
+            @if (pair.IsStopped && current.StoppedDayCount < 7)
+            {
+                <p class="xshort">停用後的紀錄只有 @current.StoppedDayCount 天，參考就好</p>
+            }
             <div class="cmp">
+                @if (pair.IsStopped)
+                {
+                    <div><span class="lab">沒有方法<small>停用後 @current.StoppedDayCount 天</small></span>@Bar(current.StoppedPercent.Value, "stop")<span class="v">@current.StoppedPercent%</span></div>
+                }
                 @AttemptRow(current, null)
                 @if (previous != null)
                 {
@@ -203,15 +211,15 @@
                 }
                 @if (hasBaseline)
                 {
-                    <div class="@(isBaselinePair ? null : "xbase")"><span class="lab">沒有方法時<small>@goal.BaselineDayCount 天</small></span>@Bar(goal.BaselinePercent.Value, "dim")<span class="v">@goal.BaselinePercent%</span></div>
+                    <div class="@(isBaselinePair ? null : "xbase")"><span class="lab">沒有方法<small>用之前 @goal.BaselineDayCount 天</small></span>@Bar(goal.BaselinePercent.Value, "dim")<span class="v">@goal.BaselinePercent%</span></div>
                 }
             </div>
-            @if (pairCount > 1)
+            @if (pairs.Count > 1)
             {
                 <div class="xpg">
-                    <button type="button" data-step="1" disabled="@(pairNo == 1)">‹ 更早</button>
-                    <span>@pairNo／@pairCount 次比較</span>
-                    <button type="button" data-step="-1" disabled="@(pairNo == pairCount)">較新 ›</button>
+                    <button type="button" data-step="1" disabled="@(i == 0)">‹ 更早</button>
+                    <span>@(i + 1)／@pairs.Count 次比較</span>
+                    <button type="button" data-step="-1" disabled="@(i == pairs.Count - 1)">較新 ›</button>
                 </div>
             }
         </div>
@@ -220,6 +228,13 @@
     {
         <p class="xhint">@NoBaselineText(goal)</p>
     }
+}
+
+@* 差不到 5% 不上色 *@
+@helper Changed(int percent, int before)
+{
+    int diff = percent - before;
+    <em class="@(diff >= 5 ? null : diff <= -5 ? "bad" : "flat")">@percent%</em>
 }
 
 @helper AttemptRow(TrendsExperimentAttemptViewModel attempt, string older)
@@ -276,6 +291,10 @@
         if (goal.BaselineDayCount > 0)
         {
             return "沒有方法時的紀錄只有 " + goal.BaselineDayCount + " 天，不滿一週，算不出成功率。";
+        }
+        if (goal.Attempts.Any(a => a.StoppedPercent != null))
+        {
+            return "這個目標一開始就用了方法，沒有「用之前」的紀錄可以比。";
         }
         if (goal.Attempts.Count > 1)
         {

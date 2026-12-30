@@ -175,7 +175,7 @@ namespace TryLog.Service
                 .GroupBy(c => c.GoalId)
                 .ToDictionary(g => g.Key, g => g.ToDictionary(c => c.Date, c => c.Status));
 
-            var insights = new TrendsInsights(goals, statusByGoal, today);
+            var insights = new TrendsInsights(goals, statusByGoal, user, today);
             model.MoodInsight = insights.BuildMood(moodByDate);
             model.WeekdayInsight = insights.BuildWeekday(model.FirstCheckInDate);
             model.RestInsight = insights.BuildRest();
