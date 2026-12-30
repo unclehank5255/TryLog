@@ -51,6 +51,9 @@
   --done-bg: light-dark(#E2F3E7, #2C2C2F);
   --done-mark: light-dark(#17803D, #30D158);
   --miss-mark: light-dark(#3A3530, #F07F6A);
+  /* 擺爛獸：身體（眼皮要同色）和耳朵；深色的底很暗，要亮一點才看得到 */
+  --mon-body: light-dark(#3A3530, #786D61);
+  --mon-ear: light-dark(#8A7F72, #B3A797);
   --skip-mark: light-dark(#8A8580, #8D8D92);
 
   --dlg-bg: light-dark(#F6F5F2, #242426);
