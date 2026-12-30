@@ -14,6 +14,31 @@
 .facts b { color: var(--text); }
 .facts svg { width: 15px; height: 15px; }
 
+/* ---- 每一天的結果：✓ 做到、× 沒做到、— 跳過（_DayMark） ---- */
+.mark { width: 26px; height: 26px; flex: none; display: grid; place-items: center; border: 1.5px solid light-dark(#B9B0A2, #545458); border-radius: 50%; background: var(--raised); color: var(--miss-mark); }
+.mark svg { width: 12px; height: 12px; fill: none; stroke: currentColor; stroke-width: 2.8; stroke-linecap: round; stroke-linejoin: round; }
+.mark.ok { border: 0; background: var(--ok-fill); color: #fff; }
+.mark.ok svg { width: 13px; height: 13px; }
+.mark.skip { border: 0; background: light-dark(#E4DED3, #3A3A3C); color: light-dark(#6B665F, #C7C7CB); }
+.mark.todo { border: 2.5px solid var(--ring); }
+
+/* ---- Try 視窗的每天一列（_DayRows） ---- */
+.days { margin: 0; padding: 0; list-style: none; }
+.days .day { display: flex; align-items: center; gap: 12px; min-height: 50px; padding: 5px 0; border-top: 1px solid var(--panel-line); font-size: 14px; }
+.days .d { width: 74px; flex: none; font-weight: 600; white-space: nowrap; }
+.days .mood { width: 24px; height: 24px; flex: none; }
+.days .txt { flex: 1; min-width: 0; line-height: 1.45; overflow-wrap: anywhere; }
+.days .txt.empty, .days .gap { color: var(--sub); }
+.days .gap { display: flex; align-items: center; min-height: 40px; border-top: 1px solid var(--panel-line); font-size: 14px; }
+.days .thumb { width: 40px; height: 40px; border-radius: 8px; }
+.days .go-goal { min-height: 44px; display: inline-flex; align-items: center; margin-block: -2px; color: var(--text); font-weight: 700; text-decoration: none; }
+.days .go-goal:hover { text-decoration: underline; }
+
+@media (max-width: 680px) and (pointer: coarse) {
+  .days .day { gap: 9px; }
+  .days .d { width: 70px; font-size: 13px; }
+}
+
 /* ---- 每日紀錄：整塊、每一週都能展開收合，點縮圖放大照片 ---- */
 .recs { margin: 14px 0; overflow: hidden; border: 1px solid var(--line); border-radius: 8px; background: var(--dlg-field); }
 .recs-h { width: 100%; display: flex; align-items: baseline; gap: 8px; padding: 11px 14px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; }
@@ -38,17 +63,12 @@
 .wk-b .day .d { color: var(--sub); font-size: 14px; }
 .wk-b .day .d b { color: var(--text); }
 .wk-b .day.gapline { display: block; padding: 8px 0; color: var(--faint); font-size: 13px; }
-.wk-b .res { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; font-size: 14px; font-weight: 700; }
-.wk-b .res.ok { background: var(--fill); color: var(--ok-fill); }
-.wk-b .res.no { background: var(--no-bg); color: var(--no); }
-.wk-b .res.skip { background: var(--dlg-fill); color: var(--faint); }
-.wk-b .res.none { box-shadow: inset 0 0 0 1.5px var(--dash); }
 .wk-b .mood { display: grid; place-items: center; }
 .wk-b .mood svg { width: 22px; height: 22px; }
 .wk-b .txt { color: var(--sub); font-size: 14px; line-height: 1.55; overflow-wrap: anywhere; }
 .wk-b .txt.empty { color: var(--faint); }
-.wk-b .thumb { width: 36px; height: 36px; padding: 0; overflow: hidden; border: 0; border-radius: 6px; background: var(--line); cursor: zoom-in; }
-.wk-b .thumb img { width: 100%; height: 100%; display: block; object-fit: cover; }
+.thumb { width: 36px; height: 36px; padding: 0; overflow: hidden; border: 0; border-radius: 6px; background: var(--line); cursor: zoom-in; }
+.thumb img { width: 100%; height: 100%; display: block; object-fit: cover; }
 .phbig { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; padding: 4px 0 10px; border-bottom: 1px solid var(--line); }
 .phbig img { width: 100%; max-height: 360px; object-fit: contain; border-radius: 8px; background: var(--line); }
 .phrow { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
@@ -64,7 +84,6 @@
 .m5 { fill: #0A7AFF; }
 .mood-icons { position: absolute; width: 0; height: 0; overflow: hidden; }
 .wk-b .day .d small { color: var(--sub); font-size: 12px; font-weight: 400; }
-.wk-b .res.todo { background: var(--dlg-field); box-shadow: inset 0 0 0 2px var(--dash); }
 .wk-b .todo-hint { color: var(--sub); font-size: 13px; }
 .rec-msg { margin: 0; padding: 24px 0; color: var(--faint); font-size: 14px; text-align: center; }
 

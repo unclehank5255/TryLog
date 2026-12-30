@@ -36,12 +36,9 @@
 }
 @helper DayRow(RecordDayViewModel day, Func<DateTime, string> dl, Func<RecordDayViewModel, string> photoUrl, bool isToday)
 {
-    string res = day.Status == CheckInStatus.Done ? "ok" : day.Status == CheckInStatus.Missed ? "no" : day.Status == CheckInStatus.Skipped ? "skip" : "none";
-    string sym = day.Status == CheckInStatus.Done ? "✓" : day.Status == CheckInStatus.Missed ? "×" : day.Status == CheckInStatus.Skipped ? "—" : "";
-    string lab = day.Status == CheckInStatus.Done ? "做到" : day.Status == CheckInStatus.Missed ? "沒做到" : day.Status == CheckInStatus.Skipped ? "跳過" : "沒有結果";
     <div class="day@(isToday ? " today" : null)">
         <div class="d"><b>@dl(day.Date)</b>@if (isToday) {<br><small>今天</small>}</div>
-        <div class="res @res" role="img" aria-label="@lab">@sym</div>
+        @Html.Partial("_DayMark", day.Status, new ViewDataDictionary())
         <div class="mood">@MoodIcon(day)</div>
         <div class="txt@(string.IsNullOrWhiteSpace(day.Note) ? " empty" : null)">@(string.IsNullOrWhiteSpace(day.Note) ? "（沒寫心得）" : day.Note)</div>
         @if (day.PhotoPath != null)
@@ -59,7 +56,7 @@
     @* 今天還沒打卡：結果格是空框；心得、心情、照片有的話照樣顯示 *@
     <div class="day today">
         <div class="d"><b>@dl(day.Date)</b><br><small>今天</small></div>
-        <div class="res todo" role="img" aria-label="還沒打卡"></div>
+        <span class="mark todo" role="img" aria-label="還沒打卡"></span>
         <div class="mood">@MoodIcon(day)</div>
         <div class="txt">
             @if (!string.IsNullOrWhiteSpace(day.Note))

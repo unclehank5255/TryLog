@@ -243,6 +243,7 @@
     <Compile Include="ViewModels\AttemptStatus.cs" />
     <Compile Include="ViewModels\MonsterFace.cs" />
     <Compile Include="ViewModels\MonsterViewModel.cs" />
+    <Compile Include="ViewModels\RingViewModel.cs" />
     <Compile Include="ViewModels\Logs\LogAttemptDetailViewModel.cs" />
     <Compile Include="ViewModels\Logs\LogGoalExportViewModel.cs" />
     <Compile Include="ViewModels\Logs\LogRecentAttemptState.cs" />
@@ -294,6 +295,7 @@
     <Content Include="Content\log-export.css" />
     <Content Include="Content\monster.css" />
     <Content Include="Content\record-days.css" />
+    <Content Include="Content\ring.css" />
     <Content Include="Content\error.css" />
     <Content Include="Content\password-eye.css" />
     <Content Include="ErrorPages\404.html" />
@@ -329,6 +331,8 @@
     <Content Include="Views\Shared\_Icons.cshtml" />
     <Content Include="Views\Shared\_MoodIcons.cshtml" />
     <Content Include="Views\Shared\_Monster.cshtml" />
+    <Content Include="Views\Shared\_Ring.cshtml" />
+    <Content Include="Views\Shared\_DayMark.cshtml" />
     <Content Include="Views\Shared\_PushDevices.cshtml" />
     <Content Include="Views\Shared\_SettingsDialog.cshtml" />
     <Content Include="Views\Goal\Index.cshtml" />
@@ -350,9 +354,10 @@
     <Content Include="Views\Try\Index.cshtml" />
     <Content Include="Views\Try\_EvaluateModal.cshtml" />
     <Content Include="Views\Try\_NewAttemptDialog.cshtml" />
-    <Content Include="Views\Try\_RenameDialog.cshtml" />
+    <Content Include="Views\Try\_Banner.cshtml" />
+    <Content Include="Views\Try\_DayRows.cshtml" />
     <Content Include="Views\Shared\_AttemptFacts.cshtml" />
-    <Content Include="Views\Try\_RecordBody.cshtml" />
+    <Content Include="Views\Try\_RecordModal.cshtml" />
     <Content Include="Views\Shared\_RecordDays.cshtml" />
     <Content Include="Views\Log\Index.cshtml" />
     <Content Include="Views\Log\Goal.cshtml" />

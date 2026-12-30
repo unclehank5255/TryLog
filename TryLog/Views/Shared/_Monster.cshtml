@@ -74,6 +74,8 @@
                 break;
 
             case MonsterFace.Tapping:
+                @* 臉和手包成一組，各頁可以用 --face-flip 左右翻，朝向要按的地方 *@
+                <g class="mon-face">
                 <circle cx="80" cy="60" r="23" fill="#FFFDF8" />
                 <circle cx="69" cy="66" r="10.5" fill="#F08A00" />
                 <circle cx="68" cy="67" r="4.8" fill="#1C1C1E" />
@@ -91,6 +93,7 @@
                 <g class="mon-tap">
                     <path d="M20 130 Q18 112 32 111 Q37 104 44 110 Q52 104 57 111 Q70 112 68 130 Z" fill="#5A5149" />
                     <path d="M38 113 L38 121 M50 113 L50 121" fill="none" stroke="#3A3530" stroke-width="3" stroke-linecap="round" />
+                </g>
                 </g>
                 break;
 

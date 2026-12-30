@@ -1,0 +1,68 @@
+﻿@using TryLog.Models
+@using TryLog.ViewModels.Goals
+@using TryLog.ViewModels.Trys
+@model RecordListViewModel
+@{
+    Func<DateTime, string> md = d => d.Month + "/" + d.Day;
+    Func<DateTime, string> dl = d => md(d) + "（" + "日一二三四五六"[(int)d.DayOfWeek] + "）";
+
+    // 照片走 Goal 頁同一個網址；檔名當版本，跟 Goal 頁一樣可以讓瀏覽器快取
+    Func<RecordDayViewModel, string> photoUrl = d => Url.Action("Photo", "Goal", new { goalId = Model.GoalId, date = d.Date.ToString("yyyy-MM-dd"), v = System.IO.Path.GetFileNameWithoutExtension(d.PhotoPath) });
+
+    // 連續沒記錄的日子先存著，遇到有資料的一天（或結束）再收成一行
+    var gap = new List<DateTime>();
+}
+@* 一天一列，新的在上面。照片放大和刪除在 record-days.js *@
+@helper Gap(List<DateTime> gap, Func<DateTime, string> md)
+{
+    // gap 是新的在前，所以範圍是「最後一筆 – 第一筆」
+    if (gap.Count == 1)
+    {
+        <li class="gap">@md(gap[0])　沒記錄</li>
+    }
+    else if (gap.Count > 1)
+    {
+        <li class="gap">@md(gap[gap.Count - 1]) – @md(gap[0])　@gap.Count 天沒記錄</li>
+    }
+}
+<ul class="days" data-goal-id="@Model.GoalId" data-delete-photo-url="@Url.Action("DeleteRecordPhoto", "Goal")">
+    @foreach (var day in Model.Days)
+    {
+        bool isTodo = Model.Today == day.Date && day.Status == null;
+        bool hasNote = !string.IsNullOrWhiteSpace(day.Note);
+        // 今天還沒打卡要提醒，不能收進「沒記錄」
+        if (!isTodo && day.Status == null && day.Mood == null && !hasNote && day.PhotoPath == null)
+        {
+            gap.Add(day.Date);
+            continue;
+        }
+        @Gap(gap, md)
+        gap.Clear();
+        <li class="day">
+            <span class="d">@dl(day.Date)</span>
+            @if (isTodo)
+            {
+                <span class="mark todo" role="img" aria-label="還沒打卡"></span>
+            }
+            else
+            {
+                @Html.Partial("_DayMark", day.Status, new ViewDataDictionary())
+            }
+            @if (day.Mood >= 1 && day.Mood <= 5)
+            {
+                string moodLabel = MoodDayViewModel.Labels[day.Mood.Value - 1];
+                <svg class="mood m@(day.Mood)" role="img" aria-label="心情 @moodLabel"><use href="#m-@day.Mood" /></svg>
+            }
+            <span class="txt@(hasNote || isTodo ? null : " empty")">@(hasNote ? day.Note : isTodo ? "今天還沒打卡" : "沒寫心得")</span>
+            @if (day.PhotoPath != null)
+            {
+                <button type="button" class="thumb" aria-label="放大 @dl(day.Date) 的照片" aria-expanded="false" data-date="@day.Date.ToString("yyyy-MM-dd")" data-src="@photoUrl(day)"><img src="@photoUrl(day)" alt="" loading="lazy"></button>
+            }
+            @if (isTodo)
+            {
+                <a class="go-goal" href="@Url.Action("Index", "Goal")">去打卡 ›</a>
+            }
+        </li>
+    }
+    @Gap(gap, md)
+</ul>

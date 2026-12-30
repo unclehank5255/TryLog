@@ -19,7 +19,6 @@
     bool canExport = Model.Attempts.Count > 0;
 }
 @section Styles {
-    <link href="@Url.Asset("~/Content/try.css")" rel="stylesheet">
     <link href="@Url.Asset("~/Content/record-days.css")" rel="stylesheet">
     <link href="@Url.Asset("~/Content/log.css")" rel="stylesheet">
 }
@@ -163,7 +162,7 @@
             {
                 <div class="pct">
                     <em class="lb">完成率 </em><b>@row.Percent</b><span>%</span>@if (row.IsEarlyEvaluated)
-                    {<span class="ref" title="提前評估，天數比較少">參考就好</span>}
+                    {<span class="ref">提前評估，參考就好</span>}
                     <small>@row.DoneCount ÷ @row.TargetCount 天</small>
                     <div class="pb"><i style="width:@(row.Percent)%"></i></div>
                 </div>
