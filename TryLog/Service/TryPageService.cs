@@ -48,18 +48,18 @@ namespace TryLog.Service
             List<AttemptRowViewModel> attemptRows = goals
                 .Where(g => !HasNoAttempt(g, today))
                 .Select(g => BuildAttemptRow(g, records[g.Id], today))
-                .OrderBy(t => t.Status)
-                .ThenBy(t => t.Status == StatusEnum.StillInUse ? 0 : t.EndDate.Ticks)
+                .OrderBy(t => t.Status == AttemptStatus.Pending ? 0 : t.Status == AttemptStatus.InProgress ? 1 : 2)
+                .ThenBy(t => t.Status == AttemptStatus.Adopted ? 0 : t.EndDate.Ticks)
                 .ToList();
 
-            List<AttemptRowViewModel> running = attemptRows.Where(t => t.Status == StatusEnum.InProgress).ToList();
             return new TryIndexViewModel
             {
-                PendingCount = attemptRows.Count(t => t.Status == StatusEnum.PendingEvaluation),
-                InProgressCount = attemptRows.Count(t => t.Status != StatusEnum.PendingEvaluation),
+                PendingCount = attemptRows.Count(t => t.Status == AttemptStatus.Pending),
+                InProgressCount = attemptRows.Count(t => t.Status == AttemptStatus.InProgress),
                 NoAttemptGoalCount = noAttemptGoals.Count,
-                SoonestDaysLeft = running.Count == 0 ? (int?)null : running.Min(t => t.DayCount),
                 HasGoals = goals.Count > 0,
+                // 列表已經排好：待評估在最前面，同一種的先結束的在前
+                BannerAttempt = attemptRows.FirstOrDefault(t => t.Status != AttemptStatus.Adopted),
                 Attempts = attemptRows,
                 NoAttemptGoals = noAttemptGoals,
                 Today = today,
@@ -136,7 +136,7 @@ namespace TryLog.Service
         private static AttemptRowViewModel BuildAttemptRow(Goal goal, IEnumerable<DayRecord> records, DateTime today)
         {
             Attempt attempt = GoalCalendar.CurrentAttempt(goal.Attempts, today);
-            StatusEnum status = MapStatus(GoalCalendar.StatusOf(attempt, today));
+            AttemptStatus status = GoalCalendar.StatusOf(attempt, today);
             Dictionary<DateTime, CheckInStatus> byDate = records.ToDictionary(r => r.Date, r => r.Status);
 
             var row = new AttemptRowViewModel
@@ -148,17 +148,19 @@ namespace TryLog.Service
                 AttemptNo = attempt.AttemptNo,
                 Status = status,
                 StartDate = attempt.StartDate,
-                EndDate = attempt.EndDate
+                EndDate = attempt.EndDate,
+                ElapsedDayCount = (today - attempt.StartDate).Days + 1,
+                ElapsedPercent = ElapsedPercent(attempt, today)
             };
 
             DateTime from = attempt.StartDate;
             DateTime to = attempt.EndDate;
             switch (status)
             {
-                case StatusEnum.InProgress:
+                case AttemptStatus.InProgress:
                     row.DayCount = (attempt.EndDate - today).Days;
                     break;
-                case StatusEnum.PendingEvaluation:
+                case AttemptStatus.Pending:
                     row.DayCount = (today - attempt.EndDate).Days;
                     break;
                 default:
@@ -256,24 +258,23 @@ namespace TryLog.Service
                 .Where(a => a.GoalId == goalId)
                 .ToListAsync();
             Attempt current = GoalCalendar.CurrentAttempt(goalAttempts, today);
-            AttemptStatus attemptStatus = GoalCalendar.StatusOf(attempt, today);
+            AttemptStatus status = GoalCalendar.StatusOf(attempt, today);
             if (current == null || current.Id != attempt.Id
-                || attemptStatus == AttemptStatus.NotStarted || attemptStatus == AttemptStatus.Paused)
+                || status == AttemptStatus.NotStarted || status == AttemptStatus.Paused)
             {
                 return null;
             }
 
             // 4. 範圍跟列表那一列一樣：進行中 StartDate～今天、待評估 StartDate～EndDate、沿用中最近 21 天
-            StatusEnum status = MapStatus(attemptStatus);
             DateTime from = attempt.StartDate;
             DateTime to = attempt.EndDate;
             DateTime adoptedFrom = GoalCalendar.AdoptedFrom(attempt.Goal, attempt, today);
             switch (status)
             {
-                case StatusEnum.InProgress:
+                case AttemptStatus.InProgress:
                     to = today;
                     break;
-                case StatusEnum.StillInUse:
+                case AttemptStatus.Adopted:
                     from = AdoptedWindowStart(adoptedFrom, today);
                     to = today;
                     break;
@@ -281,7 +282,7 @@ namespace TryLog.Service
 
             // 5. 圓環跟列表那一列一樣：進行中用整輪（StartDate～EndDate）當分母，不是只到今天
             //    待評估、沿用中的範圍本來就跟清單一樣
-            DateTime countTo = status == StatusEnum.InProgress ? attempt.EndDate : to;
+            DateTime countTo = status == AttemptStatus.InProgress ? attempt.EndDate : to;
             Dictionary<DateTime, CheckInStatus> byDate = await db.CheckIns
                 .Where(c => c.GoalId == goalId && c.Status != null)
                 .ToDictionaryAsync(c => c.Date, c => c.Status.Value);
@@ -289,8 +290,8 @@ namespace TryLog.Service
 
             // 6. 事實列：進行中只算到昨天（今天還沒過完）；待評估到 EndDate；沿用中是最近 21 天，不顯示「試了幾天」
             List<RecordDayViewModel> days = await BuildRecordDaysAsync(user, goalId, from, to);
-            DateTime factsTo = status == StatusEnum.InProgress ? today.AddDays(-1) : to;
-            AttemptFactsViewModel facts = BuildFacts(days, from, factsTo, status != StatusEnum.StillInUse);
+            DateTime factsTo = status == AttemptStatus.InProgress ? today.AddDays(-1) : to;
+            AttemptFactsViewModel facts = BuildFacts(days, from, factsTo, status != AttemptStatus.Adopted);
 
             return new TryRecordViewModel
             {
@@ -376,17 +377,12 @@ namespace TryLog.Service
             return today.AddDays(-Math.Min(dayCount, AdoptedWindowDays) + 1);
         }
 
-        private static StatusEnum MapStatus(AttemptStatus status)
+        // 圓環走到哪：這輪過了百分之幾，含今天；第一天還沒過完，從 0 開始
+        private static int ElapsedPercent(Attempt attempt, DateTime today)
         {
-            switch (status)
-            {
-                case AttemptStatus.Pending:
-                    return StatusEnum.PendingEvaluation;
-                case AttemptStatus.Adopted:
-                    return StatusEnum.StillInUse;
-                default:
-                    return StatusEnum.InProgress;
-            }
+            int elapsedDayCount = (today - attempt.StartDate).Days + 1;
+            int totalDayCount = (attempt.EndDate - attempt.StartDate).Days + 1;
+            return elapsedDayCount <= 1 ? 0 : Math.Min(100, elapsedDayCount * 100 / totalDayCount);
         }
 
         private static DayDotsStatus DotStatusOf(Dictionary<DateTime, CheckInStatus> byDate, DateTime date, DateTime today)

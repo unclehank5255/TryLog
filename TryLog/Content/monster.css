@@ -7,6 +7,9 @@
 .mon-scholar .mon-pupil { transform: translate(var(--look-x, -10px), var(--look-y, -1px)); }
 .mon-priest .mon-pupil { transform: translate(var(--look-x, 9px), var(--look-y, -2px)); }
 
+/* 翻面以身體中線（x＝110）為準 */
+.mon-face { transform-origin: 110px 0; transform: scaleX(var(--face-flip, 1)); }
+
 .mon-eye { transform-box: fill-box; transform-origin: center; animation: mon-blink 5s infinite; }
 .mon-tap { animation: mon-tap 1.6s infinite; }
 .mon-shake { animation: mon-shake .16s linear infinite; }

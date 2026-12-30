@@ -1,25 +1,6 @@
-﻿// Try 頁：手機圖例開關、底部提示關掉後不再出現、試試新方法視窗。
+﻿// Try 頁的視窗：試試新方法、評估、這輪紀錄。
 (function () {
-  var HINT_KEY = 'tl-try-hint';
   var $ = function (id) { return document.getElementById(id); };
-
-  var legendBtn = document.querySelector('.lg-btn');
-  var legend = $('tryLegend');
-  legendBtn.addEventListener('click', function () {
-    var open = legend.classList.toggle('open');
-    legendBtn.setAttribute('aria-expanded', open);
-  });
-
-  var hint = $('tryHint');
-  if (hint) {
-    var off = false;
-    try { off = localStorage.getItem(HINT_KEY) === 'off'; } catch (e) { }
-    hint.hidden = off;
-    hint.querySelector('.hint-x').addEventListener('click', function () {
-      try { localStorage.setItem(HINT_KEY, 'off'); } catch (e) { }
-      hint.hidden = true;
-    });
-  }
 
   // ---- 試試新方法 ----
   var dialog = $('newAttemptDialog');

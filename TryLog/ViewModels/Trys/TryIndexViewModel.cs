@@ -7,18 +7,18 @@ using TryLog.ViewModels.Goals;
 namespace TryLog.ViewModels.Trys
 {
     /// <summary>
-    /// Try 頁要顯示的全部資料：三張統計卡、方法列表、目前沒有方法的目標。
+    /// Try 頁要顯示的全部資料：橫幅、方法列表、目前沒有方法的目標。
     /// 數字都在 TryPageService 算好，畫面只負責排版。
     /// </summary>
     public class TryIndexViewModel
     {
         public int PendingCount { get; set; }
-        /// <summary>進行中的數量，含沿用中（11/25 決定）。</summary>
+        /// <summary>在試的數量，不含沿用中（照 TryPage 設計稿）。</summary>
         public int InProgressCount { get; set; }
         public int NoAttemptGoalCount { get; set; }
-        /// <summary>進行中的實驗最快幾天後結束；沒有進行中的實驗就是 null。</summary>
-        public int? SoonestDaysLeft { get; set; }
         public bool HasGoals { get; set; }
+        /// <summary>橫幅卡片上的方法：最早試完的，沒有就放最快結束的；都沒有就是 null。</summary>
+        public AttemptRowViewModel BannerAttempt { get; set; }
 
         /// <summary>已經排好順序：待評估、進行中、沿用中。</summary>
         public List<AttemptRowViewModel> Attempts { get; set; } = new List<AttemptRowViewModel>();
@@ -71,7 +71,7 @@ namespace TryLog.ViewModels.Trys
         public int? AttemptNo { get; set; }
         public string GoalName { get; set; }
         public string AttemptContent { get; set; }
-        public StatusEnum Status { get; set; }
+        public AttemptStatus Status { get; set; }
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
         /// <summary>進行中：還剩幾天。待評估：已結束幾天。沿用中：沿用第幾天。</summary>
@@ -82,12 +82,10 @@ namespace TryLog.ViewModels.Trys
         public List<DayDotsStatus> Dots { get; set; } = new List<DayDotsStatus>();
         public int DoneCount { get; set; }
         public int TargetCount { get; set; }
-
-        /// <summary>做到的百分比，最多 100。</summary>
-        public int Percent
-        {
-            get { return TargetCount == 0 ? 0 : Math.Min(100, DoneCount * 100 / TargetCount); }
-        }
+        /// <summary>這輪過了幾天，含今天。</summary>
+        public int ElapsedDayCount { get; set; }
+        /// <summary>圓環走到哪：這輪過了百分之幾。</summary>
+        public int ElapsedPercent { get; set; }
     }
 
     /// <summary>
@@ -159,7 +157,7 @@ namespace TryLog.ViewModels.Trys
     {
         public int GoalId { get; set; }
         public int AttemptNo { get; set; }
-        public StatusEnum Status { get; set; }
+        public AttemptStatus Status { get; set; }
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
         /// <summary>沿用中：從哪天開始沿用。</summary>
@@ -237,12 +235,6 @@ namespace TryLog.ViewModels.Trys
         Future
     }
 
-    public enum StatusEnum
-    {
-        PendingEvaluation,
-        InProgress,
-        StillInUse
-    }
     /// <summary>評估表單上使用者的選擇（只用在表單，不存資料庫）。</summary>
     public enum EvaluateChoice
     {

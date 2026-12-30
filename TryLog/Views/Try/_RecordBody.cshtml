@@ -1,17 +1,18 @@
-﻿@using TryLog.ViewModels.Trys
+﻿@using TryLog.ViewModels
+@using TryLog.ViewModels.Trys
 @model TryRecordViewModel
 @{
-    bool adopted = Model.Status == StatusEnum.StillInUse;
+    bool adopted = Model.Status == AttemptStatus.Adopted;
     int rangeDays = (Model.To - Model.From).Days + 1;
 
     // 圓環下面那行：跟列表那一列的「期間」欄同一套說法
     string left;
     switch (Model.Status)
     {
-        case StatusEnum.PendingEvaluation:
+        case AttemptStatus.Pending:
             left = "已結束 " + (Model.Today - Model.EndDate).Days + " 天";
             break;
-        case StatusEnum.StillInUse:
+        case AttemptStatus.Adopted:
             left = "沿用第 " + ((Model.Today - Model.AdoptedFrom).Days + 1) + " 天・不用再評估，照常在 Goal 頁打卡";
             break;
         default:

@@ -33,6 +33,17 @@
   --wait: light-dark(#A35C00, #FF9F0A);
   --wait-icon: light-dark(#E08A00, #FF9F0A);
   --wait-line: light-dark(#E0A85A, #B8772A);
+  --wait-text: light-dark(#9A5200, #FF9F0A);
+
+  /* 新設計的顏色：淺色照設計稿，深色還沒設計，先用現有的值 */
+  --warm: light-dark(#5F5A54, #C7C7CB);
+  --row-line: light-dark(#ECE8E0, #38383A);
+  --ring: light-dark(#1C1C1E, #FFFFFF);
+  --ring-track: light-dark(#DDD6CA, #3A3A3C);
+  --done-bg: light-dark(#E2F3E7, #2C2C2F);
+  --done-mark: light-dark(#17803D, #30D158);
+  --miss-mark: light-dark(#3A3530, #F07F6A);
+  --skip-mark: light-dark(#8A8580, #8D8D92);
 
   --dlg-bg: light-dark(#F6F5F2, #242426);
   --dlg-field: light-dark(#FFFFFF, #38383A);
