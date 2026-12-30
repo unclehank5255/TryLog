@@ -121,6 +121,7 @@ namespace TryLog.Controllers
                 // 2. 把使用者打的放回去，重畫後不用重打
                 refill.Choice = evaluate.Choice;
                 refill.ExtendWeeks = evaluate.ExtendWeeks;
+                refill.NextStep = evaluate.NextStep;
                 refill.Minus = evaluate.Minus;
                 refill.Plus = evaluate.Plus;
 

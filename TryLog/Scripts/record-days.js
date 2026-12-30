@@ -19,7 +19,7 @@
 
   // 刪除要按兩次（跟 Goal 頁一樣）：第一次變紅並提醒無法復原，第二次才送出
   function askDelete(del) {
-    var big = del.closest('.phbig'), recs = del.closest('.recs');
+    var big = del.closest('.phbig'), recs = del.closest('.recs, .days');
     var thumb = big.previousElementSibling.querySelector('.thumb');
     var hint = big.querySelector('.phhint'), error = big.querySelector('.error');
 
@@ -40,8 +40,9 @@
     }
     setBusy(true);
     deletePhoto(recs.dataset.deletePhotoUrl, recs.dataset.goalId, thumb.dataset.date).then(function () {
-      var head = big.closest('.wk').querySelector('.wk-h');
-      // 按鈕要被移除了，焦點先移到那一週的標題，鍵盤才接得下去
+      // 按鈕要被移除了，焦點先移到那一週的標題（評估視窗沒有分週，移到「收起」），鍵盤才接得下去
+      var week = big.closest('.wk');
+      var head = week ? week.querySelector('.wk-h') : document.getElementById('evDays');
       if (big.contains(document.activeElement) || document.activeElement === document.body) head.focus({ preventScroll: true });
       // 留一個空的 div，那一列的格子才不會跑掉
       thumb.replaceWith(document.createElement('div'));
@@ -57,7 +58,7 @@
   // 每日紀錄（_RecordDays）：整塊、每一週都能展開收合，點縮圖在那一天下面放大照片
   // Try 的評估、這輪紀錄視窗和 Log 的詳細視窗都有，內容每次打開都會換掉，所以掛在 document
   document.addEventListener('click', function (e) {
-    if (!e.target.closest('.recs')) return;
+    if (!e.target.closest('.recs, .days')) return;
     var h = e.target.closest('.recs-h, .wk-h');
     if (h) {
       var box = h.parentElement;
@@ -86,7 +87,7 @@
       t.setAttribute('aria-expanded', 'false');
       return;
     }
-    var div = document.createElement('div');
+    var div = document.createElement(row.tagName);
     div.className = 'phbig';
     div.innerHTML = '<img alt=""><div class="phrow"><button type="button" class="btn phdel">刪除照片</button><small class="phhint">只能刪除，不能換</small>' +
       '<button type="button" class="btn phx">收起照片</button></div><p class="error" role="alert" hidden></p>';

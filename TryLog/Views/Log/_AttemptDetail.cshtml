@@ -24,7 +24,7 @@
                     <div class="ring2" style="--p: @Model.Percent"><span>@Model.Percent<small>%</small></span></div>
                     <div>
                         <b>完成率 @Model.Percent%@if (Model.IsEarlyEvaluated)
-                        {<small class="ref" title="提前評估，天數比較少">參考就好</small>}</b>
+                        {<small class="ref">提前評估，參考就好</small>}</b>
                         <em>成功 @Model.DoneCount ÷ 應該做到 @Model.TargetCount 天</em>
                     </div>
                 }

@@ -1,4 +1,5 @@
-﻿@using TryLog.ViewModels.Trys
+﻿@using TryLog.ViewModels
+@using TryLog.ViewModels.Trys
 @model TryEvaluateViewModel
 @{
     // 欄位名稱才會是 Evaluate.xxx，跟 Controller 的 [Bind(Prefix = "Evaluate")] 對上
@@ -6,15 +7,16 @@
     Func<DateTime, string> md = d => d.Month + "/" + d.Day;
 }
 @* 外層的 <dialog> 在 Index；這裡是裡面的內容，打開評估時由 try.js 換掉 *@
-<div class="ev-root" data-start="@Model.StartDate.ToString("yyyy-MM-dd")" data-end="@Model.EndDate.ToString("yyyy-MM-dd")">
-    <div class="dlg-head">
-        <div>
-            <h3 id="evaluateTitle">評估「@Model.AttemptContent」</h3>
-            <div class="dlg-meta">@Model.GoalName・第 @Model.AttemptNo 次實驗・@md(Model.StartDate)～@md(Model.EndDate)・@Model.FrequencyText</div>
+<div class="ev-root">
+    <div class="dh">
+        @Html.Partial("_Ring", new RingViewModel { Status = Model.IsEarly ? AttemptStatus.InProgress : AttemptStatus.Pending, Percent = Model.ElapsedPercent, Width = 68, Face = MonsterFace.Judge }, new ViewDataDictionary())
+        <div class="dh-text">
+            <div class="kicker">@Model.GoalName・第 @Model.AttemptNo 次</div>
+            <h3 id="evaluateTitle">@(Model.IsEarly ? "提前評估" : "評估")「@Model.AttemptContent」</h3>
         </div>
-        <button type="button" class="dlg-x" data-close aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-close" /></svg></button>
+        <button type="button" class="dlg-x" data-close aria-label="關閉">×</button>
     </div>
-    @using (Html.BeginForm("Evaluate", "Try", FormMethod.Post, new { id = "evaluateForm", @class = "dlg-body" }))
+    @using (Html.BeginForm("Evaluate", "Try", FormMethod.Post, new { id = "evaluateForm" }))
     {
         @Html.AntiForgeryToken()
         @Html.HiddenFor(m => m.GoalId)
@@ -22,65 +24,85 @@
         @Html.ValidationMessageFor(m => m.GoalId, null, new { @class = "error" })
         @Html.ValidationMessageFor(m => m.AttemptNo, null, new { @class = "error" })
 
-        <div class="warnbox" id="evEarly" hidden><b>提早結束</b>：只算到昨天 <span></span>，今天起的打卡不算這次實驗。</div>
-
-        <div class="sumbox">
-            <div class="sumtop">
-                <div class="ring2" style="--p: @Model.Percent"><span>@Model.Percent<small>%</small></span></div>
-                <div>
-                    <b>完成率 @Model.Percent%</b>
-                    <em>成功 @Model.DoneCount ÷ 應該做到 @Model.TargetCount 天</em>
-                </div>
+        <div class="score" id="evScore">
+            <div class="score-top">
+                <div class="score-num"><b>@Model.DoneCount</b><span>/ @Model.TargetCount 天</span><small>@md(Model.StartDate) – @md(Model.IsEarly ? Model.Today.AddDays(-1) : Model.EndDate)</small></div>
+                <button type="button" id="evDays" aria-expanded="false" aria-controls="evDayList">看這輪紀錄 ▾</button>
             </div>
-            @Html.Partial("_AttemptFacts", Model.Facts)
+            <div id="evDayList" hidden>
+                @* 只到昨天或結束日，所以不給 Today *@
+                @Html.Partial("_DayRows", new RecordListViewModel { GoalId = Model.GoalId, Days = Model.RecordDays }, new ViewDataDictionary())
+            </div>
         </div>
 
-        @* 每日紀錄跟這輪紀錄視窗共用 _RecordDays；評估時先收起來（照預覽），只到昨天所以不給 Today *@
-        @Html.Partial("_RecordDays", new RecordListViewModel { GoalId = Model.GoalId, From = Model.StartDate, Title = "這輪紀錄", IsOpen = false, ShowWeekNo = true, Days = Model.RecordDays })
+        if (Model.IsEarly)
+        {
+            <div class="note">
+                @if (Model.RemainingDayCount > 0)
+                {
+                    <b>還有 @Model.RemainingDayCount 天沒試完</b><br>
+                }
+                只算到昨天，今天起的打卡不算這次。<br>
+                @if (Model.UnfinishedWeekNo != null)
+                {
+                    @:成功率 @Model.Percent%。第 @Model.UnfinishedWeekNo 週還沒過完也照 @Model.WeeklyTargetCount 天算，會偏低。<br>
+                }
+                Log 會標「提前評估，參考就好」。
+            </div>
+        }
 
-        <div class="field">
-            <label class="field-label" for="evPlus">Plus<span class="opt">選填・做得好的</span></label>
-            @Html.TextAreaFor(m => m.Plus, new { rows = "2", @class = "input", id = "evPlus", maxlength = "200", placeholder = "這個方法哪裡有幫助？" })
+        <div class="f">
+            <label class="f-label" for="evPlus">做得好的<small>選填</small></label>
+            @Html.TextAreaFor(m => m.Plus, new { @class = "f-input", id = "evPlus", maxlength = "200", placeholder = "這個方法哪裡有幫助？" })
             @Html.ValidationMessageFor(m => m.Plus, null, new { @class = "error" })
         </div>
-        <div class="field">
-            <label class="field-label" for="evMinus">Minus<span class="opt">選填・卡住的</span></label>
-            @Html.TextAreaFor(m => m.Minus, new { rows = "2", @class = "input", id = "evMinus", maxlength = "200", placeholder = "哪裡卡住？下一個方法可以從這裡改" })
+        <div class="f tight">
+            <label class="f-label" for="evMinus">卡住的<small>選填</small></label>
+            @Html.TextAreaFor(m => m.Minus, new { @class = "f-input", id = "evMinus", maxlength = "200", placeholder = "哪裡卡住？下一個方法可以從這裡改" })
             @Html.ValidationMessageFor(m => m.Minus, null, new { @class = "error" })
         </div>
 
-        <div class="field">
-            <span class="field-label" id="evChoiceLabel">這個方法有用嗎？</span>
-            <div class="seg ev-choice" role="radiogroup" aria-labelledby="evChoiceLabel">
+        <div class="f">
+            <div class="f-label" id="evChoiceLabel">這個方法有用嗎？</div>
+            <div class="picks" role="radiogroup" aria-labelledby="evChoiceLabel">
                 <label>@Html.RadioButtonFor(m => m.Choice, EvaluateChoice.Useful, new { id = "evUseful" })有用</label>
                 <label>@Html.RadioButtonFor(m => m.Choice, EvaluateChoice.NotUseful, new { id = "evNotUseful" })沒用</label>
-                <label id="evUndeterminedLabel">@Html.RadioButtonFor(m => m.Choice, EvaluateChoice.Undetermined, new { id = "evUndetermined" })還看不出來</label>
+                @if (!Model.IsEarly)
+                {
+                    <label>@Html.RadioButtonFor(m => m.Choice, EvaluateChoice.Undetermined, new { id = "evUndetermined" })還看不出來</label>
+                }
             </div>
-            <div class="hint" id="evHint">選一個才能送出。送出後收進 Log。</div>
             @Html.ValidationMessageFor(m => m.Choice, null, new { @class = "error" })
         </div>
 
-        <div class="extbox" id="evExt" hidden>
-            <span class="field-label" id="evWeeksLabel">再試幾週</span>
-            <div class="seg" role="radiogroup" aria-labelledby="evWeeksLabel">
+        <div class="f next" id="evNext" hidden>
+            <div class="f-label" id="evNextLabel">接下來呢？</div>
+            <div class="cards" role="radiogroup" aria-labelledby="evNextLabel">
+                <label id="evKeep">@Html.RadioButtonFor(m => m.NextStep, EvaluateNextStep.KeepUsing, new { id = "evNextKeep" })<span><b>繼續用這個方法</b>照常打卡，會顯示「沿用中」</span></label>
+                <label>@Html.RadioButtonFor(m => m.NextStep, EvaluateNextStep.Stop, new { id = "evNextStop" })<span><b>暫時不試方法</b><span class="nb">今天起記沒有方法的日子，</span><span class="nb">Trends 會拿來比</span></span></label>
+                <label>@Html.RadioButtonFor(m => m.NextStep, EvaluateNextStep.TryNew, new { id = "evNextNew" })<span><b>試試新方法</b>送出後，選下一個方法</span></label>
+            </div>
+        </div>
+
+        <div class="f next" id="evExt" hidden>
+            <div class="f-label" id="evWeeksLabel">再試幾週？</div>
+            <div class="picks" role="radiogroup" aria-labelledby="evWeeksLabel">
                 @for (int w = 1; w <= 4; w++)
                 {
                     <label>@Html.RadioButtonFor(m => m.ExtendWeeks, w, new { id = "evWeeks" + w })@w 週</label>
                 }
             </div>
-            <div class="extprev">結束日 <s>@md(Model.EndDate)</s> → <b id="evNewEnd"></b><small>同一輪延長，不算新的實驗；從今天起算，評估前沒實驗的那幾天也會算進這一輪；Plus、Minus 先存著，下次評估還看得到。</small></div>
+            <div class="until">
+                <div>試到 <s>@md(Model.EndDate)</s> <i aria-hidden="true">→</i> <b id="evNewEnd"></b></div>
+                <p>同一個方法接著試，還是算第 @Model.AttemptNo 次。<br>上面寫的會留著，下次評估看得到。</p>
+            </div>
             @Html.ValidationMessageFor(m => m.ExtendWeeks, null, new { @class = "error" })
         </div>
 
-        <div class="dlg-foot ev-foot">
-            <button type="button" class="btn" data-close>取消</button>
-            <span class="sp"></span>
-            @* 只有按下的那個送出按鈕會帶上 name／value，後端用它決定接下來繼續用、停用，還是打開新方法視窗 *@
-            @* 在選項上按 Enter 會送出第一顆，所以「繼續用」要排在「暫時不試」前面 *@
-            <button type="submit" class="btn" id="evKeep" name="Evaluate.NextStep" value="@EvaluateNextStep.KeepUsing" hidden>送出，繼續用這個方法</button>
-            <button type="submit" class="btn" id="evStop" name="Evaluate.NextStep" value="@EvaluateNextStep.Stop" data-done-only>送出，暫時不試方法</button>
-            <button type="submit" class="btn primary" id="evNext" name="Evaluate.NextStep" value="@EvaluateNextStep.TryNew" data-done-only>送出，試試新方法</button>
-            <button type="submit" class="btn primary" id="evExtGo" hidden>送出，再試 1 週</button>
+        <div class="df">
+            <span class="df-hint" id="evHint" aria-live="polite">選一個才能送出</span>
+            <button type="button" class="b-text" data-close>取消</button>
+            <button type="submit" class="b-main" id="evGo" disabled>送出</button>
         </div>
     }
 </div>

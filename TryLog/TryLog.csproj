@@ -332,6 +332,7 @@
     <Content Include="Views\Shared\_MoodIcons.cshtml" />
     <Content Include="Views\Shared\_Monster.cshtml" />
     <Content Include="Views\Shared\_Ring.cshtml" />
+    <Content Include="Views\Shared\_DayMark.cshtml" />
     <Content Include="Views\Shared\_PushDevices.cshtml" />
     <Content Include="Views\Shared\_SettingsDialog.cshtml" />
     <Content Include="Views\Goal\Index.cshtml" />
@@ -354,6 +355,7 @@
     <Content Include="Views\Try\_EvaluateModal.cshtml" />
     <Content Include="Views\Try\_NewAttemptDialog.cshtml" />
     <Content Include="Views\Try\_Banner.cshtml" />
+    <Content Include="Views\Try\_DayRows.cshtml" />
     <Content Include="Views\Try\_RenameDialog.cshtml" />
     <Content Include="Views\Shared\_AttemptFacts.cshtml" />
     <Content Include="Views\Try\_RecordBody.cshtml" />

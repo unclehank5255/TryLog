@@ -110,7 +110,7 @@ else
 }
 @* 評估視窗的內容是 Partial：點「評估」時用 GET /Try/EvaluateForm 換掉；送出有錯重畫時直接畫在這裡。放最後，因為 Partial 會設定欄位前綴 *@
 <dialog id="evaluateDialog" class="try-dlg ev-dlg" aria-labelledby="evaluateTitle" data-form-url="@Url.Action("EvaluateForm")"
-        data-today="@Model.Today.ToString("yyyy-MM-dd")" data-show="@(Model.OpenModal == OpenModal.Evaluate ? "true" : "false")">
+        data-show="@(Model.OpenModal == OpenModal.Evaluate ? "true" : "false")">
     @if (Model.OpenModal == OpenModal.Evaluate)
     {
         @Html.Partial("_EvaluateModal", Model.Evaluate)

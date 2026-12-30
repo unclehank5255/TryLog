@@ -116,65 +116,65 @@
   // ---- 評估 ----
   var evDialog = $('evaluateDialog');
 
-  function dateOf(s) {
-    var p = s.split('-');
-    return new Date(+p[0], +p[1] - 1, +p[2]);
-  }
-
   // 評估的內容是後端畫的 Partial，每次換掉內容後都要重新接事件
   function setupEvaluate() {
-    var root = evDialog.querySelector('.ev-root');
-    if (!root) return;
     var evForm = $('evaluateForm');
+    if (!evForm) return;
     var weekInputs = evForm.querySelectorAll('input[name="Evaluate.ExtendWeeks"]');
+    var stepInputs = evForm.querySelectorAll('input[name="Evaluate.NextStep"]');
+    var go = $('evGo'), score = $('evScore'), dayBtn = $('evDays');
 
-    // 還沒到結束日就是提前評估：只算到昨天，而且不能選「還看不出來」（12/11 決定）
-    var early = dateOf(root.dataset.end) >= today;
-    var yesterday = new Date(today); yesterday.setDate(yesterday.getDate() - 1);
-    $('evEarly').hidden = !early;
-    $('evEarly').querySelector('span').textContent = md(yesterday);
-    $('evUndeterminedLabel').hidden = early;
-    $('evUndetermined').disabled = early;
+    function checkedOf(name) {
+      var input = evForm.querySelector('input[name="Evaluate.' + name + '"]:checked');
+      return input && !input.disabled ? input.value : null;
+    }
 
-    function choice() {
-      var c = evForm.querySelector('input[name="Evaluate.Choice"]:checked');
-      return c && !c.disabled ? c.value : null;
+    // 換一個答案時，「接下來呢？」回到那個答案的預選
+    function preselect() {
+      var c = checkedOf('Choice');
+      if (c === 'Useful') $('evNextKeep').checked = true;
+      if (c === 'NotUseful') $('evNextStop').checked = true;
+      if (c === 'Undetermined' && !checkedOf('ExtendWeeks')) weekInputs[0].checked = true;
     }
 
     function renderEval() {
-      var c = choice();
-      var ext = c === 'Undetermined';
-      $('evExt').hidden = !ext;
-      // 只有「還看不出來」才送週數
-      weekInputs.forEach(function (r) { r.disabled = !ext; });
-      if (ext && !evForm.querySelector('input[name="Evaluate.ExtendWeeks"]:checked')) weekInputs[0].checked = true;
+      var c = checkedOf('Choice');
+      var isExtend = c === 'Undetermined', isDone = !!c && !isExtend;
+      $('evNext').hidden = !isDone;
+      $('evExt').hidden = !isExtend;
+      $('evKeep').hidden = c === 'NotUseful';
+      // 藏起來的那一組鎖住，才不會跟著送出去
+      stepInputs.forEach(function (r) { r.disabled = !isDone || (c === 'NotUseful' && r.value === 'KeepUsing'); });
+      weekInputs.forEach(function (r) { r.disabled = !isExtend; });
 
-      var checked = evForm.querySelector('input[name="Evaluate.ExtendWeeks"]:checked');
-      var weeks = checked ? +checked.value : 1;
       // 跟後端一樣從今天起算：今天是第 1 天
-      var newEnd = new Date(today); newEnd.setDate(newEnd.getDate() + weeks * 7 - 1);
+      var newEnd = new Date(today);
+      newEnd.setDate(newEnd.getDate() + (+checkedOf('ExtendWeeks') || 1) * 7 - 1);
       $('evNewEnd').textContent = md(newEnd);
-      $('evExtGo').textContent = '送出，再試 ' + weeks + ' 週';
-      $('evExtGo').hidden = !ext;
 
-      evForm.querySelectorAll('[data-done-only]').forEach(function (b) {
-        b.hidden = ext;
-        b.disabled = !c;
-      });
-      // 沒用的方法不能繼續用；鎖住才不會按 Enter 還是送出這顆
-      $('evKeep').hidden = $('evKeep').disabled = c !== 'Useful';
-      $('evHint').textContent = !c ? '選一個才能送出。送出後收進 Log。'
-        : ext ? '不收進 Log，這一輪往後延長。'
-        : c === 'Useful' ? '送出後收進 Log，標成「有用」。繼續用的話照樣在 Goal 打卡，這個目標會顯示「沿用中」。'
-        : '送出後收進 Log，標成「沒用」。要接著試下一個方法嗎？';
+      go.disabled = !c;
+      $('evHint').textContent = !c ? '選一個才能送出' : isExtend ? '先不收進 Log' : '會收進 Log：' + (c === 'Useful' ? '有用' : '沒用');
     }
 
-    evForm.addEventListener('change', renderEval);
-    evForm.addEventListener('submit', function () {
-      // 等瀏覽器收完按下的那顆按鈕的值再鎖，不然 NextStep 送不出去
-      setTimeout(function () {
-        evForm.querySelectorAll('button[type="submit"]').forEach(function (b) { b.disabled = true; });
-      }, 0);
+    evForm.addEventListener('change', function (e) {
+      // 先解鎖再預選，鎖住的選項讀不到
+      renderEval();
+      if (e.target.name === 'Evaluate.Choice') { preselect(); renderEval(); }
+    });
+    evForm.addEventListener('submit', function (e) {
+      e.preventDefault();
+      if (go.disabled) return;
+      go.disabled = true;
+      // 法官敲一下再送出；0.45 秒是槌子落下的時間
+      var isStill = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      evDialog.querySelector('.ring').classList.add('mon-strike');
+      setTimeout(function () { evForm.submit(); }, isStill ? 0 : 450);
+    });
+    dayBtn.addEventListener('click', function () {
+      var open = score.classList.toggle('open');
+      $('evDayList').hidden = !open;
+      dayBtn.setAttribute('aria-expanded', open);
+      dayBtn.textContent = open ? '收起 ▴' : '看這輪紀錄 ▾';
     });
     renderEval();
   }
@@ -190,10 +190,12 @@
       .then(function (html) {
         evDialog.innerHTML = html;
         setupEvaluate();
+        // 鎖住的按鈕會失去焦點；先還給它，關掉視窗後焦點才回得來
+        btn.disabled = false;
+        if (btn.offsetParent) btn.focus({ preventScroll: true });
         evDialog.showModal();
       })
-      .catch(function () { alert('現在打不開評估，請重新整理再試一次'); })
-      .then(function () { btn.disabled = false; });
+      .catch(function () { btn.disabled = false; alert('現在打不開評估，請重新整理再試一次'); });
   }
 
   // ---- 這輪紀錄 ----
@@ -243,6 +245,11 @@
     if (recRnOk.disabled) { e.preventDefault(); return; }
     setTimeout(function () { recRnOk.disabled = true; }, 0);
   });
+
+  // 點一列：試完的直接評估（裡面就看得到這輪紀錄），其他的看這輪紀錄
+  function openRow(row) {
+    if (row.dataset.pending === 'true') openEvaluate(row); else openRecord(row);
+  }
 
   // 標題和按鈕用那一列的 data- 屬性先畫好；圓環和每日紀錄跟後端拿（範圍依狀態不同，後端算）
   function openRecord(row) {
@@ -344,13 +351,13 @@
     }
     // 列裡面的按鈕（例如「評估」）上面已經處理，這裡只管點列本身
     var row = e.target.closest('[data-try="true"]');
-    if (row && !e.target.closest('button')) openRecord(row);
+    if (row && !e.target.closest('button')) openRow(row);
   });
 
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Enter' && e.key !== ' ') return;
     var row = e.target.closest && e.target.closest('[data-try="true"]');
-    if (row && e.target === row) { e.preventDefault(); openRecord(row); }
+    if (row && e.target === row) { e.preventDefault(); openRow(row); }
   });
 
   // ---- 送出有錯、後端重畫頁面時，打開對應的視窗 ----
@@ -365,10 +372,10 @@
     evDialog.showModal();
   }
 
-  // ---- 從 Goal 頁點方法進來：打開那個目標的「這輪紀錄」（後端已確認是本人、有目前方法） ----
+  // ---- 從 Goal 頁點方法進來：跟點那一列一樣（後端已確認是本人、有目前方法） ----
   var openGoal = recDialog.dataset.openGoal;
-  var openRow = openGoal && document.querySelector('[data-try="true"][data-goal-id="' + openGoal + '"]');
-  if (openRow) openRecord(openRow);
+  var goalRow = openGoal && document.querySelector('[data-try="true"][data-goal-id="' + openGoal + '"]');
+  if (goalRow) openRow(goalRow);
 
   // 視窗打開後拿掉網址上的參數，重新整理才不會又跳出來
   if (window.URLSearchParams && history.replaceState) {

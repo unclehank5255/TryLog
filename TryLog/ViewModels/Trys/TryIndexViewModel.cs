@@ -117,13 +117,23 @@ namespace TryLog.ViewModels.Trys
         public string AttemptContent { get; set; }
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
-        public string FrequencyText { get; set; }
+        public DateTime Today { get; set; }
         public int DoneCount { get; set; }
         public int TargetCount { get; set; }
         public int Percent
         {
             get { return TargetCount == 0 ? 0 : Math.Min(100, DoneCount * 100 / TargetCount); }
         }
+        /// <summary>圓環走到哪：這輪過了百分之幾。</summary>
+        public int ElapsedPercent { get; set; }
+        /// <summary>還沒過結束日就評估：只算到昨天，而且不能選「還看不出來」。</summary>
+        public bool IsEarly { get; set; }
+        /// <summary>提前評估時還剩幾天，今天是最後一天就是 0。</summary>
+        public int RemainingDayCount { get; set; }
+        /// <summary>提前評估時沒過完的是第幾週；不是「一週幾天」的目標，或剛好滿一週，就是 null。</summary>
+        public int? UnfinishedWeekNo { get; set; }
+        /// <summary>那一週照幾天算，跟 UnfinishedWeekNo 一起有值。</summary>
+        public int? WeeklyTargetCount { get; set; }
 
         // ===== 使用者輸入：POST 時接收 =====
 
@@ -137,13 +147,13 @@ namespace TryLog.ViewModels.Trys
         public int? ExtendWeeks { get; set; }
 
         // 長度跟資料庫 Attempt.Plus 一致，超過就在第 1 站擋下，不會到存檔才炸掉
-        [StringLength(200, ErrorMessage = "Plus 最多 200 字")]
+        [StringLength(200, ErrorMessage = "「做得好的」最多 200 字")]
         public string Plus { get; set; }
 
-        [StringLength(200, ErrorMessage = "Minus 最多 200 字")]
+        [StringLength(200, ErrorMessage = "「卡住的」最多 200 字")]
         public string Minus { get; set; }
 
-        // 按哪一顆送出決定的；選「還看不出來」不會送，是 null
+        // 「接下來呢？」選的；選「還看不出來」不會送，是 null
         public EvaluateNextStep? NextStep { get; set; }
         public AttemptFactsViewModel Facts { get; set; } = new AttemptFactsViewModel();
         // 這輪紀錄：每天一筆，新的在上面；畫到 to（待評估到 EndDate、提前評估到昨天）

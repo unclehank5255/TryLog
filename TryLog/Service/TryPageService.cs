@@ -214,7 +214,18 @@ namespace TryLog.Service
             // 4-3. 跟列表用同一個 CountDone，數字才會一致
             GoalCalendar.CountDone(attempt.Goal, byDate, attempt.StartDate, to, today, out int doneCount, out int targetCount);
 
-            // 4-4. 組出評估視窗要的資料（new 是立刻完成的，不用 await）
+            // 4-4. 提前評估時，沒過完的那一週也照整週的天數算，要先提醒會偏低
+            bool isEarly = attempt.EndDate >= today;
+            int scoredDayCount = (to - attempt.StartDate).Days + 1;
+            GoalSchedule lastSchedule = null;
+            if (isEarly && scoredDayCount % GoalCalendar.DaysInWeek != 0)
+            {
+                // 跟 CountDone 一樣，每週用那週第一天的頻率
+                lastSchedule = GoalCalendar.ScheduleOn(attempt.Goal.Schedules, attempt.StartDate.AddDays(scoredDayCount / GoalCalendar.DaysInWeek * GoalCalendar.DaysInWeek));
+            }
+            bool isRateLow = lastSchedule != null && lastSchedule.FrequencyType == FrequencyType.DaysPerWeek && lastSchedule.DaysPerWeek < GoalCalendar.DaysInWeek;
+
+            // 4-5. 組出評估視窗要的資料（new 是立刻完成的，不用 await）
             return new TryEvaluateViewModel
             {
                 GoalId = attempt.GoalId,
@@ -223,9 +234,14 @@ namespace TryLog.Service
                 AttemptContent = attempt.Content,
                 StartDate = attempt.StartDate,
                 EndDate = attempt.EndDate,
-                FrequencyText = GoalCalendar.FrequencyText(GoalCalendar.ScheduleOn(attempt.Goal.Schedules, today)),   // today，不是 utcNow
+                Today = today,
                 DoneCount = doneCount,
                 TargetCount = targetCount,
+                ElapsedPercent = ElapsedPercent(attempt, today),
+                IsEarly = isEarly,
+                RemainingDayCount = isEarly ? (attempt.EndDate - today).Days : 0,
+                UnfinishedWeekNo = isRateLow ? scoredDayCount / GoalCalendar.DaysInWeek + 1 : (int?)null,
+                WeeklyTargetCount = isRateLow ? lastSchedule.DaysPerWeek : null,
                 // 事實列跟清單同一段：StartDate～to（只到昨天或 EndDate）
                 Facts = BuildFacts(days, attempt.StartDate, to, true),
                 RecordDays = days,

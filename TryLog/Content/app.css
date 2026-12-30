@@ -37,6 +37,14 @@
 
   /* 新設計的顏色：淺色照設計稿，深色還沒設計，先用現有的值 */
   --warm: light-dark(#5F5A54, #C7C7CB);
+  --dim: light-dark(#5F5F64, #98989E);
+  --panel: light-dark(#FFFFFF, #242426);
+  --panel-box: light-dark(#F6F3EC, #2C2C2F);
+  --panel-line: light-dark(#E3DCCF, #38383A);
+  --field-line: light-dark(#CFCAC0, #545458);
+  --pick-line: light-dark(#D9D5CC, #545458);
+  --note-bg: light-dark(#FFF1DC, #2E2414);
+  --kicker: light-dark(#8A4D00, #FF9F0A);
   --row-line: light-dark(#ECE8E0, #38383A);
   --ring: light-dark(#1C1C1E, #FFFFFF);
   --ring-track: light-dark(#DDD6CA, #3A3A3C);
