@@ -6,8 +6,8 @@
 @{
     bool isJudge = Model.Face == MonsterFace.Judge;
     // 法官的假髮和槌子會超出身體，畫布比較大
-    string viewBox = isJudge ? "-10 -14 290 145" : "0 0 220 130";
-    int height = isJudge ? Model.Width / 2 : Model.Width * 130 / 220;
+    string viewBox = isJudge ? "-10 -14 290 145" : Model.IsFullBody ? "0 -4 220 210" : "0 0 220 130";
+    int height = isJudge ? Model.Width / 2 : Model.Width * (Model.IsFullBody ? 210 : 130) / 220;
     string css = "mon mon-" + Model.Face.ToString().ToLowerInvariant() + (Model.IsSmall ? " mon-small" : "");
     string lines = Model.Lines.Count > 0 ? string.Join("|", Model.Lines) : null;
 }
@@ -31,6 +31,16 @@
     <svg viewBox="@viewBox" width="@Model.Width" height="@height" aria-hidden="true">
         <path d="@(isJudge ? "M58 34 Q50 14 34 -8 Q30 18 42 48 Z M162 34 Q170 14 186 -8 Q190 18 178 48 Z" : "M58 34 Q50 14 34 8 Q36 30 42 48 Z M162 34 Q170 14 186 8 Q184 30 178 48 Z")" style="fill: var(--mon-ear, #8A7F72)" />
         <path d="M16 130 Q14 74 44 44 Q72 18 110 18 Q148 18 176 44 Q206 74 204 130 Z" style="fill: var(--mon-body, #3A3530)" />
+        @if (Model.IsFullBody)
+        {
+            <g style="fill: var(--mon-body, #3A3530)">
+                <path d="M16 129 L204 129 L204 148 Q204 188 164 188 L56 188 Q16 188 16 148 Z" />
+                <ellipse cx="14" cy="132" rx="11" ry="20" />
+                <ellipse cx="206" cy="132" rx="11" ry="20" />
+                <ellipse cx="74" cy="190" rx="25" ry="12" />
+                <ellipse cx="146" cy="190" rx="25" ry="12" />
+            </g>
+        }
         @if (!isJudge && !Model.IsSmall)
         {
             <path d="M96 20 Q100 6 92 0 Q110 4 112 18 Q118 8 128 6 Q122 14 124 21 Z" style="fill: var(--mon-body, #3A3530)" />

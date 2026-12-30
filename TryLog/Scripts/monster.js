@@ -42,7 +42,7 @@
   var hasMouse = matchMedia('(hover: hover) and (pointer: fine)');
   var reduced = matchMedia('(prefers-reduced-motion: reduce)');
 
-  function pupils() { return document.querySelectorAll('.mon:not(.mon-small) [data-pupil]'); }
+  function pupils() { return document.querySelectorAll('.mon:not(.mon-small, [data-still] *) [data-pupil]'); }
 
   document.addEventListener('pointermove', function (e) {
     if (!hasMouse.matches || reduced.matches) return;

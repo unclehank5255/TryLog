@@ -293,6 +293,7 @@
     <Content Include="Global.asax" />
     <Content Include="Content\about.css" />
     <Content Include="Content\account.css" />
+    <Content Include="Content\register.css" />
     <Content Include="Content\app.css" />
     <Content Include="Content\goal.css" />
     <Content Include="Content\log.css" />
@@ -320,6 +321,7 @@
     <Content Include="Scripts\password-eye.js" />
     <Content Include="Scripts\push.js" />
     <Content Include="Scripts\submit-once.js" />
+    <Content Include="Scripts\cookie.js" />
     <Content Include="Scripts\settings.js" />
     <Content Include="Scripts\trends.js" />
     <Content Include="Scripts\try.js" />
@@ -333,6 +335,9 @@
     <Content Include="Views\Web.config" />
     <Content Include="Views\_ViewStart.cshtml" />
     <Content Include="Views\Shared\_AccountLayout.cshtml" />
+    <Content Include="Views\Shared\_AboutLayout.cshtml" />
+    <Content Include="Views\Shared\_CookieMonster.cshtml" />
+    <Content Include="Views\Shared\_PublicNav.cshtml" />
     <Content Include="Views\Shared\_AppLayout.cshtml" />
     <Content Include="Views\Shared\_Icons.cshtml" />
     <Content Include="Views\Shared\_MoodIcons.cshtml" />
@@ -360,6 +365,7 @@
     <Content Include="Views\Account\_GoogleButton.cshtml" />
     <Content Include="Views\Account\_TermsDialog.cshtml" />
     <Content Include="Views\Home\About.cshtml" />
+    <Content Include="Views\Home\Monster.cshtml" />
     <Content Include="Views\Try\Index.cshtml" />
     <Content Include="Views\Try\_EvaluateModal.cshtml" />
     <Content Include="Views\Try\_NewAttemptDialog.cshtml" />
