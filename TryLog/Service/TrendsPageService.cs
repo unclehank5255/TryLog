@@ -4,6 +4,7 @@ using System.Data.Entity;
 using System.Linq;
 using System.Threading.Tasks;
 using TryLog.Models;
+using TryLog.ViewModels;
 using TryLog.ViewModels.Trends;
 
 namespace TryLog.Service
@@ -257,13 +258,12 @@ namespace TryLog.Service
                 CanSkip = isWeeklyCount || !GoalCalendar.IsScheduled(schedule, date)
             };
 
-            // 先看那天在不在方法期間；不在的話，前一個方法有用才算沿用
+            // 先看那天在不在方法期間；不在的話，前一個方法有用、而且還沒停用才算沿用
             Attempt attempt = CheckInRules.AttemptOn(attempts, date);
             if (attempt == null)
             {
                 Attempt previous = GoalCalendar.CurrentAttempt(attempts, date);
-                row.HasPreviousAttempt = previous != null;
-                if (previous != null && previous.Result == AttemptResult.Useful)
+                if (previous != null && GoalCalendar.StatusOf(previous, date) == AttemptStatus.Adopted)
                 {
                     attempt = previous;
                     row.IsAdopted = true;
@@ -272,7 +272,8 @@ namespace TryLog.Service
             if (attempt != null)
             {
                 row.AttemptContent = attempt.Content;
-                row.IsCurrentAttempt = attempt == GoalCalendar.CurrentAttempt(attempts, today);
+                row.IsCurrentAttempt = attempt == GoalCalendar.CurrentAttempt(attempts, today)
+                    && GoalCalendar.StatusOf(attempt, today) == AttemptStatus.Adopted;
             }
             return row;
         }

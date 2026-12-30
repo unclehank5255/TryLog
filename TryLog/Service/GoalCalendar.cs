@@ -136,10 +136,26 @@ namespace TryLog.Service
             // 可以提前評估，所以先看評估結果，再看日期
             switch (current.Result)
             {
-                case AttemptResult.Useful: return AttemptStatus.Adopted;
+                case AttemptResult.Useful: return today > current.AdoptedUntil ? AttemptStatus.Paused : AttemptStatus.Adopted;
                 case AttemptResult.NotUseful: return AttemptStatus.Paused;
                 default: return today <= current.EndDate ? AttemptStatus.InProgress : AttemptStatus.Pending;
             }
+        }
+
+        /// <summary>
+        /// 沒有方法的第幾天，只給狀態是 NotStarted 或 Paused 的目標用。
+        /// 從沒試過從目標開始日算，停用過從隔天算，沒用從評估那天算。
+        /// </summary>
+        public static int NoAttemptDayNumber(Goal goal, Attempt current, AppUser user, DateTime today)
+        {
+            DateTime from = goal.StartDate;
+            if (current != null)
+            {
+                from = current.AdoptedUntil != null
+                    ? current.AdoptedUntil.Value.AddDays(1)
+                    : TimeZoneHelper.GetLocalNow(user, current.EvaluatedAt.Value).Date;
+            }
+            return (today - from).Days + 1;
         }
 
         /// <summary>把頻率唸成一句話，例如「一週 3 天」「每週一～五」。</summary>

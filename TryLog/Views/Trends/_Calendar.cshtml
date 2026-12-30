@@ -141,7 +141,7 @@
     {
         if (goal.AttemptContent == null)
         {
-            return goal.HasPreviousAttempt ? "沒有方法" : "還沒用方法";
+            return "沒有方法";
         }
         return goal.IsAdopted
             ? "用「" + goal.AttemptContent + "」（" + (goal.IsCurrentAttempt ? "沿用中" : "沿用") + "）"

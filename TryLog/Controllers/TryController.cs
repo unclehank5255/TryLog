@@ -130,6 +130,13 @@ namespace TryLog.Controllers
                 model.OpenModal = OpenModal.Evaluate;
                 return View("Index", model);
             }
+            // 畫面上選不到這些組合，但直接送請求還是會送到這裡
+            if (evaluate.Choice != EvaluateChoice.Undetermined
+                && (evaluate.NextStep == null || !Enum.IsDefined(typeof(EvaluateNextStep), evaluate.NextStep.Value)
+                    || (evaluate.Choice == EvaluateChoice.NotUseful && evaluate.NextStep == EvaluateNextStep.KeepUsing)))
+            {
+                return new HttpStatusCodeResult(HttpStatusCode.BadRequest, "不允許這個操作");
+            }
             int goalId = evaluate.GoalId;
             int attemptNo = evaluate.AttemptNo;
             DateTime utcNow = DateTime.UtcNow;                              // 時間點：給 EvaluatedAt 用
@@ -170,6 +177,10 @@ namespace TryLog.Controllers
                     ? AttemptResult.Useful
                     : AttemptResult.NotUseful;
                     attempt.EvaluatedAt = utcNow;   // 只有有用／沒用才填（11 月的設計決定）
+                    if (evaluate.Choice == EvaluateChoice.Useful && evaluate.NextStep == EvaluateNextStep.Stop)
+                    {
+                        attempt.AdoptedUntil = yesterday;   // 今天就是沒有方法的第 1 天
+                    }
 
                     // 算成績：跟評估視窗用同一個方法，數字才會跟使用者看到的一樣
                     TryPageService service = new TryPageService(db);
@@ -190,14 +201,39 @@ namespace TryLog.Controllers
             attempt.Minus = evaluate.Minus;
             await db.SaveChangesAsync();
 
-            if (evaluate.OpenNewAttempt)
+            if (evaluate.NextStep == EvaluateNextStep.TryNew)
             {
-                // 回 Try 頁並告訴它：幫這個目標打開新方法視窗（Index 要接這個參數，待辦）
+                // 回 Try 頁並告訴它：幫這個目標打開新方法視窗
                 return RedirectToAction("Index", new { newTryGoalId = goalId });
             }
             return RedirectToAction("Index");
 
         }
+        /// <summary>暫時不試方法：沿用中的方法只用到昨天，今天起是沒有方法的日子。</summary>
+        [HttpPost]
+        [ValidateAntiForgeryToken]
+        public async Task<ActionResult> Stop(int goalId, int attemptNo)
+        {
+            Goal goal = await db.Goals
+                .Include(g => g.Attempts)
+                .SingleOrDefaultAsync(g => g.Id == goalId && g.UserId == CurrentUser.Id && g.ArchivedAt == null);
+            if (goal == null || goal.Attempts.All(a => a.AttemptNo != attemptNo))
+            {
+                return HttpNotFound();
+            }
+
+            DateTime today = TimeZoneHelper.GetToday(CurrentUser, DateTime.UtcNow);
+            // 換過新方法的舊方法也是「有用」，所以要先確認是目標現在的方法
+            Attempt current = GoalCalendar.CurrentAttempt(goal.Attempts, today);
+            if (current == null || current.AttemptNo != attemptNo || GoalCalendar.StatusOf(current, today) != AttemptStatus.Adopted)
+            {
+                return new HttpStatusCodeResult(HttpStatusCode.Conflict, "不允許這個操作");
+            }
+            current.AdoptedUntil = today.AddDays(-1);
+            await db.SaveChangesAsync();
+            return RedirectToAction("Index");
+        }
+
         /// <summary>打開評估視窗時，JS 呼叫這裡拿這一筆的顯示資料（回傳一小塊 HTML）。</summary>
         [HttpGet]
         public async Task<ActionResult> EvaluateForm(int goalId, int attemptNo)

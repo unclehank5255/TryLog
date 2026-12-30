@@ -39,10 +39,9 @@ namespace TryLog.Service
                 {
                     Id = g.Id,
                     Name = g.Name,
-                    TriedCount = g.Attempts.Count(a => a.StartDate <= today),
                     HasStarted = g.StartDate <= today,
                     StartDate = g.StartDate,
-                    DayNumber = (today - g.StartDate).Days + 1
+                    DayNumber = GoalCalendar.NoAttemptDayNumber(g, GoalCalendar.CurrentAttempt(g.Attempts, today), user, today)
                 })
                 .ToList();
 

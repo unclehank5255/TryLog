@@ -180,7 +180,8 @@
         b.hidden = ext;
         b.disabled = !c;
       });
-      $('evNoNext').textContent = c === 'Useful' ? '送出，繼續用這個方法' : '送出，先不試方法';
+      // 沒用的方法不能繼續用；鎖住才不會按 Enter 還是送出這顆
+      $('evKeep').hidden = $('evKeep').disabled = c !== 'Useful';
       $('evHint').textContent = !c ? '選一個才能送出。送出後收進 Log。'
         : ext ? '不收進 Log，這一輪往後延長。'
         : c === 'Useful' ? '送出後收進 Log，標成「有用」。繼續用的話照樣在 Goal 打卡，這個目標會顯示「沿用中」。'
@@ -189,7 +190,7 @@
 
     evForm.addEventListener('change', renderEval);
     evForm.addEventListener('submit', function () {
-      // 等瀏覽器收完按下的那顆按鈕的值再鎖，不然 OpenNewAttempt 送不出去
+      // 等瀏覽器收完按下的那顆按鈕的值再鎖，不然 NextStep 送不出去
       setTimeout(function () {
         evForm.querySelectorAll('button[type="submit"]').forEach(function (b) { b.disabled = true; });
       }, 0);
@@ -217,6 +218,7 @@
   // ---- 這輪紀錄 ----
   var recDialog = $('recordDialog');
   var recCancel = $('recCancel');
+  var recStop = $('recStop');
 
   var recBody = $('recBody');
   var recLoading = 0;   // 連點兩列時，只放最後一次拿回來的內容
@@ -293,6 +295,11 @@
     $('recEarly').hidden = pending || fresh || adopted;
     $('recEval').hidden = !pending;
     $('recNew').hidden = !adopted;
+    recStop.hidden = !adopted;
+    recStop.textContent = '暫時不試方法';
+    delete recStop.dataset.armed;
+    $('stopGoal').value = d.goalId;
+    $('stopNo').value = d.attemptNo;
     $('recClose').classList.toggle('primary', !pending);
 
     var no = ++recLoading;
@@ -313,6 +320,17 @@
 
     recDialog.showModal();
   }
+
+  // 按兩下才停用，避免誤觸；停用後回不到沿用中
+  recStop.addEventListener('click', function () {
+    if (!recStop.dataset.armed) {
+      recStop.dataset.armed = 'true';
+      recStop.textContent = '確定暫時不試？';
+      return;
+    }
+    recStop.disabled = true;
+    $('stopForm').submit();
+  });
 
   // 按兩下才取消，避免誤觸就刪掉
   recCancel.addEventListener('click', function () {

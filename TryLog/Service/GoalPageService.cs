@@ -34,7 +34,7 @@ namespace TryLog.Service
             List<Goal> goals = await LoadGoalsAsync(user.Id);
             ILookup<int, DayRecord> records = await LoadRecordsAsync(user.Id);
             List<GoalRowViewModel> rows = Sort(goals, user.SortMode)
-                .Select(g => BuildRow(g, records[g.Id], weekStart, today))
+                .Select(g => BuildRow(user, g, records[g.Id], weekStart, today))
                 .ToList();
 
             return new GoalIndexViewModel
@@ -106,7 +106,7 @@ namespace TryLog.Service
 
             List<Goal> goals = await LoadGoalsAsync(user.Id);
             ILookup<int, DayRecord> records = await LoadRecordsAsync(user.Id);
-            List<GoalRowViewModel> rows = goals.Select(g => BuildRow(g, records[g.Id], weekStart, today)).ToList();
+            List<GoalRowViewModel> rows = goals.Select(g => BuildRow(user, g, records[g.Id], weekStart, today)).ToList();
             return BuildHero(goals, records, rows, weekStart, today, TimeZoneHelper.GetLocalNow(user, utcNow));
         }
 
@@ -245,7 +245,7 @@ namespace TryLog.Service
                 .Where(c => c.GoalId == goalId)
                 .Select(c => new DayRecord { GoalId = c.GoalId, Date = c.Date, Status = c.Status, Note = c.Note, PhotoPath = c.PhotoPath })
                 .ToListAsync();
-            return BuildRow(goal, records, weekStart, today);
+            return BuildRow(user, goal, records, weekStart, today);
         }
 
         private static IEnumerable<Goal> Sort(List<Goal> goals, GoalSortMode mode)
@@ -257,7 +257,7 @@ namespace TryLog.Service
                 : pinnedFirst.ThenBy(g => g.ReminderTime == null).ThenBy(g => g.ReminderTime);
         }
 
-        private static GoalRowViewModel BuildRow(Goal goal, IEnumerable<DayRecord> records, DateTime weekStart, DateTime today)
+        private static GoalRowViewModel BuildRow(AppUser user, Goal goal, IEnumerable<DayRecord> records, DateTime weekStart, DateTime today)
         {
             Dictionary<DateTime, DayRecord> byDate = records.ToDictionary(r => r.Date);
             Dictionary<DateTime, CheckInStatus> checkIns = byDate.Values
@@ -288,7 +288,6 @@ namespace TryLog.Service
                 IsPinned = goal.IsPinned,
                 StartDate = goal.StartDate,
                 HasStarted = goal.StartDate <= today,
-                DayNumber = (today - goal.StartDate).Days + 1,
                 ReminderTime = goal.ReminderTime,
                 FrequencyText = GoalCalendar.FrequencyText(GoalCalendar.ScheduleOn(goal.Schedules, scheduleDate)),
                 WeekLabel = weekStart == GoalCalendar.WeekStart(today) ? "本週" : "上週",
@@ -306,6 +305,10 @@ namespace TryLog.Service
                 var duringAttempt = checkIns.Where(c => c.Key >= attempt.StartDate && c.Key <= attempt.EndDate).ToList();
                 row.AttemptDone = duringAttempt.Count(c => c.Value == CheckInStatus.Done);
                 row.AttemptMissed = duringAttempt.Count(c => c.Value == CheckInStatus.Missed);
+            }
+            else if (status == AttemptStatus.NotStarted || status == AttemptStatus.Paused)
+            {
+                row.DayNumber = GoalCalendar.NoAttemptDayNumber(goal, attempt, user, today);
             }
             return row;
         }

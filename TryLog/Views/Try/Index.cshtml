@@ -111,7 +111,7 @@
                 <div class="tr">
                     <div class="m">
                         <b>@goal.Name</b>
-                        <small>@(goal.TriedCount > 0 ? "目前沒有方法" : goal.HasStarted ? "還沒用方法（第 " + goal.DayNumber + " 天）" : md(goal.StartDate) + " 開始")</small>
+                        <small>@(goal.HasStarted ? "目前沒有方法（第 " + goal.DayNumber + " 天）" : md(goal.StartDate) + " 開始")</small>
                     </div>
                     <div class="when muted">—</div>
                     <div class="muted">—</div>
@@ -161,6 +161,7 @@
             <button type="button" class="btn danger-text" id="recCancel" hidden>取消這個實驗</button>
             <span class="sp"></span>
             <button type="button" class="btn" id="recEarly" data-evaluate>提前評估</button>
+            <button type="button" class="btn" id="recStop" hidden>暫時不試方法</button>
             <button type="button" class="btn" id="recNew" data-new-attempt>試試新方法</button>
             <button type="button" class="btn primary" id="recEval" data-evaluate>評估</button>
             <button type="button" class="btn primary" id="recClose" data-close>關閉</button>
@@ -173,6 +174,12 @@
     @Html.AntiForgeryToken()
     <input type="hidden" name="goalId" id="cancelGoal">
     <input type="hidden" name="attemptNo" id="cancelNo">
+}
+@using (Html.BeginForm("Stop", "Try", FormMethod.Post, new { id = "stopForm", hidden = "hidden" }))
+{
+    @Html.AntiForgeryToken()
+    <input type="hidden" name="goalId" id="stopGoal">
+    <input type="hidden" name="attemptNo" id="stopNo">
 }
 @* 評估視窗的內容是 Partial：點「評估」時用 GET /Try/EvaluateForm 換掉；送出有錯重畫時直接畫在這裡。放最後，因為 Partial 會設定欄位前綴 *@
 <dialog id="evaluateDialog" class="try-dlg ev-dlg" aria-labelledby="evaluateTitle" data-form-url="@Url.Action("EvaluateForm")"

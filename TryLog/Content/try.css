@@ -172,6 +172,8 @@ textarea.input { resize: vertical; }
 .rec-dlg .sumbox { margin-bottom: 0; }
 .rec-dlg .ring2 > span { font-size: 14px; }
 .btn.danger-text { color: var(--danger); }
+.rec-dlg .dlg-foot { flex-wrap: wrap; }
+.rec-dlg .dlg-foot .btn { white-space: nowrap; }
 .tr.click:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 
 /* ---- 這輪紀錄視窗：每日紀錄的位置（樣式在 record-days.css） ---- */

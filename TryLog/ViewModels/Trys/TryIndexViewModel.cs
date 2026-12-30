@@ -91,17 +91,15 @@ namespace TryLog.ViewModels.Trys
     }
 
     /// <summary>
-    /// 目前沒有方法的目標：從沒試過，或上一個方法評估沒用。
+    /// 目前沒有方法的目標：從沒試過、上一個方法評估沒用，或有用但停用了。
     /// </summary>
     public class NoAttemptGoalViewModel
     {
         public int Id { get; set; }
         public string Name { get; set; }
-        /// <summary>試過的方法數；0 表示從沒試過。</summary>
-        public int TriedCount { get; set; }
         public bool HasStarted { get; set; }
         public DateTime StartDate { get; set; }
-        /// <summary>目標開始第幾天。</summary>
+        /// <summary>沒有方法的第幾天。</summary>
         public int DayNumber { get; set; }
     }
 
@@ -147,9 +145,8 @@ namespace TryLog.ViewModels.Trys
         [StringLength(200, ErrorMessage = "Minus 最多 200 字")]
         public string Minus { get; set; }
 
-        // 按的是「送出，試試新方法」→ true；其他送出按鈕 → false
-        // 不影響資料庫，只決定第 6 站送出後要不要打開新方法視窗
-        public bool OpenNewAttempt { get; set; }
+        // 按哪一顆送出決定的；選「還看不出來」不會送，是 null
+        public EvaluateNextStep? NextStep { get; set; }
         public AttemptFactsViewModel Facts { get; set; } = new AttemptFactsViewModel();
         // 這輪紀錄：每天一筆，新的在上面；畫到 to（待評估到 EndDate、提前評估到昨天）
         public List<RecordDayViewModel> RecordDays { get; set; } = new List<RecordDayViewModel>();
