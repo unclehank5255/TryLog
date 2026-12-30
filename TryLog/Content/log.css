@@ -51,7 +51,7 @@ a.tr.g:hover { background: var(--hover); }
 a.tr.g:focus-visible { outline-offset: -2px; }
 
 /* ---- 第二層 ---- */
-.back2 { display: inline-flex; margin-bottom: 6px; color: var(--blue); font-size: 13px; font-weight: 600; text-decoration: none; }
+.back2 { display: inline-flex; margin-bottom: 6px; color: var(--primary); font-size: 13px; font-weight: 600; text-decoration: none; }
 .back2:hover { text-decoration: underline; }
 .log-head h1 .tag-arch { font-size: 12px; vertical-align: 6px; }
 .stat b.stat-txt { display: -webkit-box; margin: 6px 0 3px; overflow: hidden; font-size: 16px; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
@@ -86,7 +86,7 @@ a.tr.g:focus-visible { outline-offset: -2px; }
 
 /* 篩選後沒有結果 */
 .log-none { padding: 22px 20px 24px; color: var(--text-2); font-size: 14px; }
-.log-none a { margin-left: 8px; color: var(--blue); font-weight: 600; text-decoration: none; }
+.log-none a { margin-left: 8px; color: var(--primary); font-weight: 600; text-decoration: none; }
 .log-none a:hover { text-decoration: underline; }
 
 /* 還沒評估過任何方法：空狀態裡的範例 */
@@ -104,7 +104,7 @@ a.tr.g:focus-visible { outline-offset: -2px; }
   .log-export { display: none; }
   .log-head.has-more { position: relative; }
   .log-head.has-more h1 { padding-right: 52px; overflow-wrap: anywhere; }
-  .log-more { position: absolute; top: 0; right: 0; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--fill-2); color: var(--text); }
+  .log-more { position: absolute; top: 0; right: 0; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--btn); color: var(--text); }
   .log-more .ic { width: 20px; height: 20px; }
   #logMenu a { padding: 11px 12px; font-size: 15px; }
   .seg2 a { flex: 1; padding: 7px 9px; text-align: center; }
