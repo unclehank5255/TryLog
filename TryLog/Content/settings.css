@@ -16,7 +16,7 @@
 .set-it { width: 100%; display: flex; align-items: center; gap: 10px; padding: 8px 10px; border-radius: 8px; color: var(--text-2); font-size: 14px; }
 .set-it:hover { background: light-dark(#E5E5EA, #3A3A3C); }
 .set-it.on { background: light-dark(#FFFFFF, #3A3A3C); color: var(--text); font-weight: 600; box-shadow: 0 1px 2px rgba(0, 0, 0, .06); }
-.set-it.out { color: light-dark(#C2412F, #FF6B5A); }
+.set-it.out { color: light-dark(#A3341F, #FF6B5A); }
 .set-subs { margin: 2px 0 6px 28px; border-left: 2px solid light-dark(#D1D1D6, #48484A); }
 .set-subs .set-sub { display: block; width: 100%; margin-left: -2px; padding: 6px 12px; border-left: 2px solid transparent; color: var(--sub); font-size: 13px; }
 .set-subs .set-sub:is(:hover, .on) { color: var(--text); }
@@ -68,12 +68,12 @@ button.set-row i { margin-left: auto; }
 .set-form .input { border-radius: 10px; background: light-dark(#F6F5F2, #38383A); }
 .set-form > p { margin: 0; color: var(--text-2); font-size: .86rem; line-height: 1.6; }
 .set-form > label { margin-top: 4px; font-size: .86rem; font-weight: 600; }
-.set-danger { margin-top: 22px; scroll-margin: 16px; padding: 4px 10px 10px; border: 1.5px solid light-dark(rgba(192, 86, 63, .45), rgba(240, 127, 106, .45)); border-radius: 16px; }
+.set-danger { margin-top: 22px; scroll-margin: 16px; padding: 4px 10px 10px; border: 1.5px solid light-dark(rgba(163, 52, 31, .45), rgba(240, 127, 106, .45)); border-radius: 16px; }
 .set-danger h4 { margin: 10px 4px 8px; }
-.set-danger :is(h4, .set-row > span) { color: var(--no); }
+.set-danger :is(h4, .set-row > span) { color: var(--danger); }
 .set-danger .set-row > span { font-weight: 600; }
 .set-danger .set-row small { display: block; margin-top: 2px; color: var(--faint); font-size: .78rem; font-weight: 400; }
-.set-form .btn.danger { background: #C2412F; color: #fff; }
+.set-form .btn.danger { background: light-dark(#A3341F, #C2412F); color: #fff; }
 .set-act { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 4px; }
 .set-act .set-msg { flex: 1; margin: 0; }
 .set-act .btn { flex: none; }
@@ -81,7 +81,7 @@ button.set-row i { margin-left: auto; }
 .set-msg { margin: 6px 4px 0; color: var(--faint); font-size: .76rem; line-height: 1.6; }
 .set-msg:empty { display: none; }
 .set-msg .ok { color: var(--ok); font-weight: 700; }
-.set-msg.err { color: var(--no); font-weight: 600; }
+.set-msg.err { color: var(--danger); font-weight: 600; }
 
 .set-look { display: flex; align-items: center; gap: 10px; padding: 9px 4px; font-size: .92rem; cursor: pointer; }
 .set-look input { width: 18px; height: 18px; margin: 0; accent-color: var(--primary); cursor: pointer; }
@@ -104,7 +104,7 @@ button.set-row i { margin-left: auto; }
 .nt-state { display: inline-flex; align-items: center; gap: 6px; margin-top: 3px; font-size: .84rem; }
 .nt-state i { width: 8px; height: 8px; border-radius: 50%; background: var(--dash); }
 .nt-state.on i { background: var(--ok-fill); }
-.nt-state.blocked i { background: var(--no); }
+.nt-state.blocked i { background: var(--danger); }
 .nt-test { display: flex; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 12px; color: var(--faint); font-size: .8rem; }
 .nt-test span { flex: 1; min-width: 160px; }
 .nt-note { margin: 10px 0 0; padding: 9px 12px; border-radius: 10px; background: light-dark(#F6F5F2, #38383A); font-size: .82rem; line-height: 1.6; }
@@ -148,7 +148,7 @@ button.set-row i { margin-left: auto; }
   /* 小於 16px 時，iPhone 點輸入框會自動放大整頁 */
   .set-row :is(input, select) { font-size: 16px; }
   .set-end { display: block; margin-top: 24px; }
-  .set-out { width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: light-dark(#F6F5F2, #1C1C1E); color: light-dark(#C2412F, #FF6B5A); font-size: .92rem; }
+  .set-out { width: 100%; min-height: 48px; border: 0; border-radius: 12px; background: light-dark(#F6F5F2, #1C1C1E); color: light-dark(#A3341F, #FF6B5A); font-size: .92rem; }
   .set-end .set-about { margin: 26px 0 6px; line-height: 1.8; text-align: center; }
   .set-end .set-brand { justify-content: center; }
 }

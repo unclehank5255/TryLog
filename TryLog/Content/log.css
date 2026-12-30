@@ -28,8 +28,7 @@
 /* 方法名稱很長時省略，滑鼠移上去看完整名稱（title） */
 .mc > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .mc b { flex: none; font-size: 11px; }
-.mc.no { color: light-dark(#A8432E, #F07F6A); }
-.mc.no b { color: var(--no); }
+.mc.no { background: var(--no-bg); color: var(--no); }
 .mc.yes { color: var(--ok); }
 .mc.yes b { color: var(--ok-fill); }
 .mc.now { border-radius: 8px; background: var(--card); box-shadow: inset 0 0 0 1px light-dark(#DEDBD4, #48484B); color: var(--text-2); font-weight: 500; }
@@ -67,7 +66,7 @@ a.tr.g:focus-visible { outline-offset: -2px; }
 /* 標籤和文字排成兩欄：文字換行時第二行對齊文字，不跑到標籤下面 */
 .minus { display: flex; align-items: baseline; gap: 6px; margin-top: 6px; color: var(--text-2); font-size: 13px; line-height: 1.6; }
 .minus > span { min-width: 0; overflow-wrap: anywhere; }
-.minus b { flex: none; padding: 0 6px; border-radius: 4px; background: light-dark(#FBEDE7, #3A2420); color: light-dark(#A8432E, #F07F6A); font-size: 11px; font-weight: 700; line-height: 18px; }
+.minus b { flex: none; padding: 0 6px; border-radius: 4px; background: light-dark(#FFF4E5, #3A2420); color: light-dark(#A35C00, #F07F6A); font-size: 11px; font-weight: 700; line-height: 18px; }
 
 .pct b { font-size: 16px; font-weight: 700; }
 .pct b.muted { color: var(--faint); }
@@ -79,7 +78,7 @@ a.tr.g:focus-visible { outline-offset: -2px; }
 .pct .ref { display: inline-block; margin-left: 6px; vertical-align: 1px; padding: 0 6px; white-space: nowrap; border-radius: 4px; background: light-dark(#FFF4E5, #2E2414); color: var(--wait); font-size: 11px; font-weight: 600; line-height: 1.6; }
 
 .pill2 { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: light-dark(#F2F2F7, #2C2C2F); font-size: 12px; font-weight: 600; white-space: nowrap; }
-.pill2.no { color: light-dark(#A8432E, #F07F6A); }
+.pill2.no { background: var(--no-bg); color: var(--no); }
 .pill2.yes { color: var(--ok); }
 .pill2.now { background: none; box-shadow: inset 0 0 0 1px light-dark(#DEDBD4, #48484B); color: var(--sub); }
 .pill2.wait { background: none; box-shadow: inset 0 0 0 1px light-dark(#F3C98B, #6B4A1E); color: var(--wait); }
@@ -134,7 +133,7 @@ a.tr.g:focus-visible { outline-offset: -2px; }
 .log-dlg h3 { flex-wrap: wrap; }
 .res-tag { margin-left: 6px; padding: 0 7px; border-radius: 6px; background: var(--fill); font-size: 12px; font-weight: 700; line-height: 1.7; }
 .res-tag.yes { color: var(--ok); }
-.res-tag.no { color: var(--no); }
+.res-tag.no { background: var(--no-bg); color: var(--no); }
 .det-sum { padding: 4px 20px 0; }
 .det-sum .sumbox { margin-bottom: 0; }
 .det-sum .sumtop b { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

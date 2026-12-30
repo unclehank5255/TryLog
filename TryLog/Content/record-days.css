@@ -40,7 +40,7 @@
 .wk-b .day.gapline { display: block; padding: 8px 0; color: var(--faint); font-size: 13px; }
 .wk-b .res { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 6px; font-size: 14px; font-weight: 700; }
 .wk-b .res.ok { background: var(--fill); color: var(--ok-fill); }
-.wk-b .res.no { background: var(--fill); color: var(--no); }
+.wk-b .res.no { background: var(--no-bg); color: var(--no); }
 .wk-b .res.skip { background: var(--dlg-fill); color: var(--faint); }
 .wk-b .res.none { box-shadow: inset 0 0 0 1.5px var(--dash); }
 .wk-b .mood { display: grid; place-items: center; }
@@ -54,8 +54,8 @@
 .phrow { width: 100%; display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .phrow small { color: var(--faint); font-size: 12px; }
 .phrow .phx { margin-left: auto; }
-.phrow .phdel { background: light-dark(#FDF1EF, #3A2420); color: var(--no); }
-.phrow .phdel.sure { background: var(--no); color: #fff; }
+.phrow .phdel { background: light-dark(#FDF1EF, #3A2420); color: var(--danger); }
+.phrow .phdel.sure { background: var(--danger); color: #fff; }
 .phbig .error { margin: 0; }
 .m1 { fill: #D9614C; }
 .m2 { fill: #E39A4F; }
