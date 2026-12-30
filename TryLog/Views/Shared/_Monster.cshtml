@@ -1,0 +1,222 @@
+﻿@using TryLog.ViewModels
+@model MonsterViewModel
+@* 擺爛獸：各頁傳表情、寬度、台詞進來。
+   對話框由各頁自己放：外層加 data-monster-box，放字的地方加 data-say，monster.js 會把台詞換進去。
+   眼睛要看別的方向時，外層設 --look-x、--look-y（最多 11px）。 *@
+@{
+    bool isJudge = Model.Face == MonsterFace.Judge;
+    // 法官的假髮和槌子會超出身體，畫布比較大
+    string viewBox = isJudge ? "-10 -14 290 145" : "0 0 220 130";
+    int height = isJudge ? Model.Width / 2 : Model.Width * 130 / 220;
+    string css = "mon mon-" + Model.Face.ToString().ToLowerInvariant() + (Model.IsSmall ? " mon-small" : "");
+    string lines = Model.Lines.Count > 0 ? string.Join("|", Model.Lines) : null;
+}
+@helper Eye(int x, int y, int r)
+{
+    <g class="mon-eye">
+        <circle data-eye cx="@x" cy="@y" r="@r" fill="#FFFDF8" />
+        <g class="mon-pupil" data-pupil>
+            <circle cx="@x" cy="@y" r="11" fill="#F08A00" />
+            <circle cx="@x" cy="@y" r="5" fill="#1C1C1E" />
+        </g>
+    </g>
+}
+@helper Smile()
+{
+    <path d="M94 108 Q110 118 126 108" fill="none" stroke="#FFFDF8" stroke-width="4" stroke-linecap="round" />
+    <path d="M101 111 l4 9 l5 -7 Z" fill="#FFFDF8" />
+}
+@helper Drawing(string viewBox, int height, bool isJudge)
+{
+    <svg viewBox="@viewBox" width="@Model.Width" height="@height" aria-hidden="true">
+        <path d="@(isJudge ? "M58 34 Q50 14 34 -8 Q30 18 42 48 Z M162 34 Q170 14 186 -8 Q190 18 178 48 Z" : "M58 34 Q50 14 34 8 Q36 30 42 48 Z M162 34 Q170 14 186 8 Q184 30 178 48 Z")" fill="#8A7F72" />
+        <path d="M16 130 Q14 74 44 44 Q72 18 110 18 Q148 18 176 44 Q206 74 204 130 Z" fill="#3A3530" />
+        @if (!isJudge && !Model.IsSmall)
+        {
+            <path d="M96 20 Q100 6 92 0 Q110 4 112 18 Q118 8 128 6 Q122 14 124 21 Z" fill="#3A3530" />
+        }
+        @switch (Model.Face)
+        {
+            case MonsterFace.Watching:
+                @Eye(82, 62, 23)
+                @Eye(138, 62, 23)
+                if (!Model.IsSmall)
+                {
+                    @Smile()
+                }
+                break;
+
+            case MonsterFace.Nervous:
+                <g class="mon-shake">
+                    <circle cx="80" cy="63" r="25" fill="#FFFDF8" />
+                    <circle cx="71" cy="72" r="8" fill="#F08A00" />
+                    <circle cx="71" cy="72" r="3" fill="#1C1C1E" />
+                    <circle cx="140" cy="63" r="25" fill="#FFFDF8" />
+                    <circle cx="131" cy="72" r="8" fill="#F08A00" />
+                    <circle cx="131" cy="72" r="3" fill="#1C1C1E" />
+                    <path d="M54 40 Q74 30 100 28 M166 40 Q146 30 120 28" fill="none" stroke="#8A7F72" stroke-width="6" stroke-linecap="round" stroke-linejoin="round" />
+                    <path d="M105 34 L105 41 M115 34 L115 41 M64 94 Q76 100 90 95 M156 94 Q144 100 130 95" fill="none" stroke="#8A7F72" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                    @if (!Model.IsSmall)
+                    {
+                        <path d="M62 110 Q72 106 82 110 T102 110 T122 110 T142 110 Q152 106 158 110" fill="none" stroke="#FFFDF8" stroke-width="5" stroke-linecap="round" stroke-linejoin="round" />
+                        <path d="M54 104 Q51 110 54 116 M166 104 Q169 110 166 116" fill="none" stroke="#8A7F72" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" />
+                    }
+                    <path d="M182 62 Q189.7 74.1 182 78.5 Q174.3 74.1 182 62 Z M30 76 Q36.3 85.9 30 89.5 Q23.7 85.9 30 76 Z M192 92 Q197.6 100.8 192 104 Q186.4 100.8 192 92 Z" fill="#8FC1CC" />
+                </g>
+                break;
+
+            case MonsterFace.Asleep:
+                <path d="M62 64 Q82 80 102 64 M118 64 Q138 80 158 64" fill="none" stroke="#FFFDF8" stroke-width="5" stroke-linecap="round" />
+                if (!Model.IsSmall)
+                {
+                    @Smile()
+                }
+                break;
+
+            case MonsterFace.Tapping:
+                <circle cx="80" cy="60" r="23" fill="#FFFDF8" />
+                <circle cx="69" cy="66" r="10.5" fill="#F08A00" />
+                <circle cx="68" cy="67" r="4.8" fill="#1C1C1E" />
+                <path d="M54 57 L54 56 A26 26 0 0 1 106 56 L106 57 Z" fill="#3A3530" />
+                <circle cx="136" cy="60" r="23" fill="#FFFDF8" />
+                <circle cx="125" cy="66" r="10.5" fill="#F08A00" />
+                <circle cx="124" cy="67" r="4.8" fill="#1C1C1E" />
+                <path d="M110 51 L110 56 A26 26 0 0 1 162 56 L162 51 Z" fill="#3A3530" />
+                <path d="M58 57 L102 57 M114 51 L158 51" fill="none" stroke="#FFFDF8" stroke-width="5" stroke-linecap="round" />
+                if (!Model.IsSmall)
+                {
+                    <path d="M66 99 Q92 88 112 95 Q134 102 156 91" fill="none" stroke="#FFFDF8" stroke-width="5" stroke-linecap="round" />
+                    <path d="M100 113 Q114 119 130 111" fill="none" stroke="#8A7F72" stroke-width="5" stroke-linecap="round" />
+                }
+                <g class="mon-tap">
+                    <path d="M20 130 Q18 112 32 111 Q37 104 44 110 Q52 104 57 111 Q70 112 68 130 Z" fill="#5A5149" />
+                    <path d="M38 113 L38 121 M50 113 L50 121" fill="none" stroke="#3A3530" stroke-width="3" stroke-linecap="round" />
+                </g>
+                break;
+
+            case MonsterFace.Happy:
+                <path d="M62 72 Q82 48 102 72 M118 72 Q138 48 158 72" fill="none" stroke="#FFFDF8" stroke-width="5" stroke-linecap="round" />
+                if (!Model.IsSmall)
+                {
+                    <path d="M86 98 Q110 104 134 98 Q130 124 110 124 Q90 124 86 98 Z" fill="#FFFDF8" />
+                    <path d="M100 101 l5 10 l6 -9 Z" fill="#3A3530" />
+                }
+                break;
+
+            case MonsterFace.Judge:
+                <circle cx="82" cy="68" r="23" fill="#FFFDF8" />
+                <circle cx="91" cy="69" r="11" fill="#F08A00" />
+                <circle cx="92" cy="69" r="5" fill="#1C1C1E" />
+                <circle cx="138" cy="68" r="23" fill="#FFFDF8" />
+                <circle cx="147" cy="69" r="11" fill="#F08A00" />
+                <circle cx="148" cy="69" r="5" fill="#1C1C1E" />
+                <path d="M56 60 L56 40 L108 40 L108 60 Z M112 60 L112 40 L164 40 L164 60 Z" fill="#3A3530" />
+                if (!Model.IsSmall)
+                {
+                    <path d="M96 102 L124 102" fill="none" stroke="#FFFDF8" stroke-width="5" stroke-linecap="round" />
+                }
+                <g fill="#F6EFE2" stroke="#A89B86" stroke-width="4">
+                    <circle cx="24" cy="120" r="19" />
+                    <circle cx="196" cy="120" r="19" />
+                    <circle cx="24" cy="91" r="19" />
+                    <circle cx="196" cy="91" r="19" />
+                    <circle cx="24" cy="62" r="19" />
+                    <circle cx="196" cy="62" r="19" />
+                    <circle cx="44" cy="38" r="20" />
+                    <circle cx="176" cy="38" r="20" />
+                    <circle cx="74" cy="24" r="20" />
+                    <circle cx="146" cy="24" r="20" />
+                    <circle cx="110" cy="18" r="20" />
+                </g>
+                <g transform="translate(158 116)">
+                    <g class="mon-gavel">
+                        <rect x="0" y="-6" width="66" height="12" rx="6" fill="#B98A4E" />
+                        <rect x="54" y="-22" width="34" height="36" rx="6" fill="#D8B27A" stroke="#1C1C1E" stroke-width="4" />
+                        <path d="M56 -12 H86 M56 4 H86" stroke="#8F6833" stroke-width="4" />
+                    </g>
+                    <ellipse cx="0" cy="0" rx="15" ry="12" fill="#8A7F72" />
+                </g>
+                <path class="mon-hit" d="M254 126 H270 M251 112 L264 104 M205 126 H194" fill="none" stroke="#8A5A1E" stroke-width="5" stroke-linecap="round" />
+                break;
+
+            case MonsterFace.Scholar:
+                @Eye(82, 62, 23)
+                @Eye(138, 62, 23)
+                <g fill="none" stroke="#D8B27A" stroke-width="5">
+                    <circle cx="82" cy="68" r="26" />
+                    <circle cx="138" cy="68" r="26" />
+                    <path d="M107 63 Q110 58 113 63 M56 64 L31 56 M164 64 L189 56" stroke-linecap="round" />
+                </g>
+                <path d="M66 58 L74 50 M122 58 L130 50" fill="none" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="3.5" stroke-linecap="round" />
+                if (!Model.IsSmall)
+                {
+                    <path d="M96 109 Q110 117 124 107" fill="none" stroke="#FFFDF8" stroke-width="4" stroke-linecap="round" />
+                    <path d="M103 113 l4 8 l5 -7 Z" fill="#FFFDF8" />
+                }
+                break;
+
+            case MonsterFace.Priest:
+                if (!Model.IsSmall)
+                {
+                    <path d="M101 91 Q110 97 119 91" fill="none" stroke="#FFFDF8" stroke-width="4" stroke-linecap="round" />
+                    <path d="M104 93.5 l3.5 7 l4.5 -5.5 Z" fill="#FFFDF8" />
+                }
+                @Eye(82, 58, 22)
+                @Eye(138, 58, 22)
+                <g fill="none" stroke="#D8B27A" stroke-width="5">
+                    <circle cx="82" cy="62" r="25" />
+                    <circle cx="138" cy="62" r="25" />
+                    <path d="M107 58 Q110 53 113 58 M57 58 L32 51 M163 58 L188 51" stroke-linecap="round" />
+                </g>
+                <path d="M90 45 L98 53 M146 45 L154 53" fill="none" stroke="#FFFFFF" stroke-opacity=".9" stroke-width="3.5" stroke-linecap="round" />
+                <g transform="translate(0 5)">
+                    <path d="M14 131 L15.5 118 Q60 100 110 100 Q160 100 204.5 118 L206 131 Z" fill="#1C1C1E" />
+                    <path d="M58 106 Q110 94 162 106 L160 117 Q110 105 60 117 Z" fill="#FFFDF8" />
+                    <path d="M58 106 Q80 101 97 100 L98 110.5 Q78 112.5 60 117 Z M162 106 Q140 101 123 100 L122 110.5 Q142 112.5 160 117 Z" fill="#1C1C1E" stroke="#5A5149" stroke-width="1.5" />
+                    <path d="M60 107 L80 103 L92 131 L66 131 Z M160 107 L140 103 L128 131 L154 131 Z" fill="#F6EFE2" stroke="#D8B27A" stroke-width="2.5" />
+                    <path d="M77 113 V125 M72 117.5 H82 M143 113 V125 M138 117.5 H148" stroke="#D8B27A" stroke-width="3.5" stroke-linecap="round" />
+                </g>
+                break;
+
+            case MonsterFace.Blank:
+                <circle cx="82" cy="62" r="23" fill="#FFFDF8" />
+                <circle cx="73" cy="59" r="7" fill="#F08A00" />
+                <circle cx="73" cy="59" r="3.1" fill="#1C1C1E" />
+                <circle cx="138" cy="62" r="23" fill="#FFFDF8" />
+                <circle cx="148" cy="66" r="7" fill="#F08A00" />
+                <circle cx="148" cy="66" r="3.1" fill="#1C1C1E" />
+                if (!Model.IsSmall)
+                {
+                    <ellipse cx="110" cy="107" rx="8" ry="6" fill="#1C1C1E" stroke="#FFFDF8" stroke-width="3" />
+                    <path d="M117 111 Q123 120 117 124 Q111 120 117 111 Z" fill="#FFFDF8" />
+                }
+                break;
+
+            case MonsterFace.DogNose:
+                <circle cx="62" cy="64" r="16" fill="#FFFDF8" />
+                <circle cx="70.5" cy="65" r="8.5" fill="#F08A00" />
+                <circle cx="71.5" cy="65" r="3.8" fill="#1C1C1E" />
+                <circle cx="114" cy="64" r="21" fill="#FFFDF8" />
+                <circle cx="125.5" cy="65" r="10.5" fill="#F08A00" />
+                <circle cx="126.5" cy="65" r="4.7" fill="#1C1C1E" />
+                <path d="M43 55 Q62 44 81 53 L80 46 L48 46 Z M90 55 Q114 44 138 53 L137 41 L95 41 Z" fill="#3A3530" />
+                <path d="M50 42 Q60 35 70 40 M102 38 Q116 29 130 37" fill="none" stroke="#8A7F72" stroke-width="5" stroke-linecap="round" />
+                <ellipse cx="82" cy="101" rx="30" ry="21" fill="#D9CDBC" />
+                <path d="M70 88 Q82 82 94 88 Q95 98 82 101 Q69 98 70 88 Z" fill="#1C1C1E" />
+                <ellipse cx="78" cy="89" rx="4" ry="2" fill="#6B6258" />
+                if (!Model.IsSmall)
+                {
+                    <path d="M82 101 L82 107 M62 108 Q74 115 82 107 Q92 114 106 104" fill="none" stroke="#1C1C1E" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round" />
+                }
+                break;
+        }
+    </svg>
+}
+@if (Model.CanPoke)
+{
+    <button type="button" class="@css" data-lines="@lines" aria-label="戳一下擺爛獸，換一句話">@Drawing(viewBox, height, isJudge)</button>
+}
+else
+{
+    <span class="@css" data-lines="@lines">@Drawing(viewBox, height, isJudge)</span>
+}

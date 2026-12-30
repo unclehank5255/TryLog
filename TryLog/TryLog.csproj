@@ -236,6 +236,8 @@
     <Compile Include="ViewModels\Goals\GoalIndexViewModel.cs" />
     <Compile Include="ViewModels\LayoutUserViewModel.cs" />
     <Compile Include="ViewModels\AttemptStatus.cs" />
+    <Compile Include="ViewModels\MonsterFace.cs" />
+    <Compile Include="ViewModels\MonsterViewModel.cs" />
     <Compile Include="ViewModels\Logs\LogAttemptDetailViewModel.cs" />
     <Compile Include="ViewModels\Logs\LogGoalExportViewModel.cs" />
     <Compile Include="ViewModels\Logs\LogRecentAttemptState.cs" />
@@ -284,6 +286,7 @@
     <Content Include="Content\goal.css" />
     <Content Include="Content\log.css" />
     <Content Include="Content\log-export.css" />
+    <Content Include="Content\monster.css" />
     <Content Include="Content\record-days.css" />
     <Content Include="Content\error.css" />
     <Content Include="Content\password-eye.css" />
@@ -298,6 +301,7 @@
     <Content Include="Scripts\goal.js" />
     <Content Include="Scripts\log.js" />
     <Content Include="Scripts\log-export.js" />
+    <Content Include="Scripts\monster.js" />
     <Content Include="Scripts\record-days.js" />
     <Content Include="Scripts\password-eye.js" />
     <Content Include="Scripts\push.js" />
@@ -318,6 +322,7 @@
     <Content Include="Views\Shared\_AppLayout.cshtml" />
     <Content Include="Views\Shared\_Icons.cshtml" />
     <Content Include="Views\Shared\_MoodIcons.cshtml" />
+    <Content Include="Views\Shared\_Monster.cshtml" />
     <Content Include="Views\Shared\_PushDevices.cshtml" />
     <Content Include="Views\Shared\_SettingsDialog.cshtml" />
     <Content Include="Views\Goal\Index.cshtml" />
