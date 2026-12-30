@@ -57,13 +57,10 @@
             case AttemptStatus.Adopted:
                 <a class="method link adopted" href="@Url.Action("Index", "Try", new { openGoalId = Model.Id })"><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg><em title="@Model.AttemptContent">@Model.AttemptContent</em><span class="badge">沿用中</span></a>
                 break;
-            case AttemptStatus.Paused:
-                <div class="method none"><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg><em>目前沒有方法</em><a class="method-add" href="@Url.Action("Index", "Try", new { newTryGoalId = Model.Id })" title="到 Try 幫「@Model.Name」試個方法">試個方法 ›</a></div>
-                break;
             default:
                 if (Model.HasStarted)
                 {
-                    <div class="method none"><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg><em>還沒用方法（第 @Model.DayNumber 天）</em><a class="method-add" href="@Url.Action("Index", "Try", new { newTryGoalId = Model.Id })" title="到 Try 幫「@Model.Name」試個方法">試個方法 ›</a></div>
+                    <div class="method none"><svg class="ic" aria-hidden="true"><use href="#i-try" /></svg><em>目前沒有方法（第 @Model.DayNumber 天）</em><a class="method-add" href="@Url.Action("Index", "Try", new { newTryGoalId = Model.Id })" title="到 Try 幫「@Model.Name」試個方法">試個方法 ›</a></div>
                 }
                 else
                 {

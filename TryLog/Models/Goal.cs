@@ -39,5 +39,6 @@ namespace TryLog.Models
         public virtual ICollection<GoalSchedule> Schedules { get; set; }
         public virtual ICollection<Attempt> Attempts { get; set; }
         public virtual ICollection<CheckIn> CheckIns { get; set; }
+        public virtual ICollection<GoalArchivePeriod> ArchivePeriods { get; set; }
     }
 }

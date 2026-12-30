@@ -77,9 +77,9 @@ namespace TryLog.Service
                                 : today <= a.EndDate ? LogRecentAttemptState.Current
                                 : LogRecentAttemptState.Pending,
 
-                            // 沿用中：有用，而且是這個目標目前的方法（沒有被新方法換掉）
-                            IsAdopted = a.Result == AttemptResult.Useful
-                                && a == GoalCalendar.CurrentAttempt(g.Attempts, today)
+                            // 沿用中：是這個目標目前的方法（沒有被新方法換掉），而且沒有停用
+                            IsAdopted = a == GoalCalendar.CurrentAttempt(g.Attempts, today)
+                                && GoalCalendar.StatusOf(a, today) == AttemptStatus.Adopted
                         })
                         .ToList()
                 })
@@ -94,6 +94,7 @@ namespace TryLog.Service
             // 1. 撈：只找這一個目標，連同它的方法和頻率設定
             Goal goal = await db.Goals.AsNoTracking()
                 .Include(g => g.Attempts)
+                .Include(g => g.ArchivePeriods)
                 .Include(g => g.Schedules)
                 .Where(g => g.UserId == user.Id && g.Id == goalId)
                 .SingleOrDefaultAsync();
@@ -164,7 +165,7 @@ namespace TryLog.Service
             }
             else if (status == AttemptStatus.Adopted)
             {
-                card3.DayCount = (today - current.EndDate).Days;     // 沿用第幾天
+                card3.DayCount = (today - GoalCalendar.AdoptedFrom(goal, current, today)).Days + 1;     // 沿用第幾天
             }
 
             model.Current = card3;
@@ -198,8 +199,8 @@ namespace TryLog.Service
                     // 共幾天：頭尾都算，所以要 +1
                     PeriodDayCount = (a.EndDate - a.StartDate).Days + 1,
 
-                    // 沿用中：有用，而且是最近的那個方法
-                    IsAdopted = a.Result == AttemptResult.Useful && a == current
+                    // 沿用中：是目標目前的方法，而且沒有停用
+                    IsAdopted = a == current && status == AttemptStatus.Adopted
                 })
                 .ToList();
             return model;

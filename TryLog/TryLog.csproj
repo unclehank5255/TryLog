@@ -195,6 +195,10 @@
     <Compile Include="Migrations\202612171439244_AddAttemptCompletion.Designer.cs">
       <DependentUpon>202612171439244_AddAttemptCompletion.cs</DependentUpon>
     </Compile>
+    <Compile Include="Migrations\202612302111375_AddAdoptedUntilAndArchivePeriods.cs" />
+    <Compile Include="Migrations\202612302111375_AddAdoptedUntilAndArchivePeriods.Designer.cs">
+      <DependentUpon>202612302111375_AddAdoptedUntilAndArchivePeriods.cs</DependentUpon>
+    </Compile>
     <Compile Include="Migrations\Configuration.cs" />
     <Compile Include="Models\AppUser.cs" />
     <Compile Include="Models\Attempt.cs" />
@@ -203,6 +207,7 @@
     <Compile Include="Models\EmailChangeRequest.cs" />
     <Compile Include="Models\Enums.cs" />
     <Compile Include="Models\Goal.cs" />
+    <Compile Include="Models\GoalArchivePeriod.cs" />
     <Compile Include="Models\GoalSchedule.cs" />
     <Compile Include="Models\TryLogContext.cs" />
     <Compile Include="Models\TryLogDbConfiguration.cs" />
@@ -269,6 +274,7 @@
     <Compile Include="ViewModels\trends\TrendsGoalWeekViewModel.cs" />
     <Compile Include="ViewModels\trends\TrendsIndexViewModel.cs" />
     <Compile Include="ViewModels\trends\TrendsWeekViewModel.cs" />
+    <Compile Include="ViewModels\Trys\EvaluateNextStep.cs" />
     <Compile Include="ViewModels\Trys\TryFormViewModel.cs" />
     <Compile Include="ViewModels\Trys\TryIndexViewModel.cs" />
   </ItemGroup>
@@ -381,6 +387,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="Migrations\202612171439244_AddAttemptCompletion.resx">
       <DependentUpon>202612171439244_AddAttemptCompletion.cs</DependentUpon>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Migrations\202612302111375_AddAdoptedUntilAndArchivePeriods.resx">
+      <DependentUpon>202612302111375_AddAdoptedUntilAndArchivePeriods.cs</DependentUpon>
     </EmbeddedResource>
   </ItemGroup>
   <PropertyGroup>

@@ -34,7 +34,7 @@ namespace TryLog.Service
             List<Goal> goals = await LoadGoalsAsync(user.Id);
             ILookup<int, DayRecord> records = await LoadRecordsAsync(user.Id);
             List<GoalRowViewModel> rows = Sort(goals, user.SortMode)
-                .Select(g => BuildRow(g, records[g.Id], weekStart, today))
+                .Select(g => BuildRow(user, g, records[g.Id], weekStart, today))
                 .ToList();
 
             return new GoalIndexViewModel
@@ -91,7 +91,7 @@ namespace TryLog.Service
                 case AttemptStatus.Pending:
                     return "「" + attempt.Content + "」這輪已經結束，還沒評估。封存期間不能評估，恢復目標後再到 Try 評估。";
                 case AttemptStatus.Adopted:
-                    return "「" + attempt.Content + "」評估過有用，現在沿用中。封存後不用再打卡，評估結果都留在 Log。恢復目標後會繼續沿用。";
+                    return "「" + attempt.Content + "」評估過有用，現在沿用中。封存後不用再打卡，評估結果都留在 Log。恢復目標後不會繼續沿用，要再試一次。";
                 default:
                     return null;
             }
@@ -106,7 +106,7 @@ namespace TryLog.Service
 
             List<Goal> goals = await LoadGoalsAsync(user.Id);
             ILookup<int, DayRecord> records = await LoadRecordsAsync(user.Id);
-            List<GoalRowViewModel> rows = goals.Select(g => BuildRow(g, records[g.Id], weekStart, today)).ToList();
+            List<GoalRowViewModel> rows = goals.Select(g => BuildRow(user, g, records[g.Id], weekStart, today)).ToList();
             return BuildHero(goals, records, rows, weekStart, today, TimeZoneHelper.GetLocalNow(user, utcNow));
         }
 
@@ -127,6 +127,7 @@ namespace TryLog.Service
                 .AsNoTracking()
                 .Include(g => g.Schedules)
                 .Include(g => g.Attempts)
+                .Include(g => g.ArchivePeriods)
                 .Where(g => g.UserId == userId && g.ArchivedAt == null)
                 .OrderBy(g => g.Name)
                 .ThenBy(g => g.Id)
@@ -239,13 +240,14 @@ namespace TryLog.Service
                 .AsNoTracking()
                 .Include(g => g.Schedules)
                 .Include(g => g.Attempts)
+                .Include(g => g.ArchivePeriods)
                 .SingleAsync(g => g.Id == goalId && g.UserId == user.Id);
 
             List<DayRecord> records = await db.CheckIns
                 .Where(c => c.GoalId == goalId)
                 .Select(c => new DayRecord { GoalId = c.GoalId, Date = c.Date, Status = c.Status, Note = c.Note, PhotoPath = c.PhotoPath })
                 .ToListAsync();
-            return BuildRow(goal, records, weekStart, today);
+            return BuildRow(user, goal, records, weekStart, today);
         }
 
         private static IEnumerable<Goal> Sort(List<Goal> goals, GoalSortMode mode)
@@ -257,7 +259,7 @@ namespace TryLog.Service
                 : pinnedFirst.ThenBy(g => g.ReminderTime == null).ThenBy(g => g.ReminderTime);
         }
 
-        private static GoalRowViewModel BuildRow(Goal goal, IEnumerable<DayRecord> records, DateTime weekStart, DateTime today)
+        private static GoalRowViewModel BuildRow(AppUser user, Goal goal, IEnumerable<DayRecord> records, DateTime weekStart, DateTime today)
         {
             Dictionary<DateTime, DayRecord> byDate = records.ToDictionary(r => r.Date);
             Dictionary<DateTime, CheckInStatus> checkIns = byDate.Values
@@ -288,7 +290,6 @@ namespace TryLog.Service
                 IsPinned = goal.IsPinned,
                 StartDate = goal.StartDate,
                 HasStarted = goal.StartDate <= today,
-                DayNumber = (today - goal.StartDate).Days + 1,
                 ReminderTime = goal.ReminderTime,
                 FrequencyText = GoalCalendar.FrequencyText(GoalCalendar.ScheduleOn(goal.Schedules, scheduleDate)),
                 WeekLabel = weekStart == GoalCalendar.WeekStart(today) ? "本週" : "上週",
@@ -306,6 +307,10 @@ namespace TryLog.Service
                 var duringAttempt = checkIns.Where(c => c.Key >= attempt.StartDate && c.Key <= attempt.EndDate).ToList();
                 row.AttemptDone = duringAttempt.Count(c => c.Value == CheckInStatus.Done);
                 row.AttemptMissed = duringAttempt.Count(c => c.Value == CheckInStatus.Missed);
+            }
+            else if (status == AttemptStatus.NotStarted || status == AttemptStatus.Paused)
+            {
+                row.DayNumber = GoalCalendar.NoAttemptDayNumber(goal, attempt, user, today);
             }
             return row;
         }

@@ -4,6 +4,7 @@ using System.Data.Entity;
 using System.Linq;
 using System.Threading.Tasks;
 using TryLog.Models;
+using TryLog.ViewModels;
 using TryLog.ViewModels.Trends;
 
 namespace TryLog.Service
@@ -61,6 +62,7 @@ namespace TryLog.Service
             // 2. 撈：全部目標（含已封存），和這幾週的打卡。放在迴圈外面，只查 2 次
             List<Goal> goals = await db.Goals.AsNoTracking()
                 .Include(g => g.Schedules)
+                .Include(g => g.ArchivePeriods)
                 .Where(g => g.UserId == user.Id)
                 .OrderBy(g => g.CreatedAt)
                 .ToListAsync();
@@ -87,9 +89,9 @@ namespace TryLog.Service
                         .Where(c => c.GoalId == goal.Id && c.Date >= week.WeekStart && c.Date <= week.WeekEnd)
                         .ToList();
 
-                    // 應該做幾天；封存那週和之後的週不用做
-                    int target = GoalCalendar.WeekTarget(goal, week.WeekStart);    
-                    if (goal.ArchivedAt != null && TimeZoneHelper.GetLocalNow(user, goal.ArchivedAt.Value).Date <= week.WeekEnd)
+                    // 應該做幾天；封存那週到恢復那週都不用做
+                    int target = GoalCalendar.WeekTarget(goal, week.WeekStart);
+                    if (GoalCalendar.HasArchivePeriodIn(goal, week.WeekStart, week.WeekEnd))
                     {
                         target = 0;
                     }
@@ -227,9 +229,8 @@ namespace TryLog.Service
                     checkInByKey.TryGetValue(Tuple.Create(goal.Id, date), out checkIn);
                     TrendsDayGoalViewModel row = BuildDayGoal(goal, checkIn, attemptsByGoal[goal.Id], date, today);
 
-                    // 從開始日列到封存那天；有紀錄的一定列
-                    bool isActive = date >= goal.StartDate
-                        && (goal.ArchivedAt == null || date <= TimeZoneHelper.GetLocalNow(user, goal.ArchivedAt.Value).Date);
+                    // 從開始日列起，跳過封存期間；有紀錄的一定列
+                    bool isActive = date >= goal.StartDate && !GoalCalendar.IsArchivedOn(goal, date);
                     if (isActive || row.HasRecord)
                     {
                         day.Goals.Add(row);
@@ -257,13 +258,12 @@ namespace TryLog.Service
                 CanSkip = isWeeklyCount || !GoalCalendar.IsScheduled(schedule, date)
             };
 
-            // 先看那天在不在方法期間；不在的話，前一個方法有用才算沿用
+            // 先看那天在不在方法期間；不在的話，前一個方法有用、而且還沒停用才算沿用
             Attempt attempt = CheckInRules.AttemptOn(attempts, date);
             if (attempt == null)
             {
                 Attempt previous = GoalCalendar.CurrentAttempt(attempts, date);
-                row.HasPreviousAttempt = previous != null;
-                if (previous != null && previous.Result == AttemptResult.Useful)
+                if (previous != null && GoalCalendar.StatusOf(previous, date) == AttemptStatus.Adopted)
                 {
                     attempt = previous;
                     row.IsAdopted = true;
@@ -272,7 +272,8 @@ namespace TryLog.Service
             if (attempt != null)
             {
                 row.AttemptContent = attempt.Content;
-                row.IsCurrentAttempt = attempt == GoalCalendar.CurrentAttempt(attempts, today);
+                row.IsCurrentAttempt = attempt == GoalCalendar.CurrentAttempt(attempts, today)
+                    && GoalCalendar.StatusOf(attempt, today) == AttemptStatus.Adopted;
             }
             return row;
         }

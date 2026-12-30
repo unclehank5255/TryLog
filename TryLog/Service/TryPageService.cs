@@ -39,10 +39,9 @@ namespace TryLog.Service
                 {
                     Id = g.Id,
                     Name = g.Name,
-                    TriedCount = g.Attempts.Count(a => a.StartDate <= today),
                     HasStarted = g.StartDate <= today,
                     StartDate = g.StartDate,
-                    DayNumber = (today - g.StartDate).Days + 1
+                    DayNumber = GoalCalendar.NoAttemptDayNumber(g, GoalCalendar.CurrentAttempt(g.Attempts, today), user, today)
                 })
                 .ToList();
 
@@ -118,6 +117,7 @@ namespace TryLog.Service
                 .AsNoTracking()
                 .Include(g => g.Schedules)
                 .Include(g => g.Attempts)
+                .Include(g => g.ArchivePeriods)
                 .Where(g => g.UserId == userId && g.ArchivedAt == null)
                 .OrderBy(g => g.Name)
                 .ThenBy(g => g.Id)
@@ -163,7 +163,7 @@ namespace TryLog.Service
                     break;
                 default:
                     // 範圍跟這輪紀錄視窗（BuildRecordAsync）共用同一套算法
-                    row.AdoptedFrom = AdoptedFrom(attempt, today);
+                    row.AdoptedFrom = GoalCalendar.AdoptedFrom(goal, attempt, today);
                     row.DayCount = (today - row.AdoptedFrom).Days + 1;
                     from = AdoptedWindowStart(row.AdoptedFrom, today);
                     to = today;
@@ -242,6 +242,7 @@ namespace TryLog.Service
                 .AsNoTracking()
                 .Include(a => a.Goal)
                 .Include(a => a.Goal.Schedules)
+                .Include(a => a.Goal.ArchivePeriods)
                 .SingleOrDefaultAsync(a => a.GoalId == goalId && a.AttemptNo == attemptNo && a.Goal.UserId == user.Id && a.Goal.ArchivedAt == null);
             if (attempt == null)
             {
@@ -266,7 +267,7 @@ namespace TryLog.Service
             StatusEnum status = MapStatus(attemptStatus);
             DateTime from = attempt.StartDate;
             DateTime to = attempt.EndDate;
-            DateTime adoptedFrom = AdoptedFrom(attempt, today);
+            DateTime adoptedFrom = GoalCalendar.AdoptedFrom(attempt.Goal, attempt, today);
             switch (status)
             {
                 case StatusEnum.InProgress:
@@ -366,12 +367,6 @@ namespace TryLog.Service
                 });
             }
             return days;
-        }
-
-        // 評估當天就是 EndDate，那天還算這輪；當天就沿用的話先從今天算第 1 天
-        private static DateTime AdoptedFrom(Attempt attempt, DateTime today)
-        {
-            return attempt.EndDate < today ? attempt.EndDate.AddDays(1) : today;
         }
 
         // 沿用中只看最近 21 天；沿用還不到 21 天就從開始沿用那天算

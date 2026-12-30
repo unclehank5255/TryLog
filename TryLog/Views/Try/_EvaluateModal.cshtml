@@ -75,10 +75,12 @@
         <div class="dlg-foot ev-foot">
             <button type="button" class="btn" data-close>取消</button>
             <span class="sp"></span>
-            @* 只有按下的那個送出按鈕會帶上 name／value，後端用它決定送出後要不要打開新方法視窗 *@
-            <button type="submit" class="btn" id="evNoNext" name="Evaluate.OpenNewAttempt" value="false" data-done-only>送出，先不試方法</button>
-            <button type="submit" class="btn primary" id="evNext" name="Evaluate.OpenNewAttempt" value="true" data-done-only>送出，試試新方法</button>
-            <button type="submit" class="btn primary" id="evExtGo" name="Evaluate.OpenNewAttempt" value="false" hidden>送出，再試 1 週</button>
+            @* 只有按下的那個送出按鈕會帶上 name／value，後端用它決定接下來繼續用、停用，還是打開新方法視窗 *@
+            @* 在選項上按 Enter 會送出第一顆，所以「繼續用」要排在「暫時不試」前面 *@
+            <button type="submit" class="btn" id="evKeep" name="Evaluate.NextStep" value="@EvaluateNextStep.KeepUsing" hidden>送出，繼續用這個方法</button>
+            <button type="submit" class="btn" id="evStop" name="Evaluate.NextStep" value="@EvaluateNextStep.Stop" data-done-only>送出，暫時不試方法</button>
+            <button type="submit" class="btn primary" id="evNext" name="Evaluate.NextStep" value="@EvaluateNextStep.TryNew" data-done-only>送出，試試新方法</button>
+            <button type="submit" class="btn primary" id="evExtGo" hidden>送出，再試 1 週</button>
         </div>
     }
 </div>

@@ -66,6 +66,8 @@ namespace TryLog.ViewModels.Goals
         public bool IsPinned { get; set; }
         public DateTime StartDate { get; set; }
         public bool HasStarted { get; set; }
+
+        /// <summary>沒有方法的第幾天；有方法時不用。</summary>
         public int DayNumber { get; set; }
         public TimeSpan? ReminderTime { get; set; }
         public string FrequencyText { get; set; }
