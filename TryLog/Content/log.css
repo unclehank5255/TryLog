@@ -28,8 +28,7 @@
 /* 方法名稱很長時省略，滑鼠移上去看完整名稱（title） */
 .mc > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
 .mc b { flex: none; font-size: 11px; }
-.mc.no { color: light-dark(#A8432E, #F07F6A); }
-.mc.no b { color: var(--no); }
+.mc.no { background: var(--no-bg); color: var(--no); }
 .mc.yes { color: var(--ok); }
 .mc.yes b { color: var(--ok-fill); }
 .mc.now { border-radius: 8px; background: var(--card); box-shadow: inset 0 0 0 1px light-dark(#DEDBD4, #48484B); color: var(--text-2); font-weight: 500; }
@@ -51,7 +50,7 @@ a.tr.g:hover { background: var(--hover); }
 a.tr.g:focus-visible { outline-offset: -2px; }
 
 /* ---- 第二層 ---- */
-.back2 { display: inline-flex; margin-bottom: 6px; color: var(--blue); font-size: 13px; font-weight: 600; text-decoration: none; }
+.back2 { display: inline-flex; margin-bottom: 6px; color: var(--primary); font-size: 13px; font-weight: 600; text-decoration: none; }
 .back2:hover { text-decoration: underline; }
 .log-head h1 .tag-arch { font-size: 12px; vertical-align: 6px; }
 .stat b.stat-txt { display: -webkit-box; margin: 6px 0 3px; overflow: hidden; font-size: 16px; line-height: 1.4; white-space: normal; overflow-wrap: anywhere; -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
@@ -67,7 +66,7 @@ a.tr.g:focus-visible { outline-offset: -2px; }
 /* 標籤和文字排成兩欄：文字換行時第二行對齊文字，不跑到標籤下面 */
 .minus { display: flex; align-items: baseline; gap: 6px; margin-top: 6px; color: var(--text-2); font-size: 13px; line-height: 1.6; }
 .minus > span { min-width: 0; overflow-wrap: anywhere; }
-.minus b { flex: none; padding: 0 6px; border-radius: 4px; background: light-dark(#FBEDE7, #3A2420); color: light-dark(#A8432E, #F07F6A); font-size: 11px; font-weight: 700; line-height: 18px; }
+.minus b { flex: none; padding: 0 6px; border-radius: 4px; background: light-dark(#FFF4E5, #3A2420); color: light-dark(#A35C00, #F07F6A); font-size: 11px; font-weight: 700; line-height: 18px; }
 
 .pct b { font-size: 16px; font-weight: 700; }
 .pct b.muted { color: var(--faint); }
@@ -79,14 +78,14 @@ a.tr.g:focus-visible { outline-offset: -2px; }
 .pct .ref { display: inline-block; margin-left: 6px; vertical-align: 1px; padding: 0 6px; white-space: nowrap; border-radius: 4px; background: light-dark(#FFF4E5, #2E2414); color: var(--wait); font-size: 11px; font-weight: 600; line-height: 1.6; }
 
 .pill2 { display: inline-flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 999px; background: light-dark(#F2F2F7, #2C2C2F); font-size: 12px; font-weight: 600; white-space: nowrap; }
-.pill2.no { color: light-dark(#A8432E, #F07F6A); }
+.pill2.no { background: var(--no-bg); color: var(--no); }
 .pill2.yes { color: var(--ok); }
 .pill2.now { background: none; box-shadow: inset 0 0 0 1px light-dark(#DEDBD4, #48484B); color: var(--sub); }
 .pill2.wait { background: none; box-shadow: inset 0 0 0 1px light-dark(#F3C98B, #6B4A1E); color: var(--wait); }
 
 /* 篩選後沒有結果 */
 .log-none { padding: 22px 20px 24px; color: var(--text-2); font-size: 14px; }
-.log-none a { margin-left: 8px; color: var(--blue); font-weight: 600; text-decoration: none; }
+.log-none a { margin-left: 8px; color: var(--primary); font-weight: 600; text-decoration: none; }
 .log-none a:hover { text-decoration: underline; }
 
 /* 還沒評估過任何方法：空狀態裡的範例 */
@@ -104,7 +103,7 @@ a.tr.g:focus-visible { outline-offset: -2px; }
   .log-export { display: none; }
   .log-head.has-more { position: relative; }
   .log-head.has-more h1 { padding-right: 52px; overflow-wrap: anywhere; }
-  .log-more { position: absolute; top: 0; right: 0; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--fill-2); color: var(--text); }
+  .log-more { position: absolute; top: 0; right: 0; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--btn); color: var(--text); }
   .log-more .ic { width: 20px; height: 20px; }
   #logMenu a { padding: 11px 12px; font-size: 15px; }
   .seg2 a { flex: 1; padding: 7px 9px; text-align: center; }
@@ -134,7 +133,7 @@ a.tr.g:focus-visible { outline-offset: -2px; }
 .log-dlg h3 { flex-wrap: wrap; }
 .res-tag { margin-left: 6px; padding: 0 7px; border-radius: 6px; background: var(--fill); font-size: 12px; font-weight: 700; line-height: 1.7; }
 .res-tag.yes { color: var(--ok); }
-.res-tag.no { color: var(--no); }
+.res-tag.no { background: var(--no-bg); color: var(--no); }
 .det-sum { padding: 4px 20px 0; }
 .det-sum .sumbox { margin-bottom: 0; }
 .det-sum .sumtop b { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }

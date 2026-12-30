@@ -27,10 +27,10 @@
 
 /* 點點顏色：圖例和列表共用 */
 :is(.try-legend, .dots) .ok { background: var(--ok-fill); }
-:is(.try-legend, .dots) .no { background: light-dark(#E39A85, #C26A57); }
+:is(.try-legend, .dots) .no { background: light-dark(#5F5A54, #C26A57); }
 :is(.try-legend, .dots) .skip { background: light-dark(#BDB1A4, #7A7068); }
 :is(.try-legend, .dots) .e { background: light-dark(#E7E5E0, #3A3A3C); }
-:is(.try-legend, .dots) .today { box-shadow: inset 0 0 0 2px var(--blue); }
+:is(.try-legend, .dots) .today { box-shadow: inset 0 0 0 2px var(--primary); }
 :is(.try-legend, .dots) .f { box-shadow: inset 0 0 0 1px light-dark(#DEDBD4, #545458); }
 
 /* ---- 列表 ---- */
@@ -68,7 +68,7 @@
 
 .act { text-align: right; }
 .chev { color: var(--faint); font-size: 20px; }
-.sbtn { padding: 6px 12px; border: 0; border-radius: 999px; background: var(--fill-2); color: var(--blue); font-size: 13px; font-weight: 500; letter-spacing: .02em; white-space: nowrap; }
+.sbtn { padding: 6px 12px; border: 0; border-radius: 999px; background: var(--btn); color: var(--primary); font-size: 13px; font-weight: 500; letter-spacing: .02em; white-space: nowrap; }
 .sbtn:hover:not(:disabled) { filter: brightness(.95); }
 .sbtn.w { color: var(--wait); }
 
@@ -84,7 +84,7 @@
 .ob-steps b { display: block; font-size: 14px; }
 .ob-steps b em { margin-left: 6px; color: var(--ok); font-size: 11px; font-style: normal; font-weight: 600; }
 .ob-steps span { display: block; margin-top: 2px; color: var(--sub); font-size: 13px; line-height: 1.5; }
-.go { display: inline-flex; align-items: center; padding: 7px 16px; border: 0; border-radius: 999px; background: light-dark(#9A6430, #B27A42); color: #fff; font-size: 13px; font-weight: 500; text-decoration: none; }
+.go { display: inline-flex; align-items: center; padding: 7px 16px; border: 0; border-radius: 999px; background: light-dark(#1C1C1E, #B27A42); color: #fff; font-size: 13px; font-weight: 500; text-decoration: none; }
 .go:hover { filter: brightness(.92); }
 
 /* ---- 底部提示 ---- */
@@ -98,7 +98,7 @@
   .try-head h1 { padding-right: 48px; font-size: 34px; font-weight: 700; line-height: 1.15; letter-spacing: -.02em; }
   .try-head p { color: var(--faint); font-size: 15px; }
   .try-head > .btn { display: none; }
-  .m-act { position: absolute; top: 2px; right: 0; z-index: 5; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--blue); }
+  .m-act { position: absolute; top: 2px; right: 0; z-index: 5; width: 40px; height: 40px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--primary); }
   .m-act .ic { width: 26px; height: 26px; }
   .m-act:active { background: var(--hover); }
 
@@ -130,19 +130,19 @@
 /* ---- 試試新方法視窗 ---- */
 .dlg-meta { margin-top: 2px; color: var(--sub); font-size: 13px; }
 .adopt-note { margin: 4px 0 14px; padding: 10px 12px; border-radius: 10px; background: light-dark(#E8F5EC, #1C3C26); color: light-dark(#1E6437, #A0E6B4); font-size: 13px; line-height: 1.6; }
-.lastminus { margin: 4px 0 14px; padding: 9px 12px; border-radius: 8px; background: light-dark(#FBEDE7, #3A2420); color: var(--text-2); font-size: 13px; line-height: 1.6; }
-.lastminus b { color: var(--no); }
+.lastminus { margin: 4px 0 14px; padding: 9px 12px; border-radius: 8px; background: light-dark(#FFF4E5, #3A2420); color: var(--text-2); font-size: 13px; line-height: 1.6; }
+.lastminus b { color: light-dark(#A35C00, #F07F6A); }
 .seg { display: flex; padding: 3px; border-radius: 11px; background: var(--dlg-fill); }
 .seg label { flex: 1; padding: 7px 0; border-radius: 9px; color: var(--sub); font-size: .86rem; text-align: center; cursor: pointer; }
 .seg label:has(:checked) { background: light-dark(#FFFFFF, #636366); box-shadow: 0 1px 2px rgba(0, 0, 0, .1); color: var(--text); font-weight: 600; }
-.seg label:has(:focus-visible) { outline: 2px solid var(--blue); outline-offset: 2px; }
+.seg label:has(:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
 .seg input { position: absolute; opacity: 0; pointer-events: none; }
 .input.ro { display: flex; justify-content: space-between; color: var(--text-2); }
 .input.ro small { color: var(--faint); }
 select.input:disabled { color: var(--sub); opacity: 1; }
 .prevbox { padding: 10px 12px; border: 1px dashed var(--dash); border-radius: 8px; background: var(--dlg-field); font-size: 14px; }
 .prevbox small { display: block; color: var(--sub); font-size: 12px; }
-.prevbox b { color: var(--blue); }
+.prevbox b { color: var(--primary); }
 
 /* ---- 改名、評估視窗 ---- */
 dialog.confirm { width: min(420px, calc(100% - 32px)); }
@@ -153,7 +153,7 @@ textarea.input { resize: vertical; }
 .extbox { margin-bottom: 4px; padding: 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--side-bg); }
 .extprev { margin-top: 10px; color: var(--text-2); font-size: 14px; }
 .extprev s { color: var(--faint); }
-.extprev b { color: var(--blue); }
+.extprev b { color: var(--primary); }
 .extprev small { display: block; margin-top: 4px; color: var(--sub); font-size: 12px; line-height: 1.6; }
 .ev-foot { flex-wrap: wrap; align-items: center; }
 .ev-foot .sp { flex: 1; }
@@ -164,15 +164,15 @@ textarea.input { resize: vertical; }
 /* ---- 這輪紀錄視窗 ---- */
 .rec-dlg { width: min(520px, calc(100% - 32px)); }
 .rec-dlg h3 { display: flex; align-items: center; gap: 4px; }
-.rn-pen { margin-left: 4px; padding: 4px; border: 0; border-radius: 6px; background: none; color: var(--blue); line-height: 0; }
+.rn-pen { margin-left: 4px; padding: 4px; border: 0; border-radius: 6px; background: none; color: var(--primary); line-height: 0; }
 .rn-pen:hover { background: var(--hover); }
 .rn-pen svg { width: 16px; height: 16px; }
 .rn-fresh { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 12px; padding: 8px 12px; border-radius: 8px; background: var(--hover); color: var(--text-2); font-size: 13px; line-height: 1.5; }
-.rn-fresh svg { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--blue); }
+.rn-fresh svg { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--primary); }
 .rec-dlg .sumbox { margin-bottom: 0; }
 .rec-dlg .ring2 > span { font-size: 14px; }
-.btn.danger-text { color: var(--no); }
-.tr.click:focus-visible { outline: 2px solid var(--blue); outline-offset: -2px; }
+.btn.danger-text { color: var(--danger); }
+.tr.click:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
 
 /* ---- 這輪紀錄視窗：每日紀錄的位置（樣式在 record-days.css） ---- */
 .rec-dlg .recs { margin-bottom: 0; }
@@ -183,7 +183,7 @@ textarea.input { resize: vertical; }
 .rn-edit[hidden] { display: none; }
 .rn-edit input[type="text"] { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--dash); border-radius: 8px; background: var(--dlg-field); color: var(--text); font: inherit; font-size: 17px; font-weight: 600; }
 .rn-edit button { padding: 8px 12px; border: 0; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; }
-.rn-edit .rn-ok { background: var(--blue); color: #FFFFFF; }
+.rn-edit .rn-ok { background: var(--primary); color: #FFFFFF; }
 .rn-edit .rn-ok:disabled { opacity: .4; cursor: not-allowed; }
 .rn-edit .rn-no { background: none; color: var(--sub); }
 .rn-edit .rn-hint { order: 3; flex: 1 1 100%; color: var(--sub); font-size: 13px; line-height: 1.5; }

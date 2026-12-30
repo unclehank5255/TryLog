@@ -6,7 +6,7 @@
 .tr-head p { margin: 4px 0 0; color: var(--faint); font-size: 15px; }
 .tr-head cite { margin-left: 8px; color: light-dark(#8E8E93, #8D8D92); font-size: 13.5px; font-style: normal; white-space: nowrap; }
 .month { position: relative; flex: none; height: 40px; display: flex; align-items: center; margin-left: auto; padding: 2px 4px; border-radius: 999px; background: light-dark(#EEEAE5, #2C2C2E); }
-.month .mv { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; color: var(--blue); font-size: 16px; text-decoration: none; }
+.month .mv { width: 36px; height: 36px; display: grid; place-items: center; border-radius: 50%; color: var(--primary); font-size: 16px; text-decoration: none; }
 .month span.mv { opacity: .35; cursor: not-allowed; }
 .mlabel { height: 36px; padding: 0 14px; border: 0; border-radius: 999px; background: none; font-size: 15px; font-weight: 600; }
 .month a.mv:hover, .mlabel:hover { background: rgba(120, 120, 128, .2); }
@@ -22,13 +22,13 @@
 .mpick { position: absolute; top: calc(100% + 8px) !important; right: 0; left: auto !important; width: 264px; padding: 12px; border-radius: 14px; }
 .mp-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; }
 .mp-head b { font-size: 15px; }
-.mpick .mp-head button { width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border-radius: 50%; color: var(--blue); font-size: 16px; }
+.mpick .mp-head button { width: 32px; height: 32px; display: grid; place-items: center; padding: 0; border-radius: 50%; color: var(--primary); font-size: 16px; }
 .mpick .mp-head button:disabled { opacity: .3; cursor: not-allowed; }
 .mp-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; }
 .mp-grid > * { height: 36px; display: grid; place-items: center; border-radius: 999px; font-size: 14px; font-weight: 500; }
 .mp-grid a { background: var(--hover); color: var(--text); text-decoration: none; }
 .mp-grid a:hover { background: var(--fill-2); }
-.mp-grid a.on { background: var(--blue); color: #fff; font-weight: 700; }
+.mp-grid a.on { background: var(--primary); color: #fff; font-weight: 700; }
 .mp-grid span { opacity: .35; cursor: not-allowed; }
 .mpick .mp-note { margin: 10px 2px 0; color: var(--faint); font-size: 12px; line-height: 1.5; }
 
@@ -60,7 +60,7 @@
 .legend div { min-width: 170px; display: grid; grid-template-columns: 22px 1fr auto; align-items: center; gap: 8px; }
 .legend i { width: 20px; height: 20px; display: grid; place-items: center; border-radius: 6px; background: var(--fill); font-size: 11.5px; font-style: normal; font-weight: 700; }
 .legend .ok { color: var(--ok); }
-.legend .no { color: var(--no); }
+.legend .no { background: var(--no-bg); color: var(--no); }
 .legend .skip { color: var(--sub); }
 
 /* ---- 達標週數、各目標：名稱｜圖｜數字 ---- */
@@ -109,10 +109,10 @@
 .l2 { background: light-dark(rgba(48, 182, 90, .30), rgba(48, 209, 88, .30)); }
 .l3 { background: light-dark(rgba(48, 182, 90, .50), rgba(48, 209, 88, .48)); }
 :is(.l1, .l2, .l3) .s { color: var(--text-2); }
-.d.today { box-shadow: inset 0 0 0 2px var(--blue); }
-.d.sel { overflow: visible; outline: 3px solid rgba(10, 122, 255, .4); outline-offset: 1px; }
+.d.today { box-shadow: inset 0 0 0 2px var(--primary); }
+.d.sel { overflow: visible; outline: 3px solid light-dark(rgba(28, 28, 30, .45), rgba(10, 122, 255, .4)); outline-offset: 1px; }
 button.d:hover { filter: brightness(.96); }
-button.d:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
+button.d:focus-visible { outline: 3px solid var(--primary); outline-offset: 1px; }
 .cam { width: 18px; height: 18px; display: inline-grid; place-items: center; border-radius: 50%; background: light-dark(#FFFFFF, #48484A); box-shadow: 0 1px 3px rgba(0, 0, 0, .15); color: var(--text); }
 .cam svg { width: 11px; height: 11px; }
 .d .cam { position: absolute; top: 5px; right: 5px; }
@@ -137,7 +137,7 @@ button.d:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
 .gr p { margin: 2px 0 0; color: var(--text-2); overflow-wrap: anywhere; white-space: pre-line; }
 .gr .res { width: 28px; height: 28px; display: grid; place-items: center; border-radius: 8px; background: var(--fill); font-weight: 700; }
 .gr .ok { color: var(--ok); }
-.gr .no { color: var(--no); }
+.gr .no { background: var(--no-bg); color: var(--no); }
 .gr .skip { color: var(--sub); }
 .gr .none { background: none; box-shadow: inset 0 0 0 1.5px var(--dash); }
 .pthumb { width: 56px; height: 56px; padding: 0; overflow: hidden; border: 0; border-radius: 6px; background: var(--fill); cursor: zoom-in; }
@@ -161,8 +161,8 @@ button.d:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
 #photoDialog .dlg-x { flex: none; }
 #photoBig { width: 100%; height: min(60vh, 390px); display: block; background: var(--fill); object-fit: contain; }
 .photo-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 12px; padding: 14px 16px 16px; color: var(--sub); font-size: 12.5px; }
-#photoDelete { background: light-dark(#FDF1EF, #3A2420); color: var(--no); }
-#photoDelete.sure { background: var(--no); color: #fff; }
+#photoDelete { background: light-dark(#FDF1EF, #3A2420); color: var(--danger); }
+#photoDelete.sure { background: var(--danger); color: #fff; }
 .photo-foot .error { width: 100%; margin: 0; }
 
 /* ---- 你的規律：每張卡只有自己內容的高度 ---- */
@@ -191,7 +191,7 @@ button.d:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
 .dow div { height: 100%; flex: 1; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; gap: 4px; color: var(--sub); font-size: 12px; }
 .dow i { width: 100%; min-height: 0; flex: 0 1 auto; border-radius: 3px 3px 0 0; background: rgba(142, 142, 147, .28); }
 .dow .hi { color: var(--text); font-weight: 700; }
-.dow .hi i { background: var(--no); }
+.dow .hi i { background: light-dark(#3A3530, #F07F6A); }
 
 .xsum { margin: 2px 0 10px; font-size: 16.5px; font-weight: 700; }
 .xshort { margin: -4px 0 10px; color: var(--wait); font-size: 12.5px; overflow-wrap: anywhere; }
@@ -204,13 +204,13 @@ button.d:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
 .xbase { margin-top: 2px; padding-top: 8px; border-top: 1px dashed var(--dash); }
 .xbase > * { opacity: .7; }
 .xpg { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin-top: 10px; color: var(--sub); font-size: 12.5px; }
-.xpg button { padding: 4px 2px; border: 0; background: none; color: var(--blue); font-weight: 600; }
+.xpg button { padding: 4px 2px; border: 0; background: none; color: var(--primary); font-weight: 600; }
 .xpg button:disabled { color: var(--faint); opacity: .5; cursor: default; }
 .xhint { margin: 10px 0 0; padding: 8px 10px; border-radius: 8px; background: var(--bg); color: var(--text-2); font-size: 12.5px; }
 
 /* ---- 鎖頭、空月份 ---- */
 .tr-note { display: flex; align-items: center; gap: 8px; margin-bottom: 14px; padding: 8px 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--text-2); font-size: 13px; }
-.lock { width: 16px; height: 16px; flex: none; fill: var(--blue); }
+.lock { width: 16px; height: 16px; flex: none; fill: var(--primary); }
 .lockbox { padding: 8px 0 4px; }
 .lockbox .lt { display: flex; align-items: center; gap: 8px; color: var(--text-2); font-size: 14px; }
 .lockbox .pbar { max-width: 320px; height: 6px; margin: 12px 0 6px; overflow: hidden; border-radius: 3px; background: var(--hover); }
@@ -226,7 +226,7 @@ button.d:focus-visible { outline: 3px solid var(--blue); outline-offset: 1px; }
   .month { margin-left: 0; }
   .tr-export { display: none; }
   .tr-head h1 { padding-right: 52px; }
-  .tr-more { position: absolute; top: 0; right: 0; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--fill-2); color: var(--text); }
+  .tr-more { position: absolute; top: 0; right: 0; width: 40px; height: 40px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--btn); color: var(--text); }
   .tr-more .ic { width: 20px; height: 20px; }
   #trendsMenu a { padding: 11px 12px; font-size: 15px; }
   .mlabel { flex: 1; }
