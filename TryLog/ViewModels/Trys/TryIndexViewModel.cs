@@ -50,7 +50,7 @@ namespace TryLog.ViewModels.Trys
     {
         public int GoalId { get; set; }
         public string Name { get; set; }
-        /// <summary>不能選的原因，例如「正在試：X」；可以選就是 null。</summary>
+        /// <summary>不能選的原因，例如「正在試「X」」；可以選就是 null。</summary>
         public string BlockedReason { get; set; }
         public bool IsAdopted { get; set; }
         public int NextAttemptNo { get; set; }

@@ -79,9 +79,9 @@ namespace TryLog.Service
             switch (GoalCalendar.StatusOf(current, today))
             {
                 case AttemptStatus.InProgress:
-                    return "正在試：" + current.Content;
+                    return "正在試「" + current.Content + "」";
                 case AttemptStatus.Pending:
-                    return "待評估：" + current.Content;
+                    return "試完了，先評估「" + current.Content + "」";
                 default:
                     return null;
             }

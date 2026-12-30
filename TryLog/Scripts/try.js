@@ -6,82 +6,104 @@
   var dialog = $('newAttemptDialog');
   var form = $('newAttemptForm');
   var goal = $('nwGoal');
-  var fixed = $('nwGoalFixed');
   var what = $('nwWhat');
+  var picked = null;   // 選好的目標按鈕，目標的資料都在它的 data- 屬性
   var parts = dialog.dataset.today.split('-');
   var today = new Date(+parts[0], +parts[1] - 1, +parts[2]);
 
   function md(d) { return (d.getMonth() + 1) + '/' + d.getDate(); }
 
-  function selectedDays() {
+  function render() {
+    $('nwCnt').textContent = what.value.length;
     var checked = form.querySelector('input[name="NewAttempt.AttemptDays"]:checked');
-    return checked ? +checked.value : 7;
+    var end = new Date(today);
+    end.setDate(end.getDate() + (checked ? +checked.value : 7) - 1);
+    // 「一週 3 天」要唸成「一週做 3 天」，其他的「做」放最後
+    var freq = picked.dataset.freq;
+    freq = freq.indexOf('一週 ') === 0 ? freq.replace('一週 ', '一週做 ') : freq + '做';
+    $('nwRange').textContent = md(today) + ' – ' + md(end) + '，' + freq + '。';
   }
 
-  function render() {
-    var opt = goal.options[goal.selectedIndex];
-    var picked = opt && !opt.disabled ? opt : null;
-    $('nwMeta').textContent = picked ? opt.textContent + '・第 ' + opt.dataset.no + ' 次實驗' : '先選一個目標';
-    $('nwFreq').textContent = picked ? opt.dataset.freq : '—';
-    $('nwAdopt').hidden = !(picked && opt.dataset.adopted);
+  // 第一步：選目標
+  function showPick() {
+    dialog.classList.add('picking');
+    $('nwKicker').textContent = '試試新方法';
+    $('nwTitle').textContent = '想幫哪個目標？';
+    $('nwPick').hidden = false;
+    form.hidden = true;
+  }
 
-    var last = $('nwLast');
-    var minus = picked ? opt.dataset.minus : '';
-    last.hidden = !minus;
-    if (minus) {
-      var spans = last.querySelectorAll('span');
-      spans[0].textContent = opt.dataset.last;
-      spans[1].textContent = minus;
-    }
+  // 第二步：寫方法
+  function showWrite(btn, canGoBack) {
+    var d = btn.dataset;
+    picked = btn;
+    goal.value = d.pick;
+    dialog.classList.remove('picking');
+    $('nwKicker').textContent = '第 ' + d.no + ' 次嘗試';
+    $('nwTitle').replaceChildren('你打算怎麼做到', document.createElement('br'), '「' + d.name + '」？');
+    $('nwPick').hidden = true;
+    form.hidden = false;
 
-    var text = what.value.trim();
-    $('nwCnt').textContent = what.value.length;
-    $('pvWhat').textContent = text || '…';
-    var days = selectedDays();
-    var end = new Date(today); end.setDate(end.getDate() + days - 1);
-    $('pvWeeks').textContent = (days / 7) + ' 週';
-    $('pvRange').textContent = md(today) + '～' + md(end) + (picked ? '・' + opt.dataset.freq + '打卡' : '');
-    $('nwGo').disabled = !text || !picked;
+    // 換掉的提醒、上次卡在哪、三個句子，一次只出現一種
+    var isAdopted = d.adopted === 'true';
+    $('nwSwap').hidden = !isAdopted;
+    $('nwSwapName').textContent = d.last;
+    $('nwLast').hidden = isAdopted || !d.minus;
+    $('nwLastName').textContent = d.last;
+    $('nwLastMinus').textContent = d.minus;
+    $('nwIdeas').hidden = d.no !== '1';
+    $('nwBack').hidden = !canGoBack;
+    render();
   }
 
   function open(goalId) {
-    var hasErrors = dialog.dataset.show === 'true';
+    var hasErrors = dialog.dataset.show === 'true' && !!form.querySelector('.field-validation-error');
     dialog.dataset.show = 'false';
     if (!hasErrors) {
       what.value = '';
       form.querySelector('input[name="NewAttempt.AttemptDays"][value="7"]').checked = true;
       form.querySelectorAll('.error').forEach(function (e) { e.textContent = ''; });
     }
-
-    if (goalId) {
-      goal.value = goalId;
-      goal.disabled = true;
-      fixed.value = goalId;
-      fixed.disabled = false;
-      $('nwGoalHint').textContent = '自動帶入';
-    } else {
-      goal.disabled = false;
-      fixed.disabled = true;
-      $('nwGoalHint').textContent = '一個目標一次只試一個方法，正在試的目標不能選。';
-      var cur = goal.options[goal.selectedIndex];
-      if (!cur || cur.disabled) {
-        var first = [].find.call(goal.options, function (o) { return !o.disabled; });
-        if (first) goal.value = first.value;
-      }
-    }
-    render();
+    var btn = goalId && dialog.querySelector('[data-pick="' + goalId + '"]');
+    if (btn) showWrite(btn, false); else showPick();
     dialog.showModal();
-    what.focus();
+    dialog.scrollTop = 0;
+    if (btn) what.focus();
   }
 
   document.addEventListener('click', function (e) {
     var btn = e.target.closest('[data-new-attempt]');
     if (btn && !btn.disabled) open(btn.dataset.newAttempt);
   });
-  goal.addEventListener('change', render);
+  dialog.addEventListener('click', function (e) {
+    var pick = e.target.closest('[data-pick]');
+    if (pick) {
+      showWrite(pick, true);
+      what.focus();
+      return;
+    }
+    if (e.target.closest('#nwBack')) {
+      showPick();
+      picked.focus();
+      return;
+    }
+    var idea = e.target.closest('[data-idea]');
+    if (idea) {
+      // 放進輸入框，選起第一個空格，直接打字就會蓋掉
+      what.value = idea.dataset.idea;
+      render();
+      what.focus();
+      var at = what.value.indexOf('＿＿');
+      what.setSelectionRange(at, at + 2);
+    }
+  });
   what.addEventListener('input', render);
   form.addEventListener('change', render);
-  form.addEventListener('submit', function () { $('nwGo').disabled = true; });
+  form.addEventListener('submit', function (e) {
+    // 只打空白時瀏覽器的必填檢查擋不到，清掉讓它跳提示
+    if (!what.value.trim()) { e.preventDefault(); what.value = ''; render(); what.reportValidity(); return; }
+    $('nwGo').disabled = true;
+  });
 
   // 點視窗外面也能關（11/25 決定）
   document.querySelectorAll('dialog.try-dlg').forEach(function (d) {
@@ -229,10 +251,6 @@
     if (!rename) return;
     var head = $('recHead'), name = $('recRnName'), ok = $('recRnOk'), pen = $('recPen');
 
-    function render() {
-      var v = name.value.trim();
-      ok.disabled = !v || v === name.dataset.name;
-    }
     function stop() {
       head.classList.remove('renaming');
       pen.focus();
@@ -240,22 +258,21 @@
     pen.addEventListener('click', function () {
       head.classList.add('renaming');
       name.value = name.dataset.name;
-      render();
       name.focus();
       name.select();
     });
     $('recRnCancel').addEventListener('click', stop);
-    name.addEventListener('input', render);
     name.addEventListener('keydown', function (e) {
       // Esc 只收起改名，不要連紀錄視窗一起關掉
       if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); stop(); }
     });
     rename.addEventListener('submit', function (e) {
-      // 沒改或空白不送（Enter 也會觸發送出）
-      if (ok.disabled) { e.preventDefault(); return; }
+      var v = name.value.trim();
+      // 沒改就只是收起來；只打空白時清掉，讓瀏覽器跳必填提示
+      if (v === name.dataset.name) { e.preventDefault(); stop(); return; }
+      if (!v) { e.preventDefault(); name.value = ''; name.reportValidity(); return; }
       ok.disabled = true;
     });
-    render();
   }
 
   // 點一列：試完的直接評估（裡面就看得到這輪紀錄），其他的看這輪紀錄
@@ -288,7 +305,7 @@
   });
 
   // ---- 送出有錯、後端重畫頁面時，打開對應的視窗 ----
-  if (dialog.dataset.show === 'true') open(null);
+  if (dialog.dataset.show === 'true') open(dialog.dataset.goal);
   if (recDialog.dataset.show === 'true') {
     setupRecord();
     recDialog.showModal();
