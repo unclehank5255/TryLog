@@ -34,15 +34,15 @@
             @if (Model.Face == MonsterFace.Judge)
             {
                 <g transform="translate(8.8 13) scale(.124)">
-                    <path d="M58 34 Q50 14 34 -8 Q30 18 38 48 Z M162 34 Q170 14 186 -8 Q190 18 182 48 Z" fill="#8A7F72" />
-                    <path d="M16 230 L16 130 Q14 74 44 44 Q72 18 110 18 Q148 18 176 44 Q206 74 204 130 L204 230 Z" fill="#3A3530" />
+                    <path d="M58 34 Q50 14 34 -8 Q30 18 38 48 Z M162 34 Q170 14 186 -8 Q190 18 182 48 Z" style="fill: var(--mon-ear, #8A7F72)" />
+                    <path d="M16 230 L16 130 Q14 74 44 44 Q72 18 110 18 Q148 18 176 44 Q206 74 204 130 L204 230 Z" style="fill: var(--mon-body, #3A3530)" />
                     <circle cx="80" cy="70" r="25" fill="#FFFDF8" />
                     <circle cx="89" cy="69" r="13" fill="#F08A00" />
                     <circle cx="89" cy="69" r="6" fill="#1C1C1E" />
                     <circle cx="140" cy="70" r="25" fill="#FFFDF8" />
                     <circle cx="149" cy="69" r="13" fill="#F08A00" />
                     <circle cx="149" cy="69" r="6" fill="#1C1C1E" />
-                    <path d="M53 61 L53 40 L107 40 L107 61 Z M113 61 L113 40 L167 40 L167 61 Z" fill="#3A3530" />
+                    <path d="M53 61 L53 40 L107 40 L107 61 Z M113 61 L113 40 L167 40 L167 61 Z" style="fill: var(--mon-body, #3A3530)" />
                     <g fill="#F6EFE2" stroke="#A89B86" stroke-width="5">
                         <circle cx="26" cy="128" r="19" />
                         <circle cx="194" cy="128" r="19" />
@@ -61,8 +61,8 @@
             else
             {
                 <g transform="translate(9.2 13.4) scale(.12)">
-                    <path d="M58 34 Q50 14 34 8 Q36 30 42 48 Z M162 34 Q170 14 186 8 Q184 30 178 48 Z" fill="#8A7F72" />
-                    <path d="M16 230 L16 130 Q14 74 44 44 Q72 18 110 18 Q148 18 176 44 Q206 74 204 130 L204 230 Z" fill="#3A3530" />
+                    <path d="M58 34 Q50 14 34 8 Q36 30 42 48 Z M162 34 Q170 14 186 8 Q184 30 178 48 Z" style="fill: var(--mon-ear, #8A7F72)" />
+                    <path d="M16 230 L16 130 Q14 74 44 44 Q72 18 110 18 Q148 18 176 44 Q206 74 204 130 L204 230 Z" style="fill: var(--mon-body, #3A3530)" />
                     @if (Model.Face == MonsterFace.Happy)
                     {
                         <path d="M56 74 Q80 44 104 74 M116 74 Q140 44 164 74" fill="none" stroke="#FFFDF8" stroke-width="10" stroke-linecap="round" />
@@ -104,7 +104,7 @@
                     <path d="M9.9 -2.9 H15.7 M9.9 2.9 H15.7" stroke="#8F6833" stroke-width=".9" />
                 </g>
             </g>
-            <ellipse cx="0" cy="0" rx="2.7" ry="2.2" fill="#8A7F72" />
+            <ellipse cx="0" cy="0" rx="2.7" ry="2.2" style="fill: var(--mon-ear, #8A7F72)" />
         </g>
         <path class="mon-hit" d="M39.7 34.2 L42.2 35.9 M36.4 38.1 L39.2 41.0 M32.4 41.0 L33.8 43.6" fill="none" stroke="#8A5A1E" stroke-width="1.5" stroke-linecap="round" />
     }
