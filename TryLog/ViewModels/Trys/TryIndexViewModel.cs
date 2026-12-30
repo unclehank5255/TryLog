@@ -28,7 +28,8 @@ namespace TryLog.ViewModels.Trys
         /// <summary>「試試新方法」視窗的目標選單，每個目標一個。</summary>
         public List<NewAttemptChoiceViewModel> Choices { get; set; } = new List<NewAttemptChoiceViewModel>();
         public TryFormViewModel NewAttempt { get; set; } = new TryFormViewModel();
-        public TryRenameViewModel Rename { get; set; } = new TryRenameViewModel();
+        /// <summary>改名送出有錯、重畫這輪紀錄視窗時才有值。</summary>
+        public TryRecordViewModel Record { get; set; }
         public TryEvaluateViewModel Evaluate { get; set; } = new TryEvaluateViewModel();
         public OpenModal OpenModal { get; set; }
         /// <summary>從 Goal 頁點方法進來時，要自動打開哪個目標的「這輪紀錄」；沒有就是 null。</summary>
@@ -76,8 +77,6 @@ namespace TryLog.ViewModels.Trys
         public DateTime EndDate { get; set; }
         /// <summary>進行中：還剩幾天。待評估：已結束幾天。沿用中：沿用第幾天。</summary>
         public int DayCount { get; set; }
-        /// <summary>沿用中：從哪天開始沿用。</summary>
-        public DateTime AdoptedFrom { get; set; }
         /// <summary>點點從左到右一天一個；進行中和待評估是這輪每一天，沿用中是最近 21 天。</summary>
         public List<DayDotsStatus> Dots { get; set; } = new List<DayDotsStatus>();
         public int DoneCount { get; set; }
@@ -167,21 +166,20 @@ namespace TryLog.ViewModels.Trys
     {
         public int GoalId { get; set; }
         public int AttemptNo { get; set; }
+        public string GoalName { get; set; }
+        public string AttemptContent { get; set; }
         public AttemptStatus Status { get; set; }
         public DateTime StartDate { get; set; }
         public DateTime EndDate { get; set; }
-        /// <summary>沿用中：從哪天開始沿用。</summary>
-        public DateTime AdoptedFrom { get; set; }
         public DateTime Today { get; set; }
         public DateTime From { get; set; }
         public DateTime To { get; set; }
+        /// <summary>跟列表那一列同一個算法：在試＝還有幾天，待評估＝試完幾天了，沿用中＝沿用第幾天。</summary>
+        public int DayCount { get; set; }
+        /// <summary>圓環走到哪：這輪過了百分之幾。</summary>
+        public int ElapsedPercent { get; set; }
         public int DoneCount { get; set; }
         public int TargetCount { get; set; }
-        public int Percent
-        {
-            get { return TargetCount == 0 ? 0 : Math.Min(100, DoneCount * 100 / TargetCount); }
-        }
-        public AttemptFactsViewModel Facts { get; set; } = new AttemptFactsViewModel();
         /// <summary>From～To 每天一筆，新的在前。</summary>
         public List<RecordDayViewModel> RecordDays { get; set; } = new List<RecordDayViewModel>();
     }

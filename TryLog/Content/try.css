@@ -128,9 +128,6 @@ select.input:disabled { color: var(--sub); opacity: 1; }
 .prevbox small { display: block; color: var(--sub); font-size: 12px; }
 .prevbox b { color: var(--primary); }
 
-/* ---- 改名視窗 ---- */
-dialog.confirm { width: min(420px, calc(100% - 32px)); }
-
 /* ---- 新設計的視窗：外框、標題、欄位、按鈕 ---- */
 .ev-dlg { width: min(500px, calc(100% - 32px)); padding: 24px 24px 20px; border-radius: 16px; background: var(--panel); max-width: none; }
 .dh { display: flex; align-items: flex-start; gap: 14px; }
@@ -209,35 +206,63 @@ textarea.f-input { height: 64px; display: block; resize: none; }
 }
 
 /* ---- 這輪紀錄視窗 ---- */
-.rec-dlg { width: min(520px, calc(100% - 32px)); }
-.rec-dlg h3 { display: flex; align-items: center; gap: 4px; }
-.rn-pen { margin-left: 4px; padding: 4px; border: 0; border-radius: 6px; background: none; color: var(--primary); line-height: 0; }
+.adopt-tag { display: inline-block; margin-left: 8px; padding: 2px 10px; border-radius: 999px; background: var(--primary); color: #fff; font-size: 13px; font-weight: 600; vertical-align: 3px; }
+.rn-pen { width: 44px; height: 44px; display: inline-grid; place-items: center; margin: -10px 0 -10px 2px; padding: 0; border: 0; border-radius: 50%; background: none; color: var(--dim); vertical-align: middle; }
 .rn-pen:hover { background: var(--hover); }
-.rn-pen svg { width: 16px; height: 16px; }
-.rn-fresh { display: flex; align-items: flex-start; gap: 8px; margin-bottom: 12px; padding: 8px 12px; border-radius: 8px; background: var(--hover); color: var(--text-2); font-size: 13px; line-height: 1.5; }
-.rn-fresh svg { width: 16px; height: 16px; flex: none; margin-top: 2px; color: var(--primary); }
-.rec-dlg .sumbox { margin-bottom: 0; }
-.rec-dlg .ring2 > span { font-size: 14px; }
-.btn.danger-text { color: var(--danger); }
-.rec-dlg .dlg-foot { flex-wrap: wrap; }
-.rec-dlg .dlg-foot .btn { white-space: nowrap; }
+.rn-pen svg { width: 17px; height: 17px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
 
-/* ---- 這輪紀錄視窗：每日紀錄的位置（樣式在 record-days.css） ---- */
-.rec-dlg .recs { margin-bottom: 0; }
-.rec-dlg h3 .adopt-box { margin-left: 8px; }
+/* 改名：電腦在標題的位置變成輸入框，手機自己一排 */
+.dh-rename { display: grid; grid-template: auto 1fr / auto 1fr auto; gap: 0 14px; }
+.dh-rename .ring { grid-row: 1 / 3; }
+.dh-rename .dlg-x { grid-area: 1 / 3 / 3; }
+.rn { display: none; grid-area: 2 / 2; margin-top: 4px; }
+.rn-title { display: none; }
+.renaming .rn { display: block; }
+.renaming h3 { display: none; }
+.rn input[type="text"] { width: 100%; height: 46px; padding: 0 12px; border: 2px solid var(--primary); border-radius: 10px; background: light-dark(#FFFFFF, #38383A); color: var(--text); font: inherit; font-size: 17px; font-weight: 700; }
+.rn input[type="text"]:focus { outline: none; }
+.rn p { margin: 6px 0 0; color: var(--dim); font-size: 14px; line-height: 1.5; }
+.rn > div { display: flex; justify-content: flex-end; gap: 6px; margin-top: 8px; }
+.rn .b-text { min-height: 44px; padding: 0 14px; font-size: 15px; }
+.rn .b-main { min-height: 44px; padding: 0 22px; }
 
-/* ---- 這輪紀錄視窗：原地改名 ---- */
-.rn-edit { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 2px 0 8px; }
-.rn-edit[hidden] { display: none; }
-.rn-edit input[type="text"] { flex: 1; min-width: 0; padding: 8px 10px; border: 1px solid var(--dash); border-radius: 8px; background: var(--dlg-field); color: var(--text); font: inherit; font-size: 17px; font-weight: 600; }
-.rn-edit button { padding: 8px 12px; border: 0; border-radius: 8px; font: inherit; font-size: 14px; font-weight: 600; white-space: nowrap; }
-.rn-edit .rn-ok { background: var(--primary); color: #FFFFFF; }
-.rn-edit .rn-ok:disabled { opacity: .4; cursor: not-allowed; }
-.rn-edit .rn-no { background: none; color: var(--sub); }
-.rn-edit .rn-hint { order: 3; flex: 1 1 100%; color: var(--sub); font-size: 13px; line-height: 1.5; }
-@media (max-width: 680px) {
-  .rn-edit { row-gap: 6px; column-gap: 4px; }
-  .rn-edit input[type="text"] { flex: 1 1 100%; width: 100%; }
-  .rn-edit .rn-hint { order: 0; flex: 1 1 0; min-width: 0; font-size: 12px; }
-  .rn-edit button { padding: 6px 10px; }
+.rec-score { padding-bottom: 6px; }
+.rec-score .score-num { margin-bottom: 8px; }
+.rec-score .score-num small { margin-left: auto; }
+.week { border-top: 1px solid var(--panel-line); }
+.week-h { width: 100%; min-height: 48px; display: flex; align-items: center; gap: 8px; padding: 0; border: 0; background: none; color: var(--text); font-size: 14px; text-align: left; }
+.week-h i { width: 12px; color: var(--sub); font-style: normal; }
+.week-h i::before { content: "▸"; }
+.week.open .week-h i::before { content: "▾"; }
+.week-name { display: flex; gap: 8px; }
+.week-name span, .week-cnt { color: var(--dim); }
+.week-cnt { display: flex; gap: 10px; margin-left: auto; font-size: 13px; white-space: nowrap; }
+.week-cnt b { color: var(--text); }
+.week-b { display: none; }
+.week.open .week-b { display: block; }
+
+.b-line { min-height: 46px; padding: 0 20px; border: 1px solid var(--primary); border-radius: 999px; background: light-dark(#FFFFFF, transparent); color: light-dark(var(--primary), var(--text)); font-size: 15px; font-weight: 700; white-space: nowrap; }
+.b-line:hover { background: var(--hover); }
+.b-line.danger { border-color: light-dark(#D9B4AB, #6B3A30); color: var(--danger); }
+.rec-first { margin: 18px 0 0; color: light-dark(#4A4A4E, #C7C7CB); font-size: 15px; line-height: 1.65; }
+.rec-first + .df { margin-top: 14px; }
+
+.stop-ask { margin-top: 18px; padding: 16px 18px; border: 1.5px solid var(--primary); border-radius: 12px; }
+.stop-ask > b { font-size: 17px; }
+.stop-ask p { margin: 4px 0 0; color: light-dark(#4A4A4E, #C7C7CB); font-size: 15px; line-height: 1.65; }
+.stop-ask > div { display: flex; justify-content: flex-end; gap: 8px; margin-top: 14px; }
+.stop-ask .b-text { font-size: 15px; }
+.stop-ask .b-main { padding: 0 24px; }
+
+@media (max-width: 680px) and (pointer: coarse) {
+  .adopt-tag { width: fit-content; display: block; margin: 3px 0 0; }
+  .dh-rename { gap: 0 12px; }
+  .dh-rename .ring, .dh-rename .dlg-x { grid-row: 1; }
+  .rn { grid-area: 2 / 1 / 3 / -1; margin-top: 14px; }
+  .rn input[type="text"] { font-size: 16px; }
+  .renaming .rn-title { display: block; font-size: 18px; font-weight: 700; line-height: 1.4; }
+  .rec-score { padding-bottom: 6px; }
+  .week-name { display: block; padding: 5px 0; line-height: 1.4; }
+  .week-name > * { display: block; }
+  .week-name span { font-size: 13px; }
 }

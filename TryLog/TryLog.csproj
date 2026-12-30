@@ -356,9 +356,8 @@
     <Content Include="Views\Try\_NewAttemptDialog.cshtml" />
     <Content Include="Views\Try\_Banner.cshtml" />
     <Content Include="Views\Try\_DayRows.cshtml" />
-    <Content Include="Views\Try\_RenameDialog.cshtml" />
     <Content Include="Views\Shared\_AttemptFacts.cshtml" />
-    <Content Include="Views\Try\_RecordBody.cshtml" />
+    <Content Include="Views\Try\_RecordModal.cshtml" />
     <Content Include="Views\Shared\_RecordDays.cshtml" />
     <Content Include="Views\Log\Index.cshtml" />
     <Content Include="Views\Log\Goal.cshtml" />

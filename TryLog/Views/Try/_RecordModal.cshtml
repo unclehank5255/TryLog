@@ -1,0 +1,126 @@
+﻿@using TryLog.Models
+@using TryLog.ViewModels
+@using TryLog.ViewModels.Goals
+@using TryLog.ViewModels.Trys
+@model TryRecordViewModel
+@{
+    Func<DateTime, string> md = d => d.Month + "/" + d.Day;
+    bool isAdopted = Model.Status == AttemptStatus.Adopted;
+    bool isPending = Model.Status == AttemptStatus.Pending;
+    bool isFirstDay = Model.StartDate == Model.Today;
+    // 改名送出有錯重畫時，直接停在輸入框
+    bool isRenaming = !ViewData.ModelState.IsValidField("Rename.AttemptContent");
+
+    string left = isAdopted ? "最近 " + ((Model.To - Model.From).Days + 1) + " 天・沿用第 " + Model.DayCount + " 天"
+        : isPending ? md(Model.StartDate) + " – " + md(Model.EndDate)
+        : (isFirstDay ? "今天剛開始" : Model.DayCount == 0 ? "今天最後一天" : "還有 " + Model.DayCount + " 天") + "・試到 " + md(Model.EndDate);
+
+    // 從 From 起每 7 天一組；RecordDays 新的在前，所以分出來的週也是新的在前
+    var weeks = Model.RecordDays.GroupBy(d => (d.Date - Model.From).Days / 7).ToList();
+    DateTime lastDate = isAdopted ? Model.To : Model.EndDate;
+}
+@* 外層的 <dialog> 在 Index；這裡是裡面的內容，點一列時由 try.js 換掉 *@
+<div class="dh dh-rename@(isRenaming ? " renaming" : null)" id="recHead">
+    @Html.Partial("_Ring", new RingViewModel { Status = Model.Status, Percent = Model.ElapsedPercent, Width = 68, Face = isAdopted ? (MonsterFace?)null : MonsterFace.Watching }, new ViewDataDictionary())
+    <div class="dh-text">
+        <div class="kicker">@Model.GoalName・第 @Model.AttemptNo 次</div>
+        <h3 id="recTitle">@Model.AttemptContent@if (isAdopted)
+        {<span class="adopt-tag">沿用中</span>}
+        else if (!isPending)
+        {<button type="button" class="rn-pen" id="recPen" aria-label="改方法名稱"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 20 L5 15 L16 4 L20 8 L9 19 Z M13.5 6.5 L17.5 10.5" /></svg></button>}</h3>
+        <div class="rn-title" aria-hidden="true">改方法名稱</div>
+    </div>
+    @if (!isAdopted && !isPending)
+    {
+        using (Html.BeginForm("Rename", "Try", FormMethod.Post, new { id = "recRename", @class = "rn" }))
+        {
+            @Html.AntiForgeryToken()
+            <input type="hidden" name="Rename.GoalId" value="@Model.GoalId">
+            <input type="hidden" name="Rename.AttemptNo" value="@Model.AttemptNo">
+            @Html.TextBox("Rename.AttemptContent", Model.AttemptContent, new { id = "recRnName", maxlength = "30", required = "required", autocomplete = "off", aria_label = "方法名稱", aria_describedby = "recRnHint", data_name = Model.AttemptContent })
+            @Html.ValidationMessage("Rename.AttemptContent", null, new { @class = "error" })
+            <p id="recRnHint">只改名稱。要換方法，請先評估這一個。</p>
+            <div>
+                <button type="button" class="b-text" id="recRnCancel">取消</button>
+                <button type="submit" class="b-main" id="recRnOk">儲存</button>
+            </div>
+        }
+    }
+    <button type="button" class="dlg-x" data-close aria-label="關閉">×</button>
+</div>
+
+<div class="score rec-score">
+    <div class="score-num"><b>@Model.DoneCount</b><span>/ @Model.TargetCount 天</span><small>@left</small></div>
+    @foreach (var week in weeks)
+    {
+        bool isOpen = week == weeks[0];
+        DateTime from = Model.From.AddDays(week.Key * 7);
+        DateTime to = from.AddDays(6) < lastDate ? from.AddDays(6) : lastDate;
+        <div class="week@(isOpen ? " open" : null)">
+            <button type="button" class="week-h" aria-expanded="@(isOpen ? "true" : "false")">
+                <i aria-hidden="true"></i>
+                @if (isAdopted)
+                {
+                    <b>@md(from) – @md(to)</b>
+                }
+                else
+                {
+                    <span class="week-name"><b>第 @(week.Key + 1) 週</b> <span>@md(from) – @md(to)</span></span>
+                }
+                <span class="week-cnt">
+                    @Count("做到", week.Count(d => d.Status == CheckInStatus.Done))
+                    @Count("沒做到", week.Count(d => d.Status == CheckInStatus.Missed))
+                    @Count("跳過", week.Count(d => d.Status == CheckInStatus.Skipped))
+                </span>
+            </button>
+            <div class="week-b">
+                @Html.Partial("_DayRows", new RecordListViewModel { GoalId = Model.GoalId, Today = Model.To == Model.Today ? Model.Today : (DateTime?)null, Days = week.ToList() }, new ViewDataDictionary())
+            </div>
+        </div>
+    }
+</div>
+
+@if (isFirstDay && !isAdopted)
+{
+    <p class="rec-first"><span class="nb">還沒有紀錄可以評估。</span><span class="nb">想換方法，按鉛筆改名就好。</span></p>
+    using (Html.BeginForm("Cancel", "Try", FormMethod.Post, new { id = "cancelForm", @class = "df" }))
+    {
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="goalId" value="@Model.GoalId">
+        <input type="hidden" name="attemptNo" value="@Model.AttemptNo">
+        <button type="submit" class="b-line danger" id="recCancel">取消這個實驗</button>
+    }
+}
+else if (isAdopted)
+{
+    <div class="df" id="recFoot">
+        <button type="button" class="b-line" id="recStop">暫時不試方法</button>
+        <button type="button" class="b-line" id="recNew" data-new-attempt="@Model.GoalId">試試新方法</button>
+    </div>
+    using (Html.BeginForm("Stop", "Try", FormMethod.Post, new { id = "stopForm", @class = "stop-ask", role = "alertdialog", aria_labelledby = "stopTitle", hidden = "hidden" }))
+    {
+        @Html.AntiForgeryToken()
+        <input type="hidden" name="goalId" value="@Model.GoalId">
+        <input type="hidden" name="attemptNo" value="@Model.AttemptNo">
+        <b id="stopTitle">今天起，先不用這個方法？</b>
+        <p>目標照常打卡，Trends 會比較停用前後。<br>「有用」的評估還在 Log。</p>
+        <div>
+            <button type="button" class="b-text" id="recKeep">繼續用</button>
+            <button type="submit" class="b-main" id="recStopGo">暫時不試</button>
+        </div>
+    }
+}
+else
+{
+    <div class="df">
+        <button type="button" class="b-line" data-evaluate data-goal-id="@Model.GoalId" data-attempt-no="@Model.AttemptNo">@(isPending ? "評估" : "提前評估")</button>
+    </div>
+}
+
+@helper Count(string label, int count)
+{
+    if (count > 0)
+    {
+        <span>@label <b>@count</b></span>
+    }
+}

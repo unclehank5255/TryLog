@@ -247,7 +247,7 @@ namespace TryLog.Controllers
             return PartialView("_EvaluateModal", evaluate);
         }
 
-        /// <summary>打開這輪紀錄視窗時，JS 呼叫這裡拿圓環和每日紀錄（回傳一小塊 HTML）。</summary>
+        /// <summary>打開這輪紀錄視窗時，JS 呼叫這裡拿整個視窗的內容（回傳一小塊 HTML）。</summary>
         [HttpGet]
         public async Task<ActionResult> RecordForm(int goalId, int attemptNo)
         {
@@ -257,7 +257,7 @@ namespace TryLog.Controllers
             {
                 return HttpNotFound();
             }
-            return PartialView("_RecordBody", record);
+            return PartialView("_RecordModal", record);
         }
         [HttpPost]
         [ValidateAntiForgeryToken]
@@ -301,8 +301,14 @@ namespace TryLog.Controllers
             }
             if (!ModelState.IsValid)
             {
+                // 重畫這輪紀錄視窗，停在輸入框；換過方法的舊方法沒有紀錄視窗
+                TryRecordViewModel record = await new TryPageService(db).BuildRecordAsync(CurrentUser, rename.GoalId, rename.AttemptNo, DateTime.UtcNow);
+                if (record == null)
+                {
+                    return new HttpStatusCodeResult(HttpStatusCode.Conflict, "不允許這個操作");
+                }
                 TryIndexViewModel model = await new TryPageService(db).BuildIndexAsync(CurrentUser, DateTime.UtcNow);
-                model.Rename = rename;
+                model.Record = record;
                 model.OpenModal = OpenModal.Rename;
                 return View("Index", model);
             }

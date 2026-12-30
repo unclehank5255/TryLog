@@ -41,8 +41,8 @@
     setBusy(true);
     deletePhoto(recs.dataset.deletePhotoUrl, recs.dataset.goalId, thumb.dataset.date).then(function () {
       // 按鈕要被移除了，焦點先移到那一週的標題（評估視窗沒有分週，移到「收起」），鍵盤才接得下去
-      var week = big.closest('.wk');
-      var head = week ? week.querySelector('.wk-h') : document.getElementById('evDays');
+      var week = big.closest('.wk, .week');
+      var head = week ? week.querySelector('.wk-h, .week-h') : document.getElementById('evDays');
       if (big.contains(document.activeElement) || document.activeElement === document.body) head.focus({ preventScroll: true });
       // 留一個空的 div，那一列的格子才不會跑掉
       thumb.replaceWith(document.createElement('div'));
@@ -58,8 +58,8 @@
   // 每日紀錄（_RecordDays）：整塊、每一週都能展開收合，點縮圖在那一天下面放大照片
   // Try 的評估、這輪紀錄視窗和 Log 的詳細視窗都有，內容每次打開都會換掉，所以掛在 document
   document.addEventListener('click', function (e) {
-    if (!e.target.closest('.recs, .days')) return;
-    var h = e.target.closest('.recs-h, .wk-h');
+    if (!e.target.closest('.recs, .days, .week')) return;
+    var h = e.target.closest('.recs-h, .wk-h, .week-h');
     if (h) {
       var box = h.parentElement;
       box.classList.toggle('open');

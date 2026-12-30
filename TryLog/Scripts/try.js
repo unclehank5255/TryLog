@@ -88,31 +88,6 @@
     d.addEventListener('click', function (e) { if (e.target === d) d.close(); });
   });
 
-  // ---- 改名 ----
-  var rnDialog = $('renameDialog');
-  var rnName = $('rnName');
-  var rnOriginal = null;
-
-  function renderRename() {
-    var v = rnName.value.trim();
-    $('rnCnt').textContent = rnName.value.length;
-    $('rnSave').disabled = !v || v === rnOriginal;
-  }
-
-  // 按鈕要帶 data-goal-id、data-attempt-no、data-name（紀錄視窗的鉛筆會用到）
-  function openRename(btn) {
-    $('rnGoal').value = btn.dataset.goalId;
-    $('rnNo').value = btn.dataset.attemptNo;
-    rnName.value = rnOriginal = btn.dataset.name || '';
-    rnDialog.querySelectorAll('.error').forEach(function (e) { e.textContent = ''; });
-    renderRename();
-    rnDialog.showModal();
-    rnName.select();
-  }
-
-  rnName.addEventListener('input', renderRename);
-  $('renameForm').addEventListener('submit', function () { $('rnSave').disabled = true; });
-
   // ---- 評估 ----
   var evDialog = $('evaluateDialog');
 
@@ -179,169 +154,121 @@
     renderEval();
   }
 
-  function openEvaluate(btn) {
-    var url = evDialog.dataset.formUrl + '?goalId=' + encodeURIComponent(btn.dataset.goalId) + '&attemptNo=' + encodeURIComponent(btn.dataset.attemptNo);
+  // 評估和這輪紀錄的內容都是打開時才跟後端拿；btn 是點的那顆按鈕或那一列
+  var loading = 0;   // 連點兩列時，只打開最後點的那一個
+
+  function openForm(target, btn, setup, message) {
+    var no = ++loading;
+    var url = target.dataset.formUrl + '?goalId=' + encodeURIComponent(btn.dataset.goalId) + '&attemptNo=' + encodeURIComponent(btn.dataset.attemptNo);
     btn.disabled = true;
     fetch(url, { credentials: 'same-origin' })
       .then(function (res) {
-        if (!res.ok) throw new Error(res.status);
+        if (!res.ok || res.redirected) throw new Error(res.status);
         return res.text();
       })
       .then(function (html) {
-        evDialog.innerHTML = html;
-        setupEvaluate();
-        // 鎖住的按鈕會失去焦點；先還給它，關掉視窗後焦點才回得來
         btn.disabled = false;
+        if (no !== loading) return;
+        target.innerHTML = html;
+        setup();
+        // 鎖住的按鈕會失去焦點；先還給它，關掉視窗後焦點才回得來
         if (btn.offsetParent) btn.focus({ preventScroll: true });
-        evDialog.showModal();
+        target.showModal();
       })
-      .catch(function () { btn.disabled = false; alert('現在打不開評估，請重新整理再試一次'); });
+      .catch(function () { btn.disabled = false; alert(message); });
+  }
+
+  function openEvaluate(btn) {
+    openForm(evDialog, btn, setupEvaluate, '現在打不開評估，請重新整理再試一次');
   }
 
   // ---- 這輪紀錄 ----
   var recDialog = $('recordDialog');
-  var recCancel = $('recCancel');
-  var recStop = $('recStop');
 
-  var recBody = $('recBody');
-  var recLoading = 0;   // 連點兩列時，只放最後一次拿回來的內容
+  // 內容每次打開都會換掉，所以每次都要重新接事件；各種狀態的按鈕不一樣，沒有的就跳過
+  function setupRecord() {
+    setupRename();
 
-  // ---- 原地改名：點鉛筆，標題換成輸入框（照預覽，不另外開視窗） ----
-  var recRename = $('recRename');
-  var recRnName = $('recRnName');
-  var recRnOk = $('recRnOk');
+    var stopForm = $('stopForm');
+    if (stopForm) {
+      var foot = $('recFoot');
+      $('recStop').addEventListener('click', function () {
+        // 展開的那一週先收起來，確認的字才不會被擠到下面
+        recDialog.querySelectorAll('.week.open .week-h').forEach(function (h) { h.click(); });
+        foot.hidden = true;
+        stopForm.hidden = false;
+        $('recKeep').focus();
+      });
+      $('recKeep').addEventListener('click', function () {
+        stopForm.hidden = true;
+        foot.hidden = false;
+        $('recStop').focus();
+      });
+      stopForm.addEventListener('submit', function () { $('recStopGo').disabled = true; });
+    }
 
-  function renderRecRename() {
-    var v = recRnName.value.trim();
-    recRnOk.disabled = !v || v === recRename.dataset.name;
+    var cancelForm = $('cancelForm');
+    if (cancelForm) {
+      // 按兩下才取消，避免誤觸就刪掉
+      var cancelBtn = $('recCancel');
+      cancelForm.addEventListener('submit', function (e) {
+        if (!cancelBtn.dataset.armed) {
+          e.preventDefault();
+          cancelBtn.dataset.armed = 'true';
+          cancelBtn.textContent = '確定取消？';
+          return;
+        }
+        cancelBtn.disabled = true;
+      });
+    }
   }
 
-  function startRename() {
-    $('recTitle').hidden = true;
-    recRename.hidden = false;
-    $('recRnHint').textContent = recRename.dataset.fresh === 'true'
-      ? '今天剛開始的方法還沒有紀錄，想換方法直接改名就好。'
-      : '改名不會新增紀錄。要換方法，請先評估目前這個。';
-    recRnName.value = recRename.dataset.name;
-    recRnOk.disabled = true;
-    recRnName.focus();
-    recRnName.select();
-  }
+  // 點鉛筆，標題換成輸入框
+  function setupRename() {
+    var rename = $('recRename');
+    if (!rename) return;
+    var head = $('recHead'), name = $('recRnName'), ok = $('recRnOk'), pen = $('recPen');
 
-  function stopRename() {
-    recRename.hidden = true;
-    $('recTitle').hidden = false;
+    function render() {
+      var v = name.value.trim();
+      ok.disabled = !v || v === name.dataset.name;
+    }
+    function stop() {
+      head.classList.remove('renaming');
+      pen.focus();
+    }
+    pen.addEventListener('click', function () {
+      head.classList.add('renaming');
+      name.value = name.dataset.name;
+      render();
+      name.focus();
+      name.select();
+    });
+    $('recRnCancel').addEventListener('click', stop);
+    name.addEventListener('input', render);
+    name.addEventListener('keydown', function (e) {
+      // Esc 只收起改名，不要連紀錄視窗一起關掉
+      if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); stop(); }
+    });
+    rename.addEventListener('submit', function (e) {
+      // 沒改或空白不送（Enter 也會觸發送出）
+      if (ok.disabled) { e.preventDefault(); return; }
+      ok.disabled = true;
+    });
+    render();
   }
-
-  $('recPen').addEventListener('click', startRename);
-  $('recRnCancel').addEventListener('click', stopRename);
-  recRnName.addEventListener('input', renderRecRename);
-  recRnName.addEventListener('keydown', function (e) {
-    // Esc 只收起改名，不要連紀錄視窗一起關掉
-    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); stopRename(); }
-  });
-  recRename.addEventListener('submit', function (e) {
-    // 沒改或空白不送（Enter 也會觸發送出）
-    if (recRnOk.disabled) { e.preventDefault(); return; }
-    setTimeout(function () { recRnOk.disabled = true; }, 0);
-  });
 
   // 點一列：試完的直接評估（裡面就看得到這輪紀錄），其他的看這輪紀錄
   function openRow(row) {
-    if (row.dataset.pending === 'true') openEvaluate(row); else openRecord(row);
+    if (row.dataset.pending === 'true') openEvaluate(row);
+    else openForm(recDialog, row, setupRecord, '現在拿不到紀錄，請重新整理再試一次');
   }
-
-  // 標題和按鈕用那一列的 data- 屬性先畫好；圓環和每日紀錄跟後端拿（範圍依狀態不同，後端算）
-  function openRecord(row) {
-    var d = row.dataset;
-    var pending = d.pending === 'true';
-    var fresh = d.fresh === 'true';
-    var adopted = d.adopted === 'true';
-
-    $('recName').textContent = d.name;
-    $('recAdopt').hidden = !adopted;
-    $('recMeta').textContent = adopted
-      ? d.goal + '・第 ' + d.attemptNo + ' 次實驗・' + d.adoptedFrom + ' 起沿用'
-      : d.goal + '・第 ' + d.attemptNo + ' 次實驗・' + d.start + '～' + d.end + '（' + d.weeks + ' 週）';
-
-    // 入口按鈕都帶這一筆的目標和編號，點了交給改名、評估、新方法的視窗
-    [$('recEarly'), $('recEval')].forEach(function (b) {
-      b.dataset.goalId = d.goalId;
-      b.dataset.attemptNo = d.attemptNo;
-    });
-    stopRename();
-    $('recRnGoal').value = d.goalId;
-    $('recRnNo').value = d.attemptNo;
-    recRename.dataset.name = d.name;
-    recRename.dataset.fresh = fresh ? 'true' : '';
-    $('recNew').dataset.newAttempt = d.goalId;
-
-    // 待評估：直接評估、不改名。今天才開始：不能評估，只能改名或取消（後端也會擋）
-    // 沿用中：不用再評估、不改名，可以換新方法（照預覽）
-    $('recPen').hidden = pending || adopted;
-    $('recFresh').hidden = !fresh;
-    $('recEarly').hidden = pending || fresh || adopted;
-    $('recEval').hidden = !pending;
-    $('recNew').hidden = !adopted;
-    recStop.hidden = !adopted;
-    recStop.textContent = '暫時不試方法';
-    delete recStop.dataset.armed;
-    $('stopGoal').value = d.goalId;
-    $('stopNo').value = d.attemptNo;
-    $('recClose').classList.toggle('primary', !pending);
-
-    var no = ++recLoading;
-    recBody.innerHTML = '<p class="rec-msg">載入中…</p>';
-    var url = recDialog.dataset.formUrl + '?goalId=' + encodeURIComponent(d.goalId) + '&attemptNo=' + encodeURIComponent(d.attemptNo);
-    fetch(url, { credentials: 'same-origin' })
-      .then(function (res) {
-        if (!res.ok) throw new Error(res.status);
-        return res.text();
-      })
-      .then(function (html) { if (no === recLoading) recBody.innerHTML = html; })
-      .catch(function () { if (no === recLoading) recBody.innerHTML = '<p class="rec-msg">現在拿不到紀錄，請重新整理再試一次</p>'; });
-    recCancel.hidden = !fresh;
-    recCancel.textContent = '取消這個實驗';
-    delete recCancel.dataset.armed;
-    $('cancelGoal').value = d.goalId;
-    $('cancelNo').value = d.attemptNo;
-
-    recDialog.showModal();
-  }
-
-  // 按兩下才停用，避免誤觸；停用後回不到沿用中
-  recStop.addEventListener('click', function () {
-    if (!recStop.dataset.armed) {
-      recStop.dataset.armed = 'true';
-      recStop.textContent = '確定暫時不試？';
-      return;
-    }
-    recStop.disabled = true;
-    $('stopForm').submit();
-  });
-
-  // 按兩下才取消，避免誤觸就刪掉
-  recCancel.addEventListener('click', function () {
-    if (!recCancel.dataset.armed) {
-      recCancel.dataset.armed = 'true';
-      recCancel.textContent = '確定取消？';
-      return;
-    }
-    recCancel.disabled = true;
-    $('cancelForm').submit();
-  });
 
   document.addEventListener('click', function (e) {
     var ev = e.target.closest('[data-evaluate]');
     if (ev && !ev.disabled) {
       if (recDialog.open) recDialog.close();
       openEvaluate(ev);
-      return;
-    }
-    var rn = e.target.closest('[data-rename]');
-    if (rn) {
-      if (recDialog.open) recDialog.close();
-      openRename(rn);
       return;
     }
     // 新方法視窗由上面 [data-new-attempt] 的監聽打開，這裡只負責把紀錄視窗關掉
@@ -362,10 +289,9 @@
 
   // ---- 送出有錯、後端重畫頁面時，打開對應的視窗 ----
   if (dialog.dataset.show === 'true') open(null);
-  if (rnDialog.dataset.show === 'true') {
-    // 原本的名稱不知道，有填就能存
-    renderRename();
-    rnDialog.showModal();
+  if (recDialog.dataset.show === 'true') {
+    setupRecord();
+    recDialog.showModal();
   }
   if (evDialog.dataset.show === 'true') {
     setupEvaluate();

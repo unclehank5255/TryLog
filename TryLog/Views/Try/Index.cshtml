@@ -20,7 +20,7 @@
     <section class="try-list" aria-label="所有方法">
         @foreach (var row in Model.Attempts)
         {
-            @AttemptRow(row, md, Model.Today)
+            @AttemptRow(row)
         }
         @foreach (var goal in Model.NoAttemptGoals)
         {
@@ -56,58 +56,16 @@ else
 }
 
 @Html.Partial("_NewAttemptDialog", Model)
-@Html.Partial("_RenameDialog", Model)
 @Html.Partial("_MoodIcons")
 
-@* 這輪紀錄：點列表的一列打開。標題、按鈕由 try.js 從那一列的 data- 屬性帶入；圓環和每日紀錄用 GET /Try/RecordForm 拿 *@
-<dialog id="recordDialog" class="try-dlg rec-dlg" aria-labelledby="recTitle" data-form-url="@Url.Action("RecordForm")" data-open-goal="@Model.OpenRecordGoalId">
-    <div class="dlg-head">
-        <div>
-            <h3 id="recTitle"><span id="recName"></span><span class="adopt-box" id="recAdopt" hidden>沿用中</span><button type="button" class="rn-pen" id="recPen" aria-label="改方法名稱"><svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M230.14,70.54,185.46,25.85a20,20,0,0,0-28.29,0L33.86,149.17A19.85,19.85,0,0,0,28,163.31V208a20,20,0,0,0,20,20H92.69a19.86,19.86,0,0,0,14.14-5.86L230.14,98.82a20,20,0,0,0,0-28.28ZM91,204H52V165l84-84,39,39ZM192,103,153,64l18.34-18.34,39,39Z" /></svg></button></h3>
-            @* 點鉛筆在這裡原地改名（照預覽）；送到同一個 Rename，欄位名稱跟改名視窗一樣，後端不用分兩種 *@
-            <form class="rn-edit" id="recRename" action="@Url.Action("Rename")" method="post" hidden>
-                @Html.AntiForgeryToken()
-                <input type="hidden" name="Rename.GoalId" id="recRnGoal">
-                <input type="hidden" name="Rename.AttemptNo" id="recRnNo">
-                <input type="text" name="Rename.AttemptContent" id="recRnName" maxlength="30" required aria-label="方法名稱" aria-describedby="recRnHint" autocomplete="off">
-                <div class="rn-hint" id="recRnHint"></div>
-                <button type="button" class="rn-no" id="recRnCancel">取消</button>
-                <button type="submit" class="rn-ok" id="recRnOk">儲存</button>
-            </form>
-            <div class="dlg-meta" id="recMeta"></div>
-        </div>
-        <button type="button" class="dlg-x" data-close aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-close" /></svg></button>
-    </div>
-    <div class="dlg-body">
-        <div class="rn-fresh" id="recFresh" hidden>
-            <svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20Zm0,192a84,84,0,1,1,84-84A84.09,84.09,0,0,1,128,212Zm12-84v40a12,12,0,0,1-24,0V128a12,12,0,0,1,0-24A12,12,0,0,1,140,128ZM112,84a16,16,0,1,1,16,16A16,16,0,0,1,112,84Z" /></svg>
-            <span>今天剛開始，還沒有紀錄可以評估。想換方法就按名稱旁的鉛筆改名；不想試了，按「取消這個實驗」。</span>
-        </div>
-        <div id="recBody" aria-live="polite"></div>
-        <div class="dlg-foot">
-            <button type="button" class="btn danger-text" id="recCancel" hidden>取消這個實驗</button>
-            <span class="sp"></span>
-            <button type="button" class="btn" id="recEarly" data-evaluate>提前評估</button>
-            <button type="button" class="btn" id="recStop" hidden>暫時不試方法</button>
-            <button type="button" class="btn" id="recNew" data-new-attempt>試試新方法</button>
-            <button type="button" class="btn primary" id="recEval" data-evaluate>評估</button>
-            <button type="button" class="btn primary" id="recClose" data-close>關閉</button>
-        </div>
-    </div>
+@* 這輪紀錄的內容是 Partial：點列表的一列時用 GET /Try/RecordForm 換掉；改名送出有錯重畫時直接畫在這裡 *@
+<dialog id="recordDialog" class="try-dlg ev-dlg" aria-labelledby="recTitle" data-form-url="@Url.Action("RecordForm")" data-open-goal="@Model.OpenRecordGoalId"
+        data-show="@(Model.OpenModal == OpenModal.Rename ? "true" : "false")">
+    @if (Model.OpenModal == OpenModal.Rename)
+    {
+        @Html.Partial("_RecordModal", Model.Record)
+    }
 </dialog>
-@* 取消實驗沒有欄位前綴，參數直接叫 goalId、attemptNo *@
-@using (Html.BeginForm("Cancel", "Try", FormMethod.Post, new { id = "cancelForm", hidden = "hidden" }))
-{
-    @Html.AntiForgeryToken()
-    <input type="hidden" name="goalId" id="cancelGoal">
-    <input type="hidden" name="attemptNo" id="cancelNo">
-}
-@using (Html.BeginForm("Stop", "Try", FormMethod.Post, new { id = "stopForm", hidden = "hidden" }))
-{
-    @Html.AntiForgeryToken()
-    <input type="hidden" name="goalId" id="stopGoal">
-    <input type="hidden" name="attemptNo" id="stopNo">
-}
 @* 評估視窗的內容是 Partial：點「評估」時用 GET /Try/EvaluateForm 換掉；送出有錯重畫時直接畫在這裡。放最後，因為 Partial 會設定欄位前綴 *@
 <dialog id="evaluateDialog" class="try-dlg ev-dlg" aria-labelledby="evaluateTitle" data-form-url="@Url.Action("EvaluateForm")"
         data-show="@(Model.OpenModal == OpenModal.Evaluate ? "true" : "false")">
@@ -117,19 +75,16 @@ else
     }
 </dialog>
 
-@helper AttemptRow(AttemptRowViewModel row, Func<DateTime, string> md, DateTime today)
+@helper AttemptRow(AttemptRowViewModel row)
 {
     bool isAdopted = row.Status == AttemptStatus.Adopted;
     bool isPending = row.Status == AttemptStatus.Pending;
     string when = isAdopted ? "有用，沿用第 " + row.DayCount + " 天"
         : isPending ? (row.DayCount == 1 ? "昨天" : row.DayCount + " 天前") + "試完，等你評估"
         : row.DayCount == 0 ? "今天最後一天" : "還有 " + row.DayCount + " 天";
-    @* 這輪紀錄視窗的標題和按鈕用這一列的 data- 屬性（try.js）；data- 屬性給 null 仍會輸出成空字串，所以 JS 只認 "true" *@
+    @* data- 屬性給 null 仍會輸出成空字串，所以 try.js 只認 "true" *@
     <div class="tr click" tabindex="0" role="button" data-try="true"
-         data-goal-id="@row.GoalId" data-attempt-no="@row.AttemptNo" data-name="@row.AttemptContent" data-goal="@row.GoalName"
-         data-start="@md(row.StartDate)" data-end="@md(row.EndDate)" data-weeks="@(((row.EndDate - row.StartDate).Days + 1) / 7)"
-         data-adopted-from="@md(row.AdoptedFrom)" data-adopted="@(isAdopted ? "true" : null)"
-         data-pending="@(isPending ? "true" : null)" data-fresh="@(row.StartDate == today ? "true" : null)">
+         data-goal-id="@row.GoalId" data-attempt-no="@row.AttemptNo" data-pending="@(isPending ? "true" : null)">
         @Html.Partial("_Ring", new RingViewModel { Status = row.Status, Percent = row.ElapsedPercent, Width = 62 })
         <div class="m">
             <b>@row.AttemptContent</b>
