@@ -17,7 +17,7 @@
 }
 @* 外層的 <dialog> 在 Index；這裡是裡面的內容，點一列時由 try.js 換掉 *@
 <div class="dh dh-rename@(isRenaming ? " renaming" : null)" id="recHead">
-    @Html.Partial("_Ring", new RingViewModel { Status = Model.Status, Percent = Model.ElapsedPercent, Width = 68, Face = isAdopted ? (MonsterFace?)null : MonsterFace.Watching }, new ViewDataDictionary())
+    @Html.Partial("_Ring", new RingViewModel { Status = Model.Status, Percent = Model.ElapsedPercent, Width = 68, Face = isAdopted ? MonsterFace.Happy : MonsterFace.Watching }, new ViewDataDictionary())
     <div class="dh-text">
         <div class="kicker">@Model.GoalName・第 @Model.AttemptNo 次</div>
         <h3 id="recTitle">@Model.AttemptContent@if (isAdopted)

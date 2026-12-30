@@ -13,7 +13,7 @@
 @* 詳細視窗的內容：點第二層「評估完」的一列時，log.js 用 GET /Log/AttemptDetail 拿這一塊放進 <dialog> *@
 <div class="dh">
     @* 評估完的圓環固定是走完但有缺口 *@
-    @Html.Partial("_Ring", new RingViewModel { Status = AttemptStatus.Pending, Width = 68 }, new ViewDataDictionary())
+    @Html.Partial("_Ring", new RingViewModel { Status = AttemptStatus.Pending, Width = 68, Face = isUseful ? MonsterFace.Happy : MonsterFace.Watching }, new ViewDataDictionary())
     <div class="dh-text">
         <div class="kicker">@Model.GoalName・第 @Model.AttemptNo 次</div>
         <h3 id="detTitle">@Model.AttemptContent<span class="det-tag@(isUseful ? " yes" : null)">@(isUseful ? "✓ 有用" : "× 沒用")</span></h3>
