@@ -41,8 +41,8 @@ h2::before { content: ""; width: 10px; height: 10px; display: inline-block; marg
 /* 只在列印時：第 1 頁間距縮一點，四段規律和匯出日期才放得進同一頁 */
 @media print {
   .head { padding-bottom: 16px; }
-  h2 { margin-top: 20px; }
+  h2 { margin-top: 16px; }
   .mt th, .mt td { padding: 6px 4px; }
   .in { padding: 6px 0; }
-  .end { margin-top: 12px; }
+  .end { margin-top: 8px; }
 }
