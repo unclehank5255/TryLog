@@ -87,19 +87,24 @@ namespace TryLog.Service
         /// </summary>
         public static void CountDone(Goal goal, Dictionary<DateTime, CheckInStatus> byDate, DateTime from, DateTime to, DateTime today, out int doneCount, out int targetCount)
         {
+            List<DateTime> dates = Enumerable.Range(0, Math.Max(0, (to - from).Days + 1)).Select(i => from.AddDays(i)).ToList();
+            CountDone(goal, byDate, dates, today, out doneCount, out targetCount);
+        }
+
+        /// <summary>同上，但只算給的日子（由舊到新）：中間缺的日子直接接起來，每 7 天一段。</summary>
+        public static void CountDone(Goal goal, Dictionary<DateTime, CheckInStatus> byDate, List<DateTime> dates, DateTime today, out int doneCount, out int targetCount)
+        {
             doneCount = 0;
             targetCount = 0;
-            for (DateTime chunk = from; chunk <= to; chunk = chunk.AddDays(DaysInWeek))
+            for (int start = 0; start < dates.Count; start += DaysInWeek)
             {
-                GoalSchedule schedule = ScheduleOn(goal.Schedules, chunk);
+                GoalSchedule schedule = ScheduleOn(goal.Schedules, dates[start]);
                 if (schedule == null)
                 {
                     continue;
                 }
 
-                DateTime chunkEnd = chunk.AddDays(DaysInWeek - 1) < to ? chunk.AddDays(DaysInWeek - 1) : to;
-                List<DateTime> days = Enumerable.Range(0, (chunkEnd - chunk).Days + 1)
-                    .Select(i => chunk.AddDays(i))
+                List<DateTime> days = dates.Skip(start).Take(DaysInWeek)
                     .Where(d => d >= goal.StartDate && IsScheduled(schedule, d))
                     .ToList();
 
@@ -196,6 +201,12 @@ namespace TryLog.Service
             return "每週" + (isRun
                 ? WeekdayNames[picked.First()] + "～" + WeekdayNames[picked.Last()]
                 : string.Join("、", picked.Select(i => WeekdayNames[i])));
+        }
+
+        /// <summary>這段日子有沒有碰到封存期間，封存當天和恢復當天也算碰到。</summary>
+        public static bool HasArchivePeriodIn(Goal goal, DateTime from, DateTime to)
+        {
+            return goal.ArchivePeriods.Any(p => p.ArchivedOn <= to && (p.RestoredOn == null || p.RestoredOn >= from));
         }
 
         private static DateTime LaterOfRestored(Goal goal, DateTime from)

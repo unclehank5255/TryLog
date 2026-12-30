@@ -166,28 +166,34 @@ namespace TryLog.Service
 
         private void FillBaseline(TrendsExperimentGoalViewModel row, Goal goal, DateTime firstAttemptStart)
         {
-            DateTime to = firstAttemptStart.AddDays(-1);
-            DateTime from = firstAttemptStart.AddDays(-BaselineMaxDays);
-            if (from < goal.StartDate)
+            // 封存期間不用打卡，不能算成沒做到，所以跳過它繼續往前找
+            var dates = new List<DateTime>();
+            for (DateTime date = firstAttemptStart.AddDays(-1); date >= goal.StartDate && dates.Count < BaselineMaxDays; date = date.AddDays(-1))
             {
-                from = goal.StartDate;
+                if (!GoalCalendar.IsArchivedOn(goal, date))
+                {
+                    dates.Insert(0, date);
+                }
             }
-            int dayCount = Math.Max(0, (to - from).Days + 1);
+            if (dates.Count == 0)
+            {
+                return;
+            }
 
             // 「一週幾天」不滿一週的零頭會被當成一整週，成功率偏低，所以只取靠近方法的整週
-            if (IsWeeklyCount(goal, to))
+            if (IsWeeklyCount(goal, dates.Last()))
             {
-                int wholeDays = dayCount / GoalCalendar.DaysInWeek * GoalCalendar.DaysInWeek;
+                int wholeDays = dates.Count / GoalCalendar.DaysInWeek * GoalCalendar.DaysInWeek;
                 if (wholeDays == 0)
                 {
-                    row.BaselineDayCount = dayCount;
+                    row.BaselineDayCount = dates.Count;
                     return;
                 }
-                dayCount = wholeDays;
-                from = to.AddDays(-dayCount + 1);
+                dates = dates.Skip(dates.Count - wholeDays).ToList();
             }
-            row.BaselineDayCount = dayCount;
-            row.BaselinePercent = CompletionPercent(goal, from, to);
+            row.BaselineDayCount = dates.Count;
+            GoalCalendar.CountDone(goal, StatusByDate(goal), dates, today, out int doneCount, out int targetCount);
+            row.BaselinePercent = Percent(doneCount, targetCount);
         }
 
         // 算不出成功率（例如今天才開始）就回傳 null
@@ -226,12 +232,19 @@ namespace TryLog.Service
 
         private int? CompletionPercent(Goal goal, DateTime from, DateTime to)
         {
-            Dictionary<DateTime, CheckInStatus> byDate;
-            if (!statusByGoal.TryGetValue(goal.Id, out byDate))
-            {
-                byDate = new Dictionary<DateTime, CheckInStatus>();
-            }
-            GoalCalendar.CountDone(goal, byDate, from, to, today, out int doneCount, out int targetCount);
+            GoalCalendar.CountDone(goal, StatusByDate(goal), from, to, today, out int doneCount, out int targetCount);
+            return Percent(doneCount, targetCount);
+        }
+
+        private Dictionary<DateTime, CheckInStatus> StatusByDate(Goal goal)
+        {
+            return statusByGoal.TryGetValue(goal.Id, out Dictionary<DateTime, CheckInStatus> byDate)
+                ? byDate
+                : new Dictionary<DateTime, CheckInStatus>();
+        }
+
+        private static int? Percent(int doneCount, int targetCount)
+        {
             return targetCount == 0 ? (int?)null : doneCount * 100 / targetCount;
         }
 
