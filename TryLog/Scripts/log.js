@@ -1,24 +1,5 @@
-﻿// Log 頁：第一層手機的圖例開關、第二層的詳細視窗。篩選是一般連結，不用 JS。
+﻿// Log 第二層的詳細視窗。篩選是一般連結，不用 JS。
 (function () {
-  // ---- 第一層：手機的圖例開關 ----
-  var legendBtn = document.querySelector('.lg-btn');
-  var legend = document.getElementById('logLegend');
-  if (legendBtn && legend) {
-    legendBtn.addEventListener('click', function () {
-      var open = legend.classList.toggle('open');
-      legendBtn.setAttribute('aria-expanded', open);
-    });
-  }
-
-  // ---- 第二層：手機「⋯」選單的匯出會開新分頁，回來時選單不要還開著 ----
-  var exportLink = document.querySelector('#logMenu a');
-  if (exportLink) {
-    exportLink.addEventListener('click', function () {
-      document.getElementById('logMenu').hidden = true;
-      document.querySelector('[data-menu="logMenu"]').setAttribute('aria-expanded', 'false');
-    });
-  }
-
   // ---- 第二層：點「評估完」的一列，打開詳細視窗 ----
   var dialog = document.getElementById('detailDialog');
   if (!dialog) return;
