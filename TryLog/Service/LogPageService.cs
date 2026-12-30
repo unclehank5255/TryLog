@@ -110,6 +110,7 @@ namespace TryLog.Service
             model.Filter = filter;
             model.GoalId = goal.Id;
             model.GoalName = goal.Name;
+            model.GoalWhy = goal.Why;
             model.IsArchived = goal.ArchivedAt != null;
             model.GoalStartDate = goal.StartDate;
 
