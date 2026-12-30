@@ -1,4 +1,4 @@
-﻿/* Try 頁：方法列表、三個視窗。橫幅在 hero.css；視窗外框、成績、週清單在 record-days.css，要比這份先載入。 */
+﻿/* Try 頁：方法列表、三個視窗。橫幅在 hero.css；視窗外框和欄位在 dialog.css；成績、週清單在 record-days.css，要比這份先載入。 */
 /* ---- 列表 ---- */
 .try-list { overflow: hidden; border-radius: 14px; background: var(--card); }
 .tr { display: grid; grid-template-columns: 62px minmax(0, 1fr) 228px 84px 104px; align-items: center; gap: 0 18px; padding: 16px 20px; }
@@ -70,25 +70,14 @@
 .note { margin-top: 10px; padding: 12px 18px; border-radius: 12px; background: var(--note-bg); font-size: 14px; line-height: 1.6; }
 .note b { font-size: 15px; }
 
-.f { margin-top: 16px; }
 .f.tight { margin-top: 12px; }
 .f:has(textarea) { padding-bottom: 5.6px; }
 .try-dlg .error:empty { display: none; }
 .f.next { margin-top: 18px; }
-.f-label { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 15px; font-weight: 600; }
-.f-label small { color: light-dark(#66666B, #98989E); font-size: 13px; font-weight: 400; }
-.f-input { width: 100%; padding: 11px 14px; border: 1.5px solid var(--field-line); border-radius: 10px; background: light-dark(#FFFFFF, #38383A); color: var(--text); font: inherit; font-size: 15px; }
-.f-input:focus { outline: none; border-color: var(--primary); }
-textarea.f-input { height: 64px; display: block; resize: none; }
-
-/* 一排選項：選中的是黑底 */
-.picks { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 6px; }
-.picks label { min-height: 44px; display: grid; place-items: center; border: 1px solid var(--pick-line); border-radius: 10px; background: light-dark(#FFFFFF, #38383A); font-size: 15px; font-weight: 600; cursor: pointer; }
-.picks label:has(:checked) { border: 1.5px solid var(--primary); background: var(--primary); color: #fff; }
-:is(.picks, .cards) input { position: absolute; opacity: 0; pointer-events: none; }
-:is(.picks, .cards) label:has(:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
 
 /* 一列一個選項，左邊有圓點 */
+.cards input { position: absolute; opacity: 0; pointer-events: none; }
+.cards label:has(:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
 .cards { display: grid; gap: 8px; }
 .cards label { min-height: 60px; display: flex; align-items: center; gap: 12px; padding: 9px 14px; border: 1px solid var(--pick-line); border-radius: 12px; background: light-dark(#FFFFFF, #38383A); cursor: pointer; }
 .cards label::before { content: ""; width: 20px; height: 20px; flex: none; order: -1; box-sizing: border-box; border: 1.5px solid light-dark(#8A8580, #8D8D92); border-radius: 50%; }
@@ -104,18 +93,8 @@ textarea.f-input { height: 64px; display: block; resize: none; }
 .until b { color: var(--text); font-size: 19px; }
 .until p { margin: 4px 0 0; color: var(--dim); font-size: 14px; line-height: 1.6; }
 
-.df { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 18px; }
-.df-hint { margin-right: auto; color: var(--dim); font-size: 14px; }
-.b-text { min-height: 46px; padding: 0 18px; border: 0; border-radius: 999px; background: none; color: var(--dim); font-weight: 600; }
-.b-text:hover { background: var(--hover); }
-.b-main { min-height: 46px; padding: 0 30px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font-size: 15px; font-weight: 700; white-space: nowrap; }
-.b-main:hover:not(:disabled) { filter: brightness(1.3); }
-.b-main:disabled { background: light-dark(#E4E0D8, #3A3A3C); color: var(--sub); cursor: not-allowed; }
-
 @media (max-width: 680px) and (pointer: coarse) {
   .note { padding: 11px 14px; }
-  /* 小於 16px 時，iPhone 點輸入框會自動放大整頁 */
-  .f-input { font-size: 16px; }
 }
 
 /* ---- 試試新方法視窗 ---- */
@@ -186,9 +165,6 @@ textarea.f-input { height: 64px; display: block; resize: none; }
 .rn .b-text { min-height: 44px; padding: 0 14px; font-size: 15px; }
 .rn .b-main { min-height: 44px; padding: 0 22px; }
 
-.b-line { min-height: 46px; padding: 0 20px; border: 1px solid var(--primary); border-radius: 999px; background: light-dark(#FFFFFF, transparent); color: light-dark(var(--primary), var(--text)); font-size: 15px; font-weight: 700; white-space: nowrap; }
-.b-line:hover { background: var(--hover); }
-.b-line.danger { border-color: light-dark(#D9B4AB, #6B3A30); color: var(--danger); }
 .rec-first { margin: 18px 0 0; color: light-dark(#4A4A4E, #C7C7CB); font-size: 15px; line-height: 1.65; }
 .rec-first + .df { margin-top: 14px; }
 

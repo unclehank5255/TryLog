@@ -1,0 +1,41 @@
+﻿/* 新設計的視窗，每一頁共用：外框、標題（圓環徽章＋小標）、欄位、一排選項、底部按鈕。 */
+
+/* ---- 視窗外框和標題 ---- */
+.ev-dlg { width: min(500px, calc(100% - 32px)); padding: 24px 24px 20px; border-radius: 16px; background: var(--panel); max-width: none; }
+.dh { display: flex; align-items: flex-start; gap: 14px; }
+.dh-text { flex: 1; min-width: 0; padding-top: 8px; overflow-wrap: anywhere; }
+.kicker { color: var(--kicker); font-size: 13px; font-weight: 700; }
+.dh h3 { margin: 0; font-size: 20px; line-height: 1.4; }
+.dh .dlg-x { width: 36px; height: 36px; flex: none; background: light-dark(#F2F0EB, #3A3A3C); font-size: 18px; }
+
+/* ---- 欄位 ---- */
+.f { margin-top: 16px; }
+.f-label { display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 15px; font-weight: 600; }
+.f-label small { color: light-dark(#66666B, #98989E); font-size: 13px; font-weight: 400; }
+.f-input { width: 100%; padding: 11px 14px; border: 1.5px solid var(--field-line); border-radius: 10px; background: light-dark(#FFFFFF, #38383A); color: var(--text); font: inherit; font-size: 15px; }
+.f-input:focus { outline: none; border-color: var(--primary); }
+textarea.f-input { height: 64px; display: block; resize: none; }
+
+/* 一排選項：選中的是黑底 */
+.picks { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; gap: 6px; }
+.picks label { min-height: 44px; display: grid; place-items: center; border: 1px solid var(--pick-line); border-radius: 10px; background: light-dark(#FFFFFF, #38383A); font-size: 15px; font-weight: 600; cursor: pointer; }
+.picks label:has(:checked) { border: 1.5px solid var(--primary); background: var(--primary); color: #fff; }
+.picks input { position: absolute; opacity: 0; pointer-events: none; }
+.picks label:has(:focus-visible) { outline: 2px solid var(--primary); outline-offset: 2px; }
+
+/* ---- 按鈕 ---- */
+.df { display: flex; align-items: center; justify-content: flex-end; gap: 8px; margin-top: 18px; }
+.df-hint { margin-right: auto; color: var(--dim); font-size: 14px; }
+.b-text { min-height: 46px; padding: 0 18px; border: 0; border-radius: 999px; background: none; color: var(--dim); font-weight: 600; }
+.b-text:hover { background: var(--hover); }
+.b-main { min-height: 46px; padding: 0 30px; border: 0; border-radius: 999px; background: var(--primary); color: #fff; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.b-main:hover:not(:disabled) { filter: brightness(1.3); }
+.b-main:disabled { background: light-dark(#E4E0D8, #3A3A3C); color: var(--sub); cursor: not-allowed; }
+.b-line { min-height: 46px; padding: 0 20px; border: 1px solid var(--primary); border-radius: 999px; background: light-dark(#FFFFFF, transparent); color: light-dark(var(--primary), var(--text)); font-size: 15px; font-weight: 700; white-space: nowrap; }
+.b-line:hover { background: var(--hover); }
+.b-line.danger { border-color: light-dark(#D9B4AB, #6B3A30); color: var(--danger); }
+
+@media (max-width: 680px) and (pointer: coarse) {
+  /* 小於 16px 時，iPhone 點輸入框會自動放大整頁 */
+  .f-input { font-size: 16px; }
+}

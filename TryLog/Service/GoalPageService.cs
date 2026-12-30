@@ -16,6 +16,9 @@ namespace TryLog.Service
     /// </summary>
     public class GoalPageService
     {
+        private const int MaxHeroRowCount = 3;
+        private const int MinutesPerHour = 60;
+
         private readonly TryLogContext db;
 
         public GoalPageService(TryLogContext db)
@@ -29,23 +32,23 @@ namespace TryLog.Service
             DateTime today = TimeZoneHelper.GetToday(user, utcNow);
             DateTime thisWeek = GoalCalendar.WeekStart(today);
             DateTime weekStart = previousWeek ? thisWeek.AddDays(-GoalCalendar.DaysInWeek) : thisWeek;
-            DateTime localNow = TimeZoneHelper.GetLocalNow(user, utcNow);
 
             List<Goal> goals = await LoadGoalsAsync(user.Id);
             ILookup<int, DayRecord> records = await LoadRecordsAsync(user.Id);
             List<GoalRowViewModel> rows = Sort(goals, user.SortMode)
                 .Select(g => BuildRow(user, g, records[g.Id], weekStart, today))
                 .ToList();
+            GoalHeroViewModel hero = await BuildHeroAsync(user, goals, records, utcNow, null);
+            rows.ForEach(r => r.IsAddingFirstMethod = hero.Stage == GoalHeroStage.AddMethod);
 
             return new GoalIndexViewModel
             {
-                Greeting = GreetingAt(localNow),
-                UserName = user.UserName,
                 Today = today,
                 WeekStart = weekStart,
                 IsPreviousWeek = previousWeek,
                 Goals = rows,
-                Hero = BuildHero(goals, records, rows, weekStart, today, localNow),
+                Hero = hero,
+                ShowWeekNav = hero.Stage == GoalHeroStage.Daily || previousWeek || goals.Any(g => g.StartDate < thisWeek),
                 Moods = await BuildMoodsAsync(user.Id, weekStart, today),
                 Archived = await BuildArchivedAsync(user, today),
                 SortMode = user.SortMode
@@ -97,17 +100,10 @@ namespace TryLog.Service
             }
         }
 
-        /// <summary>打卡後重算今天卡和本週卡。</summary>
-        public async Task<GoalHeroViewModel> BuildHeroAsync(AppUser user, DateTime utcNow, bool previousWeek)
+        /// <summary>打卡後重算橫幅；justRecordedGoalId 是剛在橫幅上記的那個，記完還要留在列表裡。</summary>
+        public async Task<GoalHeroViewModel> BuildHeroAsync(AppUser user, DateTime utcNow, int? justRecordedGoalId)
         {
-            DateTime today = TimeZoneHelper.GetToday(user, utcNow);
-            DateTime thisWeek = GoalCalendar.WeekStart(today);
-            DateTime weekStart = previousWeek ? thisWeek.AddDays(-GoalCalendar.DaysInWeek) : thisWeek;
-
-            List<Goal> goals = await LoadGoalsAsync(user.Id);
-            ILookup<int, DayRecord> records = await LoadRecordsAsync(user.Id);
-            List<GoalRowViewModel> rows = goals.Select(g => BuildRow(user, g, records[g.Id], weekStart, today)).ToList();
-            return BuildHero(goals, records, rows, weekStart, today, TimeZoneHelper.GetLocalNow(user, utcNow));
+            return await BuildHeroAsync(user, await LoadGoalsAsync(user.Id), await LoadRecordsAsync(user.Id), utcNow, justRecordedGoalId);
         }
 
         /// <summary>心情不能記的原因；可以記就回傳 null。範圍跟打卡一樣，到前天為止。</summary>
@@ -167,69 +163,107 @@ namespace TryLog.Service
                 .ToList();
         }
 
-        private static GoalHeroViewModel BuildHero(List<Goal> goals, ILookup<int, DayRecord> records,
-            List<GoalRowViewModel> rows, DateTime weekStart, DateTime today, DateTime localNow)
+        private async Task<GoalHeroViewModel> BuildHeroAsync(AppUser user, List<Goal> goals, ILookup<int, DayRecord> records,
+            DateTime utcNow, int? justRecordedGoalId)
         {
-            Dictionary<int, Dictionary<DateTime, CheckInStatus?>> statuses = goals.ToDictionary(
-                g => g.Id, g => records[g.Id].ToDictionary(r => r.Date, r => r.Status));
-            Func<DateTime, List<GoalCellState>> statesOn = date => goals
-                .Select(g =>
-                {
-                    CheckInStatus? status;
-                    statuses[g.Id].TryGetValue(date, out status);
-                    return StateOf(g, status, date, today);
-                })
-                .ToList();
-
-            List<GoalCellState> todayStates = statesOn(today);
-            bool isThisWeek = weekStart == GoalCalendar.WeekStart(today);
-            List<GoalRowViewModel> counted = rows.Where(r => r.WeekTarget > 0).ToList();
-
-            return new GoalHeroViewModel
+            DateTime today = TimeZoneHelper.GetToday(user, utcNow);
+            DateTime localNow = TimeZoneHelper.GetLocalNow(user, utcNow);
+            var hero = new GoalHeroViewModel
             {
                 Today = today,
-                TodayDone = todayStates.Count(s => s == GoalCellState.Done),
-                TodayMissed = todayStates.Count(s => s == GoalCellState.Missed),
-                TodaySkipped = todayStates.Count(s => s == GoalCellState.Skipped),
-                TodayLeft = todayStates.Count(s => s == GoalCellState.Empty),
-                TodayPercent = DayPercent(todayStates) ?? 0,
-                LastWeekSameDayPercent = DayPercent(statesOn(today.AddDays(-GoalCalendar.DaysInWeek))),
-                Reminders = goals
-                    .Where((g, i) => g.ReminderTime != null && todayStates[i] == GoalCellState.Empty)
-                    .OrderBy(g => g.ReminderTime)
-                    .Select(g => new ReminderViewModel { GoalId = g.Id, GoalName = g.Name, Time = g.ReminderTime.Value })
-                    .ToList(),
-                NowMinutes = localNow.Hour * 60 + localNow.Minute,
-                WeekLabel = isThisWeek ? "本週" : "上週",
-                WeekStart = weekStart,
-                IsPreviousWeek = !isThisWeek,
-                WeekGoalCount = counted.Count,
-                ReachedGoalCount = counted.Count(r => r.WeekDone >= r.WeekTarget),
-                Bars = Enumerable.Range(0, GoalCalendar.DaysInWeek)
-                    .Select(i => weekStart.AddDays(i))
-                    .Select(date =>
-                    {
-                        List<GoalCellState> states = statesOn(date);
-                        return new WeekBarViewModel
-                        {
-                            Date = date,
-                            IsToday = date == today,
-                            IsFuture = date > today,
-                            Percent = DayPercent(states) ?? 0,
-                            HasExtra = states.Contains(GoalCellState.Extra)
-                        };
-                    })
-                    .ToList(),
-                DaysLeft = isThisWeek ? GoalCalendar.DaysInWeek - GoalCalendar.WeekdayIndex(today) : 0
+                Greeting = GreetingAt(localNow),
+                UserName = user.UserName,
+                ArchivedCount = await db.Goals.CountAsync(g => g.UserId == user.Id && g.ArchivedAt != null),
+                NowMinutes = localNow.Hour * MinutesPerHour + localNow.Minute,
+                Rows = new List<GoalHeroRowViewModel>()
             };
+            // 封存的目標也算，不然把第一個目標封存之後，又會從頭引導一次
+            DateTime? firstEvaluatedAt = await db.Attempts
+                .Where(a => a.Goal.UserId == user.Id && a.EvaluatedAt != null)
+                .MinAsync(a => a.EvaluatedAt);
+            SetStage(hero, user, goals, firstEvaluatedAt);
+            if (hero.Stage == GoalHeroStage.Daily)
+            {
+                SetToday(hero, Sort(goals, user.SortMode).ToList(), records, justRecordedGoalId);
+            }
+            return hero;
         }
 
-        /// <summary>某一天的完成率：做到 ÷（做到＋沒做到＋沒記錄）；那天沒有要做的目標就回傳 null。</summary>
-        private static int? DayPercent(List<GoalCellState> states)
+        /// <summary>決定橫幅是引導的第幾步，還是每天的；同時挑出它要講的目標。</summary>
+        private static void SetStage(GoalHeroViewModel hero, AppUser user, List<Goal> goals, DateTime? firstEvaluatedAt)
         {
-            int done = states.Count(s => s == GoalCellState.Done);
-            int total = done + states.Count(s => s == GoalCellState.Missed || s == GoalCellState.Empty);
-            return total == 0 ? (int?)null : (int)Math.Round(done * 100.0 / total, MidpointRounding.AwayFromZero);
+            // 有好幾個等評估的，講最早試完的那一個
+            Attempt pending = CurrentAttemptsWith(goals, AttemptStatus.Pending, hero.Today).OrderBy(a => a.EndDate).FirstOrDefault();
+            if (pending != null)
+            {
+                hero.PendingAttemptContent = pending.Content;
+                hero.PendingAttemptDays = (pending.EndDate - pending.StartDate).Days + 1;
+            }
+
+            Goal goal = pending == null ? null : goals.Single(g => g.Id == pending.GoalId);
+            if (goals.Count == 0)
+            {
+                hero.Stage = GoalHeroStage.SetGoal;
+            }
+            else if (firstEvaluatedAt != null)
+            {
+                bool isEvaluatedToday = TimeZoneHelper.GetLocalNow(user, firstEvaluatedAt.Value).Date == hero.Today;
+                hero.Stage = isEvaluatedToday ? GoalHeroStage.Completed : GoalHeroStage.Daily;
+            }
+            else if (pending != null)
+            {
+                hero.Stage = GoalHeroStage.Evaluate;
+            }
+            else
+            {
+                Attempt trying = CurrentAttemptsWith(goals, AttemptStatus.InProgress, hero.Today).FirstOrDefault();
+                // 還沒開始的目標不能試方法，全部都還沒開始就先用每天的橫幅
+                goal = trying != null
+                    ? goals.Single(g => g.Id == trying.GoalId)
+                    : goals.Where(g => g.StartDate <= hero.Today).OrderBy(g => g.Id).FirstOrDefault();
+                hero.Stage = trying != null ? GoalHeroStage.Trying : goal != null ? GoalHeroStage.AddMethod : GoalHeroStage.Daily;
+            }
+            hero.GoalId = goal?.Id;
+            hero.GoalName = goal?.Name;
+        }
+
+        private static IEnumerable<Attempt> CurrentAttemptsWith(List<Goal> goals, AttemptStatus status, DateTime today)
+        {
+            return goals.Select(g => GoalCalendar.CurrentAttempt(g.Attempts, today))
+                .Where(a => a != null && GoalCalendar.StatusOf(a, today) == status);
+        }
+
+        /// <summary>每天的橫幅：今天各記了幾個、還要列哪幾個、下一個提醒。goals 要先照表格的順序排好。</summary>
+        private static void SetToday(GoalHeroViewModel hero, List<Goal> goals, ILookup<int, DayRecord> records, int? justRecordedGoalId)
+        {
+            Dictionary<int, CheckInStatus?> statuses = goals.ToDictionary(
+                g => g.Id, g => records[g.Id].Where(r => r.Date == hero.Today).Select(r => r.Status).SingleOrDefault());
+            Dictionary<int, GoalCellState> states = goals.ToDictionary(g => g.Id, g => StateOf(g, statuses[g.Id], hero.Today, hero.Today));
+
+            hero.TodayDone = states.Values.Count(s => s == GoalCellState.Done);
+            hero.TodayMissed = states.Values.Count(s => s == GoalCellState.Missed);
+            hero.TodaySkipped = states.Values.Count(s => s == GoalCellState.Skipped);
+            hero.TodayLeft = states.Values.Count(s => s == GoalCellState.Empty);
+            if (hero.TodayLeft == 0)
+            {
+                return;
+            }
+
+            hero.Rows = goals
+                .Where(g => states[g.Id] == GoalCellState.Empty || (g.Id == justRecordedGoalId && statuses[g.Id] != null))
+                .Take(MaxHeroRowCount)
+                .Select(g => new GoalHeroRowViewModel { GoalId = g.Id, GoalName = g.Name, Status = statuses[g.Id] })
+                .ToList();
+
+            hero.NextReminder = goals
+                .Where(g => states[g.Id] == GoalCellState.Empty && g.ReminderTime != null && g.ReminderTime.Value.TotalMinutes > hero.NowMinutes)
+                .Min(g => g.ReminderTime);
+            if (hero.NextReminder != null)
+            {
+                int remindAt = (int)hero.NextReminder.Value.TotalMinutes;
+                hero.IsReminderSoon = remindAt - hero.NowMinutes <= MinutesPerHour;
+                hero.RefreshAtMinutes = hero.IsReminderSoon ? remindAt : remindAt - MinutesPerHour;
+            }
         }
 
         /// <summary>打卡後只重畫那一列，數字（本週天數、小草、方法次數）照樣由後端算。</summary>
@@ -247,7 +281,9 @@ namespace TryLog.Service
                 .Where(c => c.GoalId == goalId)
                 .Select(c => new DayRecord { GoalId = c.GoalId, Date = c.Date, Status = c.Status, Note = c.Note, PhotoPath = c.PhotoPath })
                 .ToListAsync();
-            return BuildRow(user, goal, records, weekStart, today);
+            GoalRowViewModel row = BuildRow(user, goal, records, weekStart, today);
+            row.IsAddingFirstMethod = row.HasStarted && !await db.Attempts.AnyAsync(a => a.Goal.UserId == user.Id);
+            return row;
         }
 
         private static IEnumerable<Goal> Sort(List<Goal> goals, GoalSortMode mode)
@@ -299,6 +335,7 @@ namespace TryLog.Service
                     goal, checkIns.Where(c => c.Value == CheckInStatus.Done).Select(c => c.Key), today),
                 AttemptStatus = status,
                 AttemptContent = attempt?.Content,
+                IsAttemptFirstDay = status == AttemptStatus.InProgress && attempt.StartDate == today,
                 Cells = cells
             };
 

@@ -1,9 +1,8 @@
-﻿// Goal 頁打卡：點格子記結果、補記用的選單、底部心得欄自動儲存和照片，還有今天卡、本週卡和心情列。
+﻿// Goal 頁打卡：點格子記結果、補記用的選單、底部心得欄自動儲存和照片，還有橫幅上的「＋」和心情列。
 // 能不能記由後端決定（格子上的 data-lock），這裡只負責操作；存完用後端回傳的那一列整列換掉。
 (function () {
   var week = document.querySelector('.week[data-checkin-url]');
   var dock = document.getElementById('dock');
-  if (!week || !dock) return;
 
   var $ = function (id) { return document.getElementById(id); };
   var pop = $('checkPop'), moodPop = $('moodPop'), note = $('dockNote'), saved = $('dockSaved');
@@ -77,7 +76,8 @@
     try { hintOff = localStorage.getItem(HINT_KEY) === 'off'; } catch (e) { }
     $('dockHint').hidden = !!selected;
     $('dockSel').hidden = !selected;
-    dock.hidden = !selected && hintOff;
+    // 還沒有目標時沒有格子可以點，提示也不用出現
+    dock.hidden = !selected && (hintOff || !week.querySelector('.cell'));
     if (!selected) return;
 
     cell.classList.add('sel');
@@ -143,13 +143,14 @@
   }
 
   // ---- 打卡 ----
-  function checkIn(key, status) {
+  function checkIn(key, status, isFromHero) {
     flushNote();
     var cell = cellOf(key);
     if (cell) cell.classList.add('busy');
     post(week.dataset.checkinUrl, { GoalId: key.goalId, Date: key.date, Status: status }).then(function (html) {
-      replaceRow(key, html);
-      refreshHero();
+      // 在看上一週時，表格裡沒有今天這一格，只換橫幅
+      if (cell) replaceRow(key, html);
+      refreshHero(isFromHero && status ? key.goalId : null);
       var now = cellOf(key);
       // 清除今天的結果就收起底部欄；過去的格子、或還有心得和照片的留著
       if (!status && now && now.classList.contains('now') && !now.dataset.note && !now.dataset.photo) { if (same(key, selected)) closeDock(); return; }
@@ -157,6 +158,8 @@
     }, function (err) {
       var c = cellOf(key);
       if (c) c.classList.remove('busy');
+      var row = document.querySelector('.hero-row.busy');
+      if (row) row.classList.remove('busy');
       toast(err.message);
     });
   }
@@ -262,10 +265,17 @@
   });
 
   // ---- 選單 ----
-  function hidePop() { pop.hidden = true; popFor = null; }
+  function hidePop() {
+    pop.hidden = true;
+    pop.classList.remove('beside');
+    if (heroFor) heroFor.classList.remove('sel');
+    popFor = null;
+    heroFor = null;
+  }
 
   function openPop(cell) {
     hideMoodPop();
+    hidePop();
     popFor = keyOf(cell);
     var rest = cell.dataset.rest === 'true';
     pop.querySelectorAll('[data-status="Missed"], [data-status="Skipped"]').forEach(function (b) { b.hidden = rest; });
@@ -291,9 +301,9 @@
   pop.addEventListener('click', function (e) {
     var b = e.target.closest('button');
     if (!b || !popFor) return;
-    var key = popFor;
+    var key = popFor, isFromHero = !!heroFor;
     hidePop();
-    checkIn(key, b.dataset.status);
+    checkIn(key, b.dataset.status, isFromHero);
   });
 
   week.addEventListener('click', function (e) {
@@ -329,8 +339,8 @@
   addEventListener('resize', function () { hidePop(); hideMoodPop(); });
   document.addEventListener('keydown', function (e) {
     if (e.key !== 'Escape' || document.querySelector('dialog[open]')) return;
-    if (!pop.hidden) { var key = popFor; hidePop(); var c = key && cellOf(key); if (c) c.focus(); }
-    else if (!moodPop.hidden) { var opener = moodFor; hideMoodPop(); if (opener) opener.focus(); }
+    if (!pop.hidden) { var opener = heroFor || cellOf(popFor); hidePop(); if (opener) opener.focus(); }
+    else if (!moodPop.hidden) { var day = moodFor; hideMoodPop(); if (day) day.focus(); }
     else if (selected) closeDock();
   });
 
@@ -339,79 +349,76 @@
     try { localStorage.setItem(HINT_KEY, 'off'); } catch (e) { }
     renderDock();
   });
-  // ---- 今天卡、本週卡 ----
+  // ---- 橫幅 ----
   var heroLoadedAt = Date.now();
+  var heroFor = null;   // 選單是從橫幅哪一列打開的
 
-  // 打卡後整塊換掉，數字照樣由後端算；排進佇列，才會拿到這次打卡之後的結果
-  function refreshHero() {
+  // 打卡後整塊換掉，剩幾個和擺爛獸的表情都由後端算；排進佇列，才會拿到這次打卡之後的結果
+  // justRecorded：剛在橫幅上記的目標，留在列表裡才能再按一次改掉
+  function refreshHero(justRecorded) {
+    var url = week.dataset.heroUrl + (justRecorded ? '?justRecordedGoalId=' + encodeURIComponent(justRecorded) : '');
     var run = function () {
-      return fetch(week.dataset.heroUrl, { credentials: 'same-origin', cache: 'no-store' }).then(function (res) {
+      return fetch(url, { credentials: 'same-origin', cache: 'no-store' }).then(function (res) {
         if (!res.ok || res.redirected) return;
         return res.text().then(function (html) {
-          var open = $('hero').classList.contains('open');
           $('hero').outerHTML = html.trim();
           heroLoadedAt = Date.now();
-          $('hero').classList.toggle('open', open);
-          $('hero').querySelector('.hsum').setAttribute('aria-expanded', open);
-          pickBells();
         });
       });
     };
     queue = queue.then(run, run).catch(function () { });
   }
 
-  // 已過還沒記的提醒只留最後一個（黃），還沒到的只留下一個（灰）；時間用使用者時區，每分鐘重挑
-  function pickBells() {
+  // 快到提醒時間會換表情，過了午夜整頁都要換；時間用使用者時區，從後端給的那一刻接著算
+  function checkTime() {
     var hero = $('hero');
     var now = +hero.dataset.now + Math.floor((Date.now() - heroLoadedAt) / 60000);
     if (now >= 24 * 60) { reloadForNewDay(); return; }
-    var bells = [].slice.call(hero.querySelectorAll('.bell')), late = null, soon = null;
-    bells.forEach(function (b) {
-      var p = b.dataset.time.split(':'), m = +p[0] * 60 + +p[1];
-      if (m <= now) late = b;
-      else if (!soon) soon = b;
-    });
-    bells.forEach(function (b) {
-      b.hidden = b !== late && b !== soon;
-      b.classList.toggle('late', b === late);
-      b.title = (b === late ? '提醒時間已過，還沒記：' : '下一個提醒：') + b.dataset.name + '（點一下去記）';
-    });
+    if (hero.dataset.refreshAt && now >= +hero.dataset.refreshAt) refreshHero();
   }
+  setInterval(checkTime, 60000);
+  // 手機鎖屏或切到別的分頁時計時器會被延後，切回來馬上檢查
+  document.addEventListener('visibilitychange', function () {
+    if (!document.hidden) checkTime();
+  });
 
+  // 「＋」按一下就是做到；記過的再按一次才開選單
   document.addEventListener('click', function (e) {
-    var sum = e.target.closest('.hsum');
-    if (sum) {
-      sum.setAttribute('aria-expanded', $('hero').classList.toggle('open'));
+    var row = e.target.closest('button.hero-row');
+    if (!row || row.classList.contains('busy')) return;
+    e.stopPropagation();
+    var key = { goalId: row.dataset.goalId, date: $('hero').dataset.today };
+    if (!row.dataset.status) {
+      row.classList.add('busy');
+      hidePop();
+      checkIn(key, 'Done', true);
       return;
     }
-    var bell = e.target.closest('.bell');
-    if (!bell) return;
-    e.stopPropagation();
-    var goalId = bell.dataset.goalId, tr = rowOf({ goalId: goalId }), cell = tr && tr.querySelector('.cell.now');
-    // 看上週時表格裡沒有今天，回到本週再記
-    if (!cell) { location.href = week.dataset.indexUrl; return; }
-    var key = keyOf(cell);
-    tr.scrollIntoView({ block: 'center' });
-    tr.classList.remove('flash');
-    void tr.offsetWidth;
-    tr.classList.add('flash');
-    // 等捲動事件先跑完再開選單，不然捲動會把選單關掉
-    requestAnimationFrame(function () {
-      requestAnimationFrame(function () {
-        var c = cellOf(key);
-        if (!c) return;
-        select(key, false);
-        openPop(c);
-      });
-    });
-  });
-  setInterval(pickBells, 60000);
-  // 手機鎖屏或切到別的分頁時計時器會被延後，切回來馬上重挑
-  document.addEventListener('visibilitychange', function () {
-    if (!document.hidden) pickBells();
-  });
+    var wasOpen = heroFor === row;
+    hidePop();
+    if (!wasOpen) openHeroPop(row, key);
+  }, true);
 
-  // 頁面從前一天開到過了午夜，整頁的「今天」都變了（今天卡、表格、補記範圍），直接重新整理
+  // 選單固定在那幾列的左邊，換一列時只有箭頭移動
+  function openHeroPop(row, key) {
+    hideMoodPop();
+    popFor = key;
+    heroFor = row;
+    row.classList.add('sel');
+    pop.classList.add('beside');
+    pop.hidden = false;
+    pop.querySelectorAll('button').forEach(function (b) {
+      b.hidden = false;
+      b.setAttribute('aria-current', b.dataset.status === row.dataset.status);
+    });
+    var r = row.getBoundingClientRect(), top = Math.max(8, $('hero').getBoundingClientRect().top + 9);
+    pop.style.left = r.left - 12 - pop.offsetWidth + 'px';
+    pop.style.top = top + 'px';
+    pop.style.setProperty('--arrow-y', r.top + r.height / 2 - top + 'px');
+    pop.querySelector('[aria-current="true"]').focus({ preventScroll: true });
+  }
+
+  // 頁面從前一天開到過了午夜，整頁的「今天」都變了（橫幅、表格、補記範圍），直接重新整理
   function reloadForNewDay() {
     // 正在傳照片、心得還沒存、或開著視窗（例如填到一半的編輯目標）時先不動，下一次檢查再說
     if (noteDraft) { flushNote(); return; }
@@ -462,6 +469,5 @@
   }
   addEventListener('resize', measureTabbar);
   measureTabbar();
-  pickBells();
   renderDock();
 })();

@@ -8,7 +8,7 @@
 }
 @* 兩步：先選目標、再寫方法。橫幅的按鈕從第一步開始；列上的按鈕目標已經確定，直接到第二步。切換由 try.js 處理 *@
 <dialog id="newAttemptDialog" class="try-dlg ev-dlg nw" aria-labelledby="nwTitle" data-show="@(Model.OpenModal == OpenModal.NewTry ? "true" : "false")"
-        data-today="@Model.Today.ToString("yyyy-MM-dd")" data-goal="@form.GoalId">
+        data-today="@Model.Today.ToString("yyyy-MM-dd")" data-goal="@form.GoalId" data-idea-text="@form.AttemptContent">
     <div class="dh">
         @Html.Partial("_Ring", new RingViewModel { Status = AttemptStatus.NotStarted, Width = 68, Face = MonsterFace.Watching }, new ViewDataDictionary())
         <div class="dh-text">

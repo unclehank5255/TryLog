@@ -22,7 +22,7 @@ namespace TryLog.Controllers
     public class TryController : AppController
     {
         /// <summary>Try 頁：統計卡和每個目標目前的方法。</summary>
-        public async Task<ActionResult> Index(int? newTryGoalId, int? openGoalId)
+        public async Task<ActionResult> Index(int? newTryGoalId, int? openGoalId, string idea)
         {
             TryIndexViewModel model = await new TryPageService(db).BuildIndexAsync(CurrentUser, DateTime.UtcNow);
             if (newTryGoalId != null
@@ -30,6 +30,7 @@ namespace TryLog.Controllers
             {
                 model.OpenModal = OpenModal.NewTry;              // 告訴畫面：打開新方法視窗
                 model.NewAttempt.GoalId = newTryGoalId.Value;    // 預先選好剛剛評估的那個目標
+                model.NewAttempt.AttemptContent = idea;          // Goal 引導挑的那一句，可以再改
             }
             // 列表只有本人、沒封存、有目前方法的目標；不在裡面就當沒帶參數，照常顯示
             if (openGoalId != null && model.Attempts.Any(a => a.GoalId == openGoalId.Value))

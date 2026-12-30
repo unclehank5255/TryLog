@@ -5,13 +5,11 @@ using TryLog.Models;
 namespace TryLog.ViewModels.Goals
 {
     /// <summary>
-    /// Goal 頁整頁的資料：招呼、正在看的那一週、每個目標一列，加上新增目標的表單。
+    /// Goal 頁整頁的資料：橫幅、正在看的那一週、每個目標一列，加上新增目標的表單。
     /// 數字都在後端算好，畫面只負責顯示。
     /// </summary>
     public class GoalIndexViewModel
     {
-        public string Greeting { get; set; }
-        public string UserName { get; set; }
         public DateTime Today { get; set; }
         public DateTime WeekStart { get; set; }
 
@@ -20,8 +18,11 @@ namespace TryLog.ViewModels.Goals
 
         public List<GoalRowViewModel> Goals { get; set; }
 
-        /// <summary>橫幅裡的今天卡和本週卡。</summary>
+        /// <summary>最上面的橫幅。</summary>
         public GoalHeroViewModel Hero { get; set; }
+
+        /// <summary>表格右上角要不要放換週的按鈕；引導時不放，除非有目標上週就開始了，要能補記。</summary>
+        public bool ShowWeekNav { get; set; }
 
         /// <summary>表格上方的心情列，正在看的那一週每天一格。</summary>
         public List<MoodDayViewModel> Moods { get; set; }
@@ -78,6 +79,12 @@ namespace TryLog.ViewModels.Goals
         public int WeekTarget { get; set; }
         public int ReachedWeekCount { get; set; }
         public AttemptStatus AttemptStatus { get; set; }
+
+        /// <summary>還在引導第 2 步（一個方法都沒試過），改放明顯的「加入方法」按鈕。</summary>
+        public bool IsAddingFirstMethod { get; set; }
+
+        /// <summary>方法今天才開始，還沒有紀錄可以數。</summary>
+        public bool IsAttemptFirstDay { get; set; }
         public string AttemptContent { get; set; }
         public int AttemptDone { get; set; }
         public int AttemptMissed { get; set; }
@@ -133,77 +140,6 @@ namespace TryLog.ViewModels.Goals
 
         /// <summary>超過補記範圍（比前天更早）。</summary>
         public bool IsTooOld { get; set; }
-    }
-
-    /// <summary>
-    /// 今天卡和本週卡的數字。今天卡永遠是今天；本週卡跟著正在看的那一週。
-    /// 完成率的分母不算跳過和沒排的日子，打卡後整塊由後端重算再換掉。
-    /// </summary>
-    public class GoalHeroViewModel
-    {
-        public DateTime Today { get; set; }
-        public int TodayDone { get; set; }
-        public int TodayMissed { get; set; }
-        public int TodaySkipped { get; set; }
-
-        /// <summary>今天有排、還沒記的目標數。</summary>
-        public int TodayLeft { get; set; }
-
-        /// <summary>今天的完成率：做到 ÷（做到＋沒做到＋還沒記）。</summary>
-        public int TodayPercent { get; set; }
-
-        /// <summary>上週同一天的完成率；那天沒有要做的目標就是 null（不顯示）。</summary>
-        public int? LastWeekSameDayPercent { get; set; }
-
-        /// <summary>今天還沒記、有設提醒的目標，照時間排。哪個算「已過」由前端照時鐘決定。</summary>
-        public List<ReminderViewModel> Reminders { get; set; }
-
-        /// <summary>產生畫面時，使用者時區的現在是當天第幾分鐘，前端用來接著算時間。</summary>
-        public int NowMinutes { get; set; }
-
-        /// <summary>「本週」或「上週」。</summary>
-        public string WeekLabel { get; set; }
-        public DateTime WeekStart { get; set; }
-        public bool IsPreviousWeek { get; set; }
-
-        /// <summary>這週有要做的目標數，和其中已達標的數目。</summary>
-        public int WeekGoalCount { get; set; }
-        public int ReachedGoalCount { get; set; }
-
-        public List<WeekBarViewModel> Bars { get; set; }
-
-        /// <summary>本週含今天還剩幾天；看上週時是 0。</summary>
-        public int DaysLeft { get; set; }
-
-        /// <summary>本週卡「已達標」圓環的長度（0～100）。</summary>
-        public int WeekRingPercent
-        {
-            get { return WeekGoalCount == 0 ? 0 : ReachedGoalCount * 100 / WeekGoalCount; }
-        }
-    }
-
-    /// <summary>
-    /// 本週卡的一根長條：那天所有目標的完成率。
-    /// </summary>
-    public class WeekBarViewModel
-    {
-        public DateTime Date { get; set; }
-        public bool IsToday { get; set; }
-        public bool IsFuture { get; set; }
-        public int Percent { get; set; }
-
-        /// <summary>那天有目標「沒排但做了」，長條上方加一個 ✓。</summary>
-        public bool HasExtra { get; set; }
-    }
-
-    /// <summary>
-    /// 今天卡下方的鈴鐺：還沒記的目標和它的提醒時間。
-    /// </summary>
-    public class ReminderViewModel
-    {
-        public int GoalId { get; set; }
-        public string GoalName { get; set; }
-        public TimeSpan Time { get; set; }
     }
 
     /// <summary>

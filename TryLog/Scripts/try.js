@@ -60,7 +60,9 @@
     var hasErrors = dialog.dataset.show === 'true' && !!form.querySelector('.field-validation-error');
     dialog.dataset.show = 'false';
     if (!hasErrors) {
-      what.value = '';
+      // 從 Goal 引導挑了一句過來的，只有第一次打開要帶入
+      what.value = (dialog.dataset.ideaText || '').slice(0, what.maxLength);
+      dialog.dataset.ideaText = '';
       form.querySelector('input[name="NewAttempt.AttemptDays"][value="7"]').checked = true;
       form.querySelectorAll('.error').forEach(function (e) { e.textContent = ''; });
     }
@@ -68,7 +70,13 @@
     if (btn) showWrite(btn, false); else showPick();
     dialog.showModal();
     dialog.scrollTop = 0;
-    if (btn) what.focus();
+    if (btn) { what.focus(); selectBlank(); }
+  }
+
+  // 選起第一個空格，直接打字就會蓋掉
+  function selectBlank() {
+    var at = what.value.indexOf('＿＿');
+    if (at >= 0) what.setSelectionRange(at, at + 2);
   }
 
   document.addEventListener('click', function (e) {
@@ -89,12 +97,10 @@
     }
     var idea = e.target.closest('[data-idea]');
     if (idea) {
-      // 放進輸入框，選起第一個空格，直接打字就會蓋掉
       what.value = idea.dataset.idea;
       render();
       what.focus();
-      var at = what.value.indexOf('＿＿');
-      what.setSelectionRange(at, at + 2);
+      selectBlank();
     }
   });
   what.addEventListener('input', render);
@@ -326,6 +332,7 @@
     if (url.searchParams.has('openGoalId') || url.searchParams.has('newTryGoalId')) {
       url.searchParams.delete('openGoalId');
       url.searchParams.delete('newTryGoalId');
+      url.searchParams.delete('idea');
       history.replaceState(history.state, '', url.pathname + url.search + url.hash);
     }
   }

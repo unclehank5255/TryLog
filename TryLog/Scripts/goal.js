@@ -117,8 +117,11 @@
     $('goalName').focus();
   }
 
-  document.querySelectorAll('[data-new-goal]').forEach(function (button) {
-    button.addEventListener('click', function () { open(button.dataset); });
+  // 打卡後橫幅整塊會換掉，所以掛在 document 上
+  document.addEventListener('click', function (e) {
+    var button = e.target.closest('[data-new-goal]');
+    if (button) open(button.dataset);
+    if (e.target.closest('[data-open-archived]')) $('archivedDialog').showModal();
   });
   $('daysMinus').addEventListener('click', function () { step(-1); });
   $('daysPlus').addEventListener('click', function () { step(1); });
@@ -189,11 +192,6 @@
   $('sortMenu').addEventListener('click', function (e) {
     var b = e.target.closest('[data-sort]');
     if (b && b.getAttribute('aria-checked') !== 'true') submitAction('sort', null, b.dataset.sort);
-  });
-
-  $('openArchived').addEventListener('click', function () {
-    $('splitMenu').hidden = true;
-    $('archivedDialog').showModal();
   });
 
   $('archivedDialog').addEventListener('click', function (e) {

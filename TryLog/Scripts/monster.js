@@ -15,10 +15,25 @@
     if (say) say.textContent = lines[Math.floor(Math.random() * lines.length)];
   });
 
+  // 說的是數據時有好幾塊，一次顯示一塊
+  function showFact(facts, index) {
+    facts.forEach(function (fact, i) { fact.hidden = i !== index; });
+  }
+  document.querySelectorAll('[data-monster-box]').forEach(function (box) {
+    var facts = box.querySelectorAll('[data-fact]');
+    if (facts.length) showFact(facts, Math.floor(Math.random() * facts.length));
+  });
+
   // 掛在 document 上：打卡後橫幅整塊換掉，新的那隻也要能戳
   document.addEventListener('click', function (e) {
     var monster = e.target.closest('button.mon[data-lines]');
-    var say = monster && sayBox(monster);
+    if (!monster) return;
+    var facts = Array.from(monster.closest('[data-monster-box]').querySelectorAll('[data-fact]'));
+    if (facts.length) {
+      showFact(facts, (facts.findIndex(function (fact) { return !fact.hidden; }) + 1) % facts.length);
+      return;
+    }
+    var say = sayBox(monster);
     if (!say) return;
     var lines = linesOf(monster);
     say.textContent = lines[(lines.indexOf(say.textContent) + 1) % lines.length];

@@ -1,13 +1,5 @@
-﻿/* 視窗外框、成績、週清單、每天一列：Try 的三個視窗和 Log 的詳細視窗共用；Trends 只用到心情的顏色。
+﻿/* 成績、週清單、每天一列：Try 的三個視窗和 Log 的詳細視窗共用；Trends 只用到心情的顏色。
    搭配 Views/Shared 的 _WeekList、_DayRows，和 Scripts/record-days.js。 */
-
-/* ---- 視窗外框和標題 ---- */
-.ev-dlg { width: min(500px, calc(100% - 32px)); padding: 24px 24px 20px; border-radius: 16px; background: var(--panel); max-width: none; }
-.dh { display: flex; align-items: flex-start; gap: 14px; }
-.dh-text { flex: 1; min-width: 0; padding-top: 8px; overflow-wrap: anywhere; }
-.kicker { color: var(--kicker); font-size: 13px; font-weight: 700; }
-.dh h3 { margin: 0; font-size: 20px; line-height: 1.4; }
-.dh .dlg-x { width: 36px; height: 36px; flex: none; background: light-dark(#F2F0EB, #3A3A3C); font-size: 18px; }
 
 /* ---- 成績 ---- */
 .score { margin-top: 18px; padding: 10px 18px; border-radius: 12px; background: var(--panel-box); }
