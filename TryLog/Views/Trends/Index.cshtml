@@ -1,4 +1,5 @@
 ﻿@using TryLog.Service
+@using TryLog.ViewModels
 @using TryLog.ViewModels.Trends
 @model TrendsIndexViewModel
 @{
@@ -46,83 +47,77 @@
         new[] { "「Be water, my friend.」", "李小龍" }
     };
     var quote = quotes[new Random().Next(quotes.Length)];
+
+    List<string> lines = isNewUser || isEmptyMonth ? new List<string> { "這裡還沒有東西。", "我先發呆。" }
+        : isFirstWeek ? new List<string> { "數字不會罵人。" }
+        : new List<string> { "來看看你這個月的變化。", "數字不會罵人。" };
 }
 @section Styles {
+    <link href="@Url.Asset("~/Content/hero.css")" rel="stylesheet">
     <link href="@Url.Asset("~/Content/record-days.css")" rel="stylesheet">
     <link href="@Url.Asset("~/Content/trends.css")" rel="stylesheet">
 }
 
-<div class="tr-head">
-    <div>
-        <h1><span class="dk">來看看你</span>這個月的變化</h1>
-        <p>@quote[0]<cite>— @quote[1]</cite></p>
-    </div>
-    <div class="month">
-        @if (Model.HasPreviousMonth)
-        {
-            <a class="mv" href="@monthUrl(Model.Month.AddMonths(-1))" aria-label="上個月">‹</a>
-        }
-        else
-        {
-            <span class="mv" title="再之前沒有資料" aria-hidden="true">‹</span>
-        }
-        <button type="button" class="mlabel" data-menu="monthMenu" aria-haspopup="dialog" aria-expanded="false" aria-label="選擇月份，現在是 @Model.Month.Year 年 @monthName">@Model.Month.Year 年 @monthName</button>
-        @if (Model.HasNextMonth)
-        {
-            <a class="mv" href="@monthUrl(Model.Month.AddMonths(1))" aria-label="下個月">›</a>
-        }
-        else
-        {
-            <span class="mv" title="還沒到的月份不能看" aria-hidden="true">›</span>
-        }
-
-        <div class="menu mpick" id="monthMenu" role="dialog" aria-label="選擇月份" data-year="@menuYear" hidden>
-            <div class="mp-head">
-                <button type="button" id="mpPrev" aria-label="上一年">‹</button>
-                <b id="mpYear" aria-live="polite">@menuYear</b>
-                <button type="button" id="mpNext" aria-label="下一年">›</button>
+<header class="hero tr-hero" data-monster-box>
+    @Html.Partial("_HeroMonster", new MonsterViewModel { Face = isNewUser || isEmptyMonth ? MonsterFace.Blank : MonsterFace.Scholar, Width = 196, Lines = lines })
+    <div class="hero-in">
+        <div class="hero-text">
+            <div class="hero-say"><span data-say aria-live="polite">@lines[0]</span></div>
+            <h1>Trends 趨勢</h1>
+            <p class="dk">@Quote(quote)</p>
+            <div class="mo">@ExportButton(isNewUser ? null : exportUrl, true)</div>
+        </div>
+        <div class="tr-tools">
+            <div class="month">
+                @if (Model.HasPreviousMonth && !isNewUser)
+                {
+                    <a class="mv" href="@monthUrl(Model.Month.AddMonths(-1))" aria-label="上個月">‹</a>
+                }
+                else
+                {
+                    <span class="mv" title="再之前沒有資料" aria-hidden="true">‹</span>
+                }
+                <button type="button" class="mlabel" data-menu="monthMenu" data-menu-align="end" aria-haspopup="dialog" aria-expanded="false" aria-label="選擇月份，現在是 @Model.Month.Year 年 @monthName" disabled="@isNewUser">@Model.Month.Year 年 @monthName</button>
+                @if (Model.HasNextMonth && !isNewUser)
+                {
+                    <a class="mv" href="@monthUrl(Model.Month.AddMonths(1))" aria-label="下個月">›</a>
+                }
+                else
+                {
+                    <span class="mv" title="還沒到的月份不能看" aria-hidden="true">›</span>
+                }
             </div>
-            @for (int y = Model.FirstMonth.Year; y <= Model.LastMonth.Year; y++)
-            {
-                <div class="mp-grid" data-year="@y" hidden="@(y != menuYear)">
-                    @for (int m = 1; m <= 12; m++)
-                    {
-                        var date = new DateTime(y, m, 1);
-                        if (date < Model.FirstMonth || date > Model.LastMonth)
-                        {
-                            <span>@m 月</span>
-                        }
-                        else
-                        {
-                            <a href="@monthUrl(date)" class="@(date == Model.Month ? "on" : null)" aria-current="@(date == Model.Month ? "page" : null)">@m 月</a>
-                        }
-                    }
-                </div>
-            }
-            <p class="mp-note">@(isNewUser ? "還沒有打卡紀錄" : "第一個目標在 " + Model.FirstMonth.Year + " 年 " + Model.FirstMonth.Month + " 月開始，之前沒有資料")</p>
+            <div class="dk">@ExportButton(isNewUser ? null : exportUrl, false)</div>
+            <p class="mo">@Quote(quote)</p>
         </div>
     </div>
-    @* 匯出：電腦是按鈕，手機收進右上角「⋯」；沒有東西可以匯出就不能按 *@
-    @if (Model.CanExport)
-    {
-        <a class="btn tr-export" href="@exportUrl" target="_blank" rel="noopener">匯出總覽</a>
-    }
-    else
-    {
-        <button type="button" class="btn tr-export" disabled>匯出總覽</button>
-    }
-    <button type="button" class="tr-more" data-menu="trendsMenu" data-menu-align="end" aria-haspopup="menu" aria-expanded="false" aria-label="更多選項"><svg class="ic" aria-hidden="true"><use href="#i-dots" /></svg></button>
-</div>
+</header>
 
-<div class="menu" id="trendsMenu" role="menu" hidden>
-    @if (Model.CanExport)
+@* 橫幅會裁掉超出去的東西，所以選單放在外面，位置由 app.js 算 *@
+<div class="menu mpick" id="monthMenu" role="dialog" aria-label="選擇月份" data-year="@menuYear" hidden>
+    <div class="mp-head">
+        <button type="button" id="mpPrev" aria-label="上一年">‹</button>
+        <b id="mpYear" aria-live="polite">@menuYear</b>
+        <button type="button" id="mpNext" aria-label="下一年">›</button>
+    </div>
+    @for (int y = Model.FirstMonth.Year; y <= Model.LastMonth.Year; y++)
     {
-        <a role="menuitem" href="@exportUrl" target="_blank" rel="noopener">匯出總覽</a>
+        <div class="mp-grid" data-year="@y" hidden="@(y != menuYear)">
+            @for (int m = 1; m <= 12; m++)
+            {
+                var date = new DateTime(y, m, 1);
+                if (date < Model.FirstMonth || date > Model.LastMonth)
+                {
+                    <span>@m 月</span>
+                }
+                else
+                {
+                    <a href="@monthUrl(date)" class="@(date == Model.Month ? "on" : null)" aria-current="@(date == Model.Month ? "page" : null)">@m 月</a>
+                }
+            }
+        </div>
     }
-    else
-    {
-        <button type="button" role="menuitem" disabled>匯出總覽</button>
-    }
+    <p class="mp-note">@(isNewUser ? "還沒有打卡紀錄" : "第一個目標在 " + Model.FirstMonth.Year + " 年 " + Model.FirstMonth.Month + " 月開始，之前沒有資料")</p>
 </div>
 
 @if (isNewUser)
@@ -130,7 +125,13 @@
     <div class="tr-note">@LockIcon()<span>還沒有打卡紀錄。開始打卡後，這些圖會一張一張出現。</span></div>
 }
 
-<div class="tr-grid">
+@* 只有手機看得到：一次看一邊，由 trends.js 切換 *@
+<div class="ttab mo" role="group" aria-label="看哪一段">
+    <button type="button" class="on" data-tab="month" aria-pressed="true">@monthName</button>
+    <button type="button" data-tab="rule" aria-pressed="false">你的規律</button>
+</div>
+
+<div class="tr-grid" data-half="month">
     <section class="card">
         <h2>@(monthName)做得怎樣@(RefTag(showCards && Model.UsedDayCount < 14))</h2>
         @if (isNewUser)
@@ -171,7 +172,7 @@
                     <div class="c" aria-hidden="true"><b class="@(hasResult ? null : "muted")">@(hasResult ? Model.Percent + "%" : "—")</b><span>完成率</span></div>
                 </div>
                 <div>
-                    <div class="hero sm">
+                    <div class="num sm">
                         @if (hasResult)
                         {
                             <b>@Model.DoneCount</b><span>／ @Model.TargetCount 天</span>
@@ -216,7 +217,7 @@
         else
         {
             <p class="q">有幾週做到目標設定的天數</p>
-            <div class="hero">
+            <div class="num">
                 @if (Model.FinishedWeekCount > 0)
                 {
                     <b>@Model.ReachedWeekCount</b><span>／ @Model.FinishedWeekCount 週</span>
@@ -321,6 +322,33 @@
 
 @section Scripts {
     <script src="@Url.Asset("~/Scripts/trends.js")"></script>
+}
+
+@helper Quote(string[] quote)
+{
+    @:@quote[0]<cite>— @quote[1]</cite>
+}
+
+@* 電腦是膠囊，手機是有圖示的文字；url 是 null 就不能按 *@
+@helper ExportButton(string url, bool hasIcon)
+{
+    if (url == null)
+    {
+        <button type="button" class="tr-export" disabled>@ExportText(hasIcon)</button>
+    }
+    else
+    {
+        <a class="tr-export" href="@url" target="_blank" rel="noopener">@ExportText(hasIcon)</a>
+    }
+}
+
+@helper ExportText(bool hasIcon)
+{
+    if (hasIcon)
+    {
+        <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 4 V15 M7 10.5 L12 15.5 L17 10.5 M5 20 H19" /></svg>
+    }
+    @:匯出總覽
 }
 
 @helper LockIcon()

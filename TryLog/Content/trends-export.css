@@ -4,7 +4,7 @@
 * { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
 
 h2 { margin: 26px 0 4px; break-after: avoid; }
-h2::before { content: ""; width: 10px; height: 10px; display: inline-block; margin-right: 10px; border-radius: 50%; background: #3b78c9; vertical-align: 3px; }
+h2::before { content: ""; width: 10px; height: 10px; display: inline-block; margin-right: 10px; border-radius: 50%; background: #F08A00; vertical-align: 3px; }
 .days-head h2 { margin: 0; }
 .hint { font-size: 13px; line-height: 1.75; }
 .nb { white-space: nowrap; }
@@ -12,15 +12,15 @@ h2::before { content: ""; width: 10px; height: 10px; display: inline-block; marg
 /* ---- 每週成績 ---- */
 .mt th, .mt td { padding: 9px 4px; font-size: 13px; }
 .mt tr { break-inside: avoid; }
-.mt thead th { background: #eef2f8; color: #44546a; font-size: 11.5px; }
+.mt thead th { background: #F0EDE7; color: #5F5A54; font-size: 11.5px; }
 .mt td b { font-size: inherit; }
-.mt .gn, .dt .gn { width: 142px; box-sizing: border-box; padding-left: 10px; padding-right: 6px; background: #f6f8fb; color: #1d1d1f; text-align: left; overflow-wrap: anywhere; }
+.mt .gn, .dt .gn { width: 142px; box-sizing: border-box; padding-left: 10px; padding-right: 6px; background: #F8F6F2; color: #1d1d1f; text-align: left; overflow-wrap: anywhere; }
 .gn small { display: block; color: #636368; font-size: 11.5px; font-weight: 400; }
-.mt .cur { background: #f7f7f7; color: #636368; }
-.mt thead .cur { background: #eef2f8; color: #44546a; }
+.mt .cur { background: #F8F6F2; color: #636368; }
+.mt thead .cur { background: #F0EDE7; color: #5F5A54; }
 /* 黑白印看不出綠色，所以達標同時加粗 */
 .mt .hit { color: #1b6e36; font-weight: 700; }
-.mt .sum th, .mt .sum td { border-top: 2px solid #999; background: #eef2f8; }
+.mt .sum th, .mt .sum td { border-top: 2px solid #999; background: #F0EDE7; }
 
 /* ---- 你的規律 ---- */
 .ins-head { break-after: avoid; }
@@ -34,6 +34,15 @@ h2::before { content: ""; width: 10px; height: 10px; display: inline-block; marg
 .days .b { padding: 16px 0; }
 .wk { break-inside: avoid; }
 .dt { margin-bottom: 8px; }
-.dt thead th { background: #eef2f8; color: #44546a; }
+.dt thead th { background: #F0EDE7; color: #5F5A54; }
 .dt .mk { font-size: 15px; font-weight: 700; }
 .dt .skip { color: #666; }
+
+/* 只在列印時：第 1 頁間距縮一點，四段規律和匯出日期才放得進同一頁 */
+@media print {
+  .head { padding-bottom: 16px; }
+  h2 { margin-top: 16px; }
+  .mt th, .mt td { padding: 6px 4px; }
+  .in { padding: 6px 0; }
+  .end { margin-top: 8px; }
+}

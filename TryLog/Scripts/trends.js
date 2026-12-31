@@ -172,12 +172,17 @@
   });
 })();
 
-// 手機「⋯」選單的匯出會開新分頁，回來時選單不要還開著。
+// 手機分成兩格：選的那個月、你的規律。藏起來的那一格由 trends.css 決定，電腦兩格都看得到。
 (function () {
-  var link = document.querySelector('#trendsMenu a');
-  if (!link) return;
-  link.addEventListener('click', function () {
-    document.getElementById('trendsMenu').hidden = true;
-    document.querySelector('[data-menu="trendsMenu"]').setAttribute('aria-expanded', 'false');
+  var grid = document.querySelector('.tr-grid');
+  var tabs = Array.prototype.slice.call(document.querySelectorAll('.ttab button'));
+  tabs.forEach(function (tab) {
+    tab.addEventListener('click', function () {
+      grid.dataset.half = tab.dataset.tab;
+      tabs.forEach(function (t) {
+        t.classList.toggle('on', t === tab);
+        t.setAttribute('aria-pressed', t === tab);
+      });
+    });
   });
 })();

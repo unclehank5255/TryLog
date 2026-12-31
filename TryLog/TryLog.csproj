@@ -266,6 +266,7 @@
     <Compile Include="ViewModels\Settings\UserNameForm.cs" />
     <Compile Include="ViewModels\trends\TrendsDayGoalViewModel.cs" />
     <Compile Include="ViewModels\trends\TrendsDayViewModel.cs" />
+    <Compile Include="ViewModels\trends\TrendsComparisonViewModel.cs" />
     <Compile Include="ViewModels\trends\TrendsExperimentAttemptViewModel.cs" />
     <Compile Include="ViewModels\trends\TrendsExperimentGoalViewModel.cs" />
     <Compile Include="ViewModels\trends\TrendsExperimentInsightViewModel.cs" />
