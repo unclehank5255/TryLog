@@ -8,6 +8,8 @@
   --success: #1E7A49;
   --btn: #6F4A2F;
   --btn-hover: #5E3E27;
+  --mon-body: light-dark(#3A3530, #786D61);
+  --mon-ear: light-dark(#8A7F72, #B3A797);
 }
 
 * { box-sizing: border-box; margin: 0; padding: 0; }
@@ -31,7 +33,8 @@ body {
 .logo .word { font-family: "DM Sans", "Noto Sans TC", sans-serif; font-size: 26px; font-weight: 700; letter-spacing: -0.02em; }
 .nav-links { display: flex; align-items: center; gap: 24px; }
 .nav-links a { color: var(--sub); text-decoration: none; font-size: 14px; }
-.nav-links a:hover { color: var(--text); }
+.nav-links a { white-space: nowrap; }
+.nav-links a:is(:hover, .active) { color: var(--text); }
 .gh { display: flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid var(--line); border-radius: 999px; background: var(--card); }
 .gh svg { width: 16px; height: 16px; }
 
@@ -82,12 +85,14 @@ html { scrollbar-gutter: stable; }
   border: none;
   border-radius: 10px;
   background-color: var(--btn);
+  /* 第一層讓磚塊縫從文字後面淡掉，字才不會被線切過去 */
   background-image:
+    linear-gradient(90deg, transparent 14%, var(--btn) 32%, var(--btn) 68%, transparent 86%),
     linear-gradient(90deg, rgba(225, 218, 210, .55) 0 2.5px, transparent 2.5px),
     linear-gradient(rgba(225, 218, 210, .55) 0 2.5px, transparent 2.5px),
     linear-gradient(rgba(255, 236, 214, .10), rgba(40, 22, 10, .12));
-  background-size: 52px 100%, 100% 25px, 52px 25px;
-  background-position: -2px 0, 0 -2px, -2px -2px;
+  background-size: 100% 100%, 52px 100%, 100% 25px, 52px 25px;
+  background-position: 0 0, -2px 0, 0 -2px, -2px -2px;
   box-shadow: inset 0 0 0 1px rgba(40, 22, 10, .35), 0 2px 0 #4A2C1A, 0 6px 14px rgba(92, 61, 39, .25);
   color: #FFF7EE;
   font-size: 16px;
@@ -97,13 +102,31 @@ html { scrollbar-gutter: stable; }
   cursor: pointer;
   transition: background-color .15s, transform .1s, box-shadow .1s;
 }
-.btn:hover { background-color: var(--btn-hover); }
+.btn:hover { --btn: var(--btn-hover); }
 .btn:active { transform: translateY(2px); box-shadow: inset 0 0 0 1px rgba(40, 22, 10, .35), 0 0 0 #4A2C1A, 0 3px 8px rgba(92, 61, 39, .2); }
 .btn.ghost-btn { height: auto; padding: 12px; background: var(--card); background-image: none; box-shadow: none; text-shadow: none; color: var(--text); border: 1px solid var(--line); font-weight: 500; letter-spacing: 0; }
 
 .btn:disabled { opacity: .65; cursor: default; pointer-events: none; }
 /* 送到後端後，Google 按鈕也不能再按 */
 .is-busy .google-btn { opacity: .5; pointer-events: none; }
+
+/* ---- 擺爛獸吃餅乾：從卡片右邊伸進來，超出卡片的部分不顯示；位置由 cookie.js 算 ---- */
+.card { overflow: hidden; }
+.cookie { position: relative; }
+.eater { position: absolute; left: 0; top: -64px; visibility: hidden; pointer-events: none; transform-origin: 100% 50%; transition: transform .16s cubic-bezier(.3, .1, .3, 1); }
+.eater svg { display: block; overflow: visible; }
+.jaw { transform-origin: 128px 118px; transition: transform .11s ease-in; }
+.eater [data-oops], .eater.is-oops [data-normal] { display: none; }
+.eater.is-oops [data-oops] { display: inline; }
+.is-eating .eater { visibility: visible; }
+.is-eating .btn:disabled { opacity: 1; }
+.crumbs { position: absolute; left: 0; top: 0; opacity: 0; }
+.crumbs i { position: absolute; left: 22px; top: 58px; width: 9px; height: 9px; border-radius: 3px; background: #7A4E30; transform: rotate(20deg); }
+.crumbs i:nth-child(2) { left: 38px; top: 64px; width: 6px; height: 6px; background: #5C3A25; transform: rotate(50deg); }
+.crumbs i:nth-child(3) { left: 8px; top: 66px; width: 5px; height: 5px; background: #8B5E3C; transform: rotate(10deg); }
+.crumbs i:nth-child(4) { left: 54px; top: 60px; width: 5px; height: 5px; transform: rotate(70deg); }
+.cookie-say { position: absolute; z-index: 1; left: 0; top: 4px; padding: 9px 14px; border-radius: 13px; background: #F2EEE7; font-size: 15px; font-weight: 600; line-height: 1.45; white-space: nowrap; opacity: 0; transition: opacity .2s; pointer-events: none; }
+.cookie-say.no { left: 50%; top: 61px; padding: 5px 14px; transform: translateX(-50%); }
 
 .btn-as-link { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 
@@ -151,10 +174,12 @@ dialog::backdrop { background: rgba(28, 28, 30, 0.35); }
 
 @media (max-width: 860px) {
   .navbar { padding: 20px 24px; }
-  .main { flex-direction: column; align-items: center; padding: 0 24px; gap: 40px; }
-  .intro h1 { font-size: 34px; }
-  .mini-try { left: 40px; }
-  .card { width: 100%; }
+  /* 手機：標題 → 表單，斜卡片不顯示 */
+  .main { flex-direction: column; align-items: stretch; margin: 8px auto 24px; padding: 0 16px; gap: 18px; }
+  .intro h1 { font-size: 32px; margin-bottom: 10px; }
+  .intro .lead { margin-bottom: 0; font-size: 16px; }
+  .preview { display: none; }
+  .card { width: 100%; padding: 24px 20px; }
 }
 
 @media (max-width: 500px) {
@@ -162,8 +187,12 @@ dialog::backdrop { background: rgba(28, 28, 30, 0.35); }
   .nav-links { gap: 16px; }
   .gh { padding: 7px; }
   .gh-text { display: none; }
-  .main { padding: 0 16px; }
-  .preview { width: 100%; }
-  .mini-goal { width: 90%; }
-  .mini-try { width: 82%; left: 16%; }
+}
+
+@media (pointer: coarse) {
+  /* 手指按得到的最小高度；小於 16px 時，iPhone 點輸入框會自動放大整頁 */
+  .tabs a { min-height: 44px; display: grid; place-items: center; }
+  .nav-links a:not(.gh) { padding: 12px 0; }
+  .gh { min-width: 44px; min-height: 44px; justify-content: center; }
+  .field input { min-height: 44px; font-size: 16px; }
 }

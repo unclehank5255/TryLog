@@ -4,6 +4,24 @@
     Layout = "~/Views/Shared/_AccountLayout.cshtml";
     string problem = ViewBag.Problem as string;
 }
+@section Styles {
+    <link href="@Url.Asset("~/Content/register.css")" rel="stylesheet">
+}
+@section Lead {
+    <p class="lead has-more">
+        養成習慣總是半途而廢？<br>
+        每次只試一個方法，幾週後回頭看它有沒有用。
+    </p>
+    <a href="#why" class="more">為什麼打卡還不夠？↓</a>
+}
+@helper Attempt(string number, bool isUseful, string name, int percent, string count, string plus, string minus)
+{
+    <div class="paper-row">
+        <div class="paper-name"><b>@number　@name</b><b class="@(isUseful ? "ok" : "no")">@(isUseful ? "✓ 有用" : "× 沒用")</b></div>
+        <small>完成率 <b>@percent%（@count）</b></small>
+        <div class="paper-two"><div><b>Plus</b><br>@plus</div><div><b>Minus</b><br>@minus</div></div>
+    </div>
+}
 
 <div class="tabs">
     <a href="@Url.Action("Register", "Account")" class="active" aria-current="page">註冊</a>
@@ -19,7 +37,7 @@ else if (problem == "pending")
     <div class="msg warn">這個 Email 正在等待驗證，請到信箱點驗證信裡的連結。</div>
 }
 
-@using (Html.BeginForm("Register", "Account", FormMethod.Post, new { novalidate = "novalidate", data_submit_once = "" }))
+@using (Html.BeginForm("Register", "Account", FormMethod.Post, new { novalidate = "novalidate", data_submit_once = "", data_cookie = problem != null || !ViewData.ModelState.IsValid ? "failed" : "" }))
 {
     @Html.AntiForgeryToken()
     @Html.HiddenFor(m => m.TimeZone, new { id = "TimeZone" })
@@ -44,7 +62,10 @@ else if (problem == "pending")
         <label>@Html.CheckBoxFor(m => m.Agree, new { id = "Agree" })我已閱讀並同意</label><button type="button" class="linkish" data-open-terms>服務條款與隱私權政策</button>
         @Html.ValidationMessageFor(m => m.Agree, null, new { @class = "field-error" })
     </div>
-    <button type="submit" class="btn">開始第一個實驗</button>
+    <div class="cookie">
+        <button type="submit" class="btn">開始第一個實驗</button>
+        @Html.Partial("_CookieMonster", "好吃。註冊中…")
+    </div>
 }
 
 <div class="divider">或</div>
@@ -52,6 +73,93 @@ else if (problem == "pending")
 @Html.Partial("_GoogleButton")
 
 @Html.Partial("_TermsDialog")
+
+@section More {
+    <section class="why" id="why">
+        <h2>打卡只告訴你有沒有做到，<br>沒告訴你<span class="mark">為什麼</span>。</h2>
+        <p class="why-sub">範例：同一個人想早起，同樣的兩週。</p>
+        <div class="cmp">
+            <div class="cmp-l">
+                <h3>只有打卡</h3>
+                <div class="checks" role="img" aria-label="第一週做到 2 天，第二週做到 5 天">
+                    @foreach (char day in "10100001101110")
+                    {
+                        <i class="@(day == '1' ? "yes" : null)">@(day == '1' ? "✓" : "×")</i>
+                    }
+                </div>
+                <p class="why-end">第二週變好了，但為什麼？<br>看不出來，下次卡住還是不知道怎麼辦。</p>
+            </div>
+            <div class="cmp-r">
+                <h3>用 TryLog，一次試一個方法</h3>
+                <div class="tried">
+                    <svg width="80" height="80" viewBox="0 0 46 46" aria-hidden="true"><path d="M38.16 29.37 A17 17 0 0 1 29.93 38.24" class="yes" /><path d="M28.85 38.73 A17 17 0 0 1 16.75 39.03" stroke="#EDC3B6" /><path d="M15.64 38.60 A17 17 0 0 1 6.97 30.15" class="yes" /><path d="M6.51 29.05 A17 17 0 0 1 6.51 16.95" stroke="#EDC3B6" /><path d="M6.97 15.85 A17 17 0 0 1 15.64 7.40" stroke="#EDC3B6" /><path d="M16.75 6.97 A17 17 0 0 1 28.85 7.27" stroke="#EDC3B6" /><path d="M29.93 7.76 A17 17 0 0 1 38.16 16.63" stroke="#EDC3B6" /><circle cx="39.4" cy="23" r="3.6" fill="#F08A00" /></svg>
+                    <div><small>第 1 週・沒用</small><b>手機放床邊當鬧鐘</b><span>7 天做到 2 天，按掉又繼續睡</span></div>
+                </div>
+                <div class="tried">
+                    <svg width="80" height="80" viewBox="0 0 46 46" aria-hidden="true"><path d="M39.39 23.59 A17 17 0 0 1 33.46 35.91" class="yes" /><path d="M32.53 36.65 A17 17 0 0 1 19.20 39.70" class="yes" /><path d="M18.04 39.43 A17 17 0 0 1 7.35 30.91" stroke="#EDC3B6" /><path d="M6.84 29.84 A17 17 0 0 1 6.84 16.16" class="yes" /><path d="M7.35 15.09 A17 17 0 0 1 18.04 6.57" class="yes" /><path d="M19.20 6.30 A17 17 0 0 1 32.53 9.35" class="yes" /><path d="M33.46 10.09 A17 17 0 0 1 39.39 22.41" stroke="#EDC3B6" /></svg>
+                    <div><small>第 2 週・有用</small><b>鬧鐘放門口</b><span>7 天做到 5 天，得下床才能關</span></div>
+                </div>
+                <p class="why-end">因為換了方法。<br>原因留著，下次卡住就知道從哪裡改。</p>
+            </div>
+            <a class="more cmp-more" href="#export">除了找原因，還能做什麼？↓</a>
+        </div>
+
+        <div class="export" id="export">
+            <h2>記下來的，<br>都能<span class="mark">匯出</span>帶走。</h2>
+            <p class="why-sub">印出來，或存成 PDF。留給自己回顧，或拿給醫生、教練看。</p>
+            <div class="papers">
+                <div>
+                    <h3>一個目標的完整紀錄</h3>
+                    <p>試過哪些方法、有沒有用、每天的打卡和心得</p>
+                    <div class="paper">
+                        <div class="paper-head">
+                            <div><b class="paper-title">早起</b><small>每天・從 2026/12/7 開始</small></div>
+                            <div><b>最好的一次</b><strong>71<span> %</span></strong><small>鬧鐘放門口</small></div>
+                        </div>
+                        @Attempt("第 1 次", false, "手機放床邊當鬧鐘", 29, "2 ÷ 7 天", "不用另外買鬧鐘", "按掉又繼續睡")
+                        @Attempt("第 2 次", true, "鬧鐘放門口", 71, "5 ÷ 7 天", "得下床才能關", "假日還是會賴床")
+                        <table>
+                            <tr>
+                                @for (int i = 0; i < 7; i++)
+                                {
+                                    bool isDone = i == 0 || i == 2;
+                                    <td><small>@(i + 7)</small><b class="@(isDone ? "ok" : "no")">@(isDone ? "✓" : "×")</b></td>
+                                }
+                            </tr>
+                        </table>
+                        <div class="paper-note"><small>12/8</small>按掉鬧鐘，又睡了一小時</div>
+                    </div>
+                </div>
+                <div>
+                    <h3>一個月的總覽</h3>
+                    <p>每個目標的成績，和你自己的規律</p>
+                    <div class="paper">
+                        <div class="paper-head">
+                            <div><b class="paper-title">2026 年 12 月</b><small>2 個目標・已結束的 2 週</small></div>
+                            <div><b>完成率</b><strong>60<span> %</span></strong><small>做到 12 ÷ 應該做 20 天</small></div>
+                        </div>
+                        <h4>每週成績</h4>
+                        <table>
+                            <tr><th>目標</th><th class="light">12/7～13</th><th class="light">12/14～20</th><th class="light">完成率</th></tr>
+                            <tr><th>早起</th><td>2／7</td><td>5／7</td><td>50%</td></tr>
+                            <tr><th>運動</th><td>2／3</td><td class="hit">3／3</td><td>83%</td></tr>
+                            <tr><th>合計</th><td>40%</td><td>80%</td><td>60%</td></tr>
+                        </table>
+                        <h4>你的規律</h4>
+                        <div class="paper-rule"><small>星期幾最容易失敗</small><b>週日</b>失敗最多</div>
+                        <div class="paper-rule"><small>心情和結果</small>心情不錯的日子，成功率 <b>80%</b> 比 <b>40%</b></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="start">
+            <b>你想先試哪個習慣？</b>
+            <a href="#UserName" class="btn btn-as-link">開始第一個實驗</a>
+            <a href="@Url.Action("About", "Home")">想知道方法怎麼來的？看關於頁</a>
+        </div>
+    </section>
+}
 
 @section Scripts {
     <script>

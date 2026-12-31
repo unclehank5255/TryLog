@@ -1,0 +1,48 @@
+﻿@model string
+@* 註冊、登入按鈕的動畫：擺爛獸從右邊伸進來把餅乾吃掉，由 cookie.js 控制。Model 是吃完後說的話 *@
+<div class="crumbs" data-crumbs aria-hidden="true"><i></i><i></i><i></i><i></i></div>
+<span class="cookie-say" data-cookie-say="@Model" role="status"></span>
+<div class="eater" data-eater aria-hidden="true">
+    <svg viewBox="0 -14 212 214" width="150" height="151" aria-hidden="true">
+        <path d="M124 170 Q124 60 160 34 Q196 44 224 66 L900 66 L900 182 L170 182 Z" fill="var(--mon-body)" />
+        <path d="M128 90 L104 112 Q100 121 106 130 L130 150 Z" fill="#A9553A" />
+        <g data-lo class="jaw">
+            <path d="M206 108 L122 122 L44 148 Q30 153 37 168 Q50 196 106 200 Q160 196 196 168 Z" fill="var(--mon-body)" />
+            <g fill="#FFFDF8" stroke="var(--mon-body)" stroke-width="2.5" stroke-linejoin="round">
+                <path d="M39.5 151 Q44.6 136.6 48 127 Q52.76 137.8 56.5 151 Z" />
+                <path d="M57.5 145 Q62.6 136.0 66 130 Q70.76 136.75 74.5 145 Z" />
+                <path d="M75.5 139 Q80.6 127.0 84 119 Q88.76 128.0 92.5 139 Z" />
+                <path d="M94.0 133 Q98.2 125.8 101 121 Q104.92 126.4 108.0 133 Z" />
+            </g>
+        </g>
+        <g data-up class="jaw">
+            <path d="M66 40 Q54 22 38 20 Q42 40 56 52 Z M158 32 Q166 12 184 6 Q184 28 176 44 Z" fill="var(--mon-ear)" />
+            <path d="M206 128 Q214 30 142 20 Q92 16 60 44 Q26 58 24 82 Q23 100 42 99 L124 114 Z" fill="var(--mon-body)" />
+            <path d="M104 24 Q106 8 98 2 Q116 6 119 20 Q125 10 135 8 Q129 16 131 24 Z" fill="var(--mon-body)" />
+            <g fill="#FFFDF8" stroke="var(--mon-body)" stroke-width="2.5" stroke-linejoin="round">
+                <path d="M29.5 97 Q34.6 113.2 38 124 Q42.76 111.85 46.5 97 Z" />
+                <path d="M47.5 100 Q52.6 110.2 56 117 Q60.76 109.35 64.5 100 Z" />
+                <path d="M65.0 104 Q70.4 118.4 74 128 Q79.04 117.2 83.0 104 Z" />
+                <path d="M84.0 107 Q88.8 116.0 92 122 Q96.48 115.25 100.0 107 Z" />
+                <path d="M101.0 110 Q105.2 120.2 108 127 Q111.92 119.35 115.0 110 Z" />
+            </g>
+            <path d="M30 76 Q34 71 39 73" fill="none" stroke="var(--mon-ear)" stroke-width="4" stroke-linecap="round" />
+            <g data-normal>
+                <circle cx="92" cy="56" r="21" fill="#FFFDF8" />
+                <circle cx="85.7" cy="61.9" r="8.5" fill="#F08A00" />
+                <circle cx="84.9" cy="62.3" r="3.8" fill="#1C1C1E" />
+                <circle cx="137" cy="54" r="24" fill="#FFFDF8" />
+                <circle cx="129.8" cy="60.7" r="9.5" fill="#F08A00" />
+                <circle cx="128.8" cy="61.2" r="4.3" fill="#1C1C1E" />
+            </g>
+            <g data-oops>
+                <circle cx="92" cy="56" r="22" fill="#FFFDF8" />
+                <circle cx="89" cy="58" r="6" fill="#F08A00" />
+                <circle cx="89" cy="58" r="2.6" fill="#1C1C1E" />
+                <circle cx="138" cy="53" r="25" fill="#FFFDF8" />
+                <circle cx="135" cy="55" r="6" fill="#F08A00" />
+                <circle cx="135" cy="55" r="2.6" fill="#1C1C1E" />
+            </g>
+        </g>
+    </svg>
+</div>

@@ -9,6 +9,8 @@
       if (!button) return;
       if (busy) button.dataset.label = button.textContent;
       button.disabled = busy;
+      // 擺爛獸正在吃按鈕，牠會自己說「註冊中」
+      if (busy && form.classList.contains('is-eating')) return;
       button.textContent = busy ? '處理中…' : button.dataset.label;
     });
   }

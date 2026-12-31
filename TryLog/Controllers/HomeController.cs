@@ -26,5 +26,12 @@ namespace TryLog.Controllers
             return View();
         }
 
+        /// <summary>擺爛獸的介紹頁：沒登入也能看。</summary>
+        [AllowAnonymous]
+        public ActionResult Monster()
+        {
+            return View();
+        }
+
     }
 }
