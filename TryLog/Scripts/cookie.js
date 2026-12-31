@@ -1,5 +1,6 @@
 ﻿// 註冊、登入：欄位都填好才讓擺爛獸把按鈕當餅乾吃掉；被後端退回時，重新載入後把餅乾吐回來。
 // 表單照原本的方式馬上送出，動畫在等回應的時候播，不會拖慢。
+// 按 Google：先聞一聞、咬一口（約 1 秒）才送出，因為一離開頁面就看不到了。
 (function () {
   var form = document.querySelector('form[data-cookie]'), EATEN = 'tl-cookie';
   var wasEaten = false;
@@ -9,6 +10,9 @@
   var button = form.querySelector('.cookie .btn'), eater = form.querySelector('[data-eater]');
   var upper = eater.querySelector('[data-up]'), lower = eater.querySelector('[data-lo]');
   var say = form.querySelector('[data-cookie-say]'), crumbs = form.querySelector('[data-crumbs]');
+  var googleForm = document.getElementById('googleForm'), sniff = form.querySelector('[data-sniff]');
+  // 聞完才真的送出；播動畫時再按不會重播
+  var isSniffing = false, isSniffed = false;
   // 上一頁回來時會重設，還沒跑完的動畫看到號碼不同就停
   var run = 0;
 
@@ -18,10 +22,12 @@
   function jaw(up, low) { upper.style.transform = 'rotate(' + up + 'deg)'; lower.style.transform = 'rotate(' + low + 'deg)'; }
   function open() { jaw(16, -13); }
   function close() { jaw(-13, 11); }
-  function go(x) { eater.style.transform = 'translateX(' + x + 'px)'; }
-  function place(x) {
+  function go(x, y, turn) { eater.style.transform = 'translate(' + x + 'px, ' + (y || 0) + 'px) rotate(' + (turn || 0) + 'deg)'; }
+  // 右邊咬出三個半圓的缺口
+  function cut(x) { button.style.clipPath = "path('M0 0 H" + x + " q-15 8 -3 18 q-18 8 -4 17 q-13 8 2 17 H0 Z')"; }
+  function place(x, y) {
     eater.style.transition = 'none';
-    go(x);
+    go(x, y);
     eater.getBoundingClientRect();
     eater.style.transition = '';
   }
@@ -31,7 +37,8 @@
     form.classList.remove('is-eating');
     eater.classList.remove('is-oops');
     button.style.clipPath = button.style.visibility = '';
-    crumbs.style.opacity = say.style.opacity = 0;
+    crumbs.style.opacity = say.style.opacity = sniff.style.opacity = 0;
+    isSniffing = isSniffed = false;
     say.textContent = '';
   }
 
@@ -56,8 +63,7 @@
       var x = width - 102 - step * i;
       go(x - 24); await wait(110, no);
       close(); await wait(90, no);
-      // 右邊咬出三個半圓的缺口
-      button.style.clipPath = "path('M0 0 H" + x + " q-15 8 -3 18 q-18 8 -4 17 q-13 8 2 17 H0 Z')";
+      cut(x);
       crumbs.style.opacity = 1;
       crumbs.style.transform = 'translateX(' + x + 'px)'; await wait(110, no);
       open(); await wait(90, no);
@@ -102,6 +108,47 @@
     go(width + 84); await wait(200, no);
     reset();
   }
+
+  async function sniffAndGo() {
+    reset();
+    isSniffing = true;
+    var no = run, width = button.offsetWidth;
+    // Google 按鈕在餅乾下面多遠，兩頁不一定一樣
+    var down = googleForm.querySelector('.btn-google').getBoundingClientRect().top - button.getBoundingClientRect().top;
+    form.classList.add('is-eating');
+    sniff.style.top = down - 34 + 'px';
+    close();
+    place(width + 84, down + 18);
+    go(width - 80, down + 18); await wait(160, no);
+    sniff.style.opacity = 1;
+    for (var i = 0; i < 2; i++) {
+      go(width - 90, down + 15); await wait(80, no);
+      go(width - 78, down + 19); await wait(80, no);
+    }
+    sniff.style.opacity = 0;
+    // 抬頭看到餅乾，咬一口就走
+    open();
+    go(width - 90, 20, 6); await wait(150, no);
+    go(width - 116); await wait(100, no);
+    close(); await wait(80, no);
+    cut(width - 92);
+    crumbs.style.opacity = 1;
+    crumbs.style.transform = 'translateX(' + (width - 122) + 'px)'; await wait(100, no);
+    say.className = 'cookie-say no';
+    say.textContent = '前往 Google…';
+    say.style.opacity = 1;
+    go(width - 16);
+    isSniffed = true;
+    googleForm.requestSubmit();
+  }
+
+  googleForm.addEventListener('submit', function (e) {
+    if (isSniffed || document.body.classList.contains('is-busy')) return;
+    e.preventDefault();
+    // 不擋的話，submit-once.js 會以為已經送出，把整頁鎖住
+    e.stopImmediatePropagation();
+    if (!isSniffing) sniffAndGo();
+  });
 
   form.addEventListener('submit', function () {
     if (document.body.classList.contains('is-busy') || !isFilled()) return;

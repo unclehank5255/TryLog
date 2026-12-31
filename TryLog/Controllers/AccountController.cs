@@ -1,15 +1,15 @@
 ﻿using System;
-using System.Configuration;
 using System.Data;
 using System.Data.Entity;
 using System.Data.Entity.Infrastructure;
 using System.Diagnostics;
 using System.Linq;
+using System.Security.Claims;
 using System.Threading.Tasks;
 using System.Web;
 using System.Web.Hosting;
 using System.Web.Mvc;
-using Google.Apis.Auth;
+using Microsoft.Owin.Security;
 using TryLog.Models;
 using TryLog.Service;
 using TryLog.ViewModels.Account;
@@ -27,7 +27,10 @@ namespace TryLog.Controllers
         private static readonly TimeSpan ResendCooldown = TimeSpan.FromSeconds(60);
         private static readonly TimeSpan ResetLifetime = TimeSpan.FromHours(1);
         private const string GoogleProvider = "Google";
-        private static readonly string GoogleClientId = ConfigurationManager.AppSettings["Google:ClientId"];
+        private const string RememberMeKey = "rememberMe";
+        private const string TimeZoneKey = "timeZone";
+        private const int MaxTimeZoneLength = 64;
+        private const int MaxGoogleReturnUrlLength = 300;
         private static readonly string DummyPasswordHash = new PasswordHasher().HashPassword(TokenHelper.CreateToken());
 
         private readonly TryLogContext db = new TryLogContext();
@@ -279,23 +282,74 @@ namespace TryLog.Controllers
             return View();
         }
 
-        /// <summary>驗證 Google 給的 ID Token，找到或建立帳號後登入。</summary>
+        /// <summary>帶使用者去 Google 登入；Google 會先回到 /signin-google，再轉到 GoogleCallback。</summary>
         [HttpPost]
         [ValidateAntiForgeryToken]
-        public async Task<ActionResult> GoogleLogin(string credential, string timeZone, bool rememberMe = false, string returnUrl = null)
+        public ActionResult GoogleLogin(string timeZone, bool rememberMe = false, string returnUrl = null)
         {
-            GoogleJsonWebSignature.Payload payload = await ValidateGoogleTokenAsync(credential);
-            // 沒驗證過的 Google Email 可能不是本人的，拿它合併會把別人的帳號交出去
-            if (payload == null || !payload.EmailVerified || string.IsNullOrEmpty(payload.Email))
+            if (!Startup.IsGoogleConfigured)
             {
                 return LoginProblem("google", returnUrl);
             }
 
-            string email = payload.Email.Trim().ToLowerInvariant();
+            // 這些會跟著 state 放進網址，太長的話 Google 回來時會超過 IIS 的網址長度上限
+            string safeReturnUrl = Url.IsLocalUrl(returnUrl) && returnUrl.Length <= MaxGoogleReturnUrlLength ? returnUrl : null;
+            var properties = new AuthenticationProperties
+            {
+                RedirectUri = Url.Action("GoogleCallback", "Account", new { returnUrl = safeReturnUrl })
+            };
+            properties.Dictionary[RememberMeKey] = rememberMe ? "true" : "false";
+            if (!string.IsNullOrEmpty(timeZone) && timeZone.Length <= MaxTimeZoneLength)
+            {
+                properties.Dictionary[TimeZoneKey] = timeZone;
+            }
+
+            HttpContext.GetOwinContext().Authentication.Challenge(properties, Startup.GoogleAuthenticationType);
+            // 不關掉的話，Forms 登入會把 401 導回登入頁，到不了 Google
+            Response.SuppressFormsAuthenticationRedirect = true;
+            return new HttpUnauthorizedResult();
+        }
+
+        /// <summary>從 Google 回來：找到或建立帳號後登入。</summary>
+        [HttpGet]
+        public async Task<ActionResult> GoogleCallback(string returnUrl, string error = null)
+        {
+            // 使用者按取消、或 Google 出錯
+            if (error != null || !Startup.IsGoogleConfigured)
+            {
+                return LoginProblem("google", returnUrl);
+            }
+
+            IAuthenticationManager authentication = HttpContext.GetOwinContext().Authentication;
+            AuthenticateResult external = await authentication.AuthenticateAsync(Startup.ExternalAuthenticationType);
+            ClaimsIdentity google = external == null ? null : external.Identity;
+            if (google == null)
+            {
+                return LoginProblem("google", returnUrl);
+            }
+            // 用過就刪，不然 5 分鐘內重新打開這個網址會再登入一次
+            authentication.SignOut(Startup.ExternalAuthenticationType);
+
+            string googleId = google.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+            string googleEmail = google.FindFirst(ClaimTypes.Email)?.Value;
+            bool isEmailVerified = google.FindFirst(Startup.EmailVerifiedClaim)?.Value == "true";
+            // 沒驗證過的 Google Email 可能不是本人的，拿它合併會把別人的帳號交出去
+            if (string.IsNullOrEmpty(googleId) || string.IsNullOrEmpty(googleEmail) || !isEmailVerified)
+            {
+                return LoginProblem("google", returnUrl);
+            }
+
+            string timeZone;
+            external.Properties.Dictionary.TryGetValue(TimeZoneKey, out timeZone);
+            string rememberMeText;
+            external.Properties.Dictionary.TryGetValue(RememberMeKey, out rememberMeText);
+            bool rememberMe = rememberMeText == "true";
+
+            string email = googleEmail.Trim().ToLowerInvariant();
             DateTime now = DateTime.UtcNow;
 
             UserLogin login = await db.UserLogins.Include(l => l.User)
-                .FirstOrDefaultAsync(l => l.Provider == GoogleProvider && l.ProviderKey == payload.Subject);
+                .FirstOrDefaultAsync(l => l.Provider == GoogleProvider && l.ProviderKey == googleId);
             AppUser user = login == null ? null : login.User;
 
             if (user == null)
@@ -321,7 +375,7 @@ namespace TryLog.Controllers
                     user = new AppUser
                     {
                         Email = email,
-                        UserName = MakeUserName(payload.Name, email),
+                        UserName = MakeUserName(google.FindFirst(ClaimTypes.Name)?.Value, email),
                         TimeZone = TimeZoneHelper.ToWindowsId(timeZone),
                         IsEmailVerified = true,
                         SecurityStamp = Guid.NewGuid().ToString("N"),
@@ -330,7 +384,7 @@ namespace TryLog.Controllers
                     db.Users.Add(user);
                 }
 
-                db.UserLogins.Add(new UserLogin { User = user, Provider = GoogleProvider, ProviderKey = payload.Subject, CreatedAt = now });
+                db.UserLogins.Add(new UserLogin { User = user, Provider = GoogleProvider, ProviderKey = googleId, CreatedAt = now });
 
                 try
                 {
@@ -464,29 +518,6 @@ namespace TryLog.Controllers
             user.EmailVerificationTokenHash = TokenHelper.Hash(token);
             user.EmailVerificationTokenExpiresAt = now.Add(VerificationLifetime);
             return token;
-        }
-
-        private static async Task<GoogleJsonWebSignature.Payload> ValidateGoogleTokenAsync(string credential)
-        {
-            if (string.IsNullOrEmpty(credential) || string.IsNullOrEmpty(GoogleClientId))
-            {
-                return null;
-            }
-
-            try
-            {
-                // 不指定 Audience 的話，發給別的網站的 Google Token 也能拿來登入我們的網站
-                var settings = new GoogleJsonWebSignature.ValidationSettings { Audience = new[] { GoogleClientId } };
-                return await GoogleJsonWebSignature.ValidateAsync(credential, settings);
-            }
-            // 格式壞掉的 Token 不一定丟 InvalidJwtException，也可能是 JSON 或 Base64 解析錯誤
-            catch (Exception ex) when (ex is InvalidJwtException || ex is Newtonsoft.Json.JsonException || ex is FormatException)
-            {
-                // 不能記 credential；JSON 錯誤的訊息會帶出 credential 的片段，所以換掉
-                string reason = ex is Newtonsoft.Json.JsonException ? "Token 內容不是正確的 JSON" : ex.Message;
-                Trace.TraceWarning("Google 登入驗證失敗：{0}", reason);
-                return null;
-            }
         }
 
         private static string MakeUserName(string googleName, string email)
