@@ -3,7 +3,8 @@
   var dialog = document.getElementById('goalDialog');
   var form = document.getElementById('goalForm');
   var $ = function (id) { return document.getElementById(id); };
-  var daysPerWeek = $('daysPerWeek');
+  var name = $('goalName');
+  var counts = Array.from(form.querySelectorAll('[name="Form.DaysPerWeek"]'));
   var weekdays = Array.from(form.querySelectorAll('[name="Form.Weekdays"]'));
 
   function isCountMode() {
@@ -11,26 +12,23 @@
   }
 
   function render() {
-    var count = isCountMode(), n = Number(daysPerWeek.value), hint = $('freqHint');
-    var picked = weekdays.filter(function (w) { return w.checked; }).map(function (w) { return w.dataset.name; });
+    var count = isCountMode();
+    var isMissing = !count && !weekdays.some(function (w) { return w.checked; });
+    $('goalCnt').textContent = name.value.length;
     $('countBox').hidden = !count;
     $('daysBox').hidden = count;
-    $('daysText').textContent = n;
-    $('daysMinus').disabled = n <= 1;
-    $('daysPlus').disabled = n >= 7;
-
-    var missing = !count && picked.length === 0;
-    hint.classList.toggle('bad', missing);
-    $('goalSave').disabled = missing;
-    if (missing) hint.textContent = '請至少選一天';
-    else if (!count) hint.textContent = '每週' + picked.join('、') + '，共 ' + picked.length + ' 天';
-    else hint.textContent = n === 7 ? '每天都做' : '哪天做都可以，做滿 ' + n + ' 天就算達標';
-    renderWeekHint(count, n);
+    $('freqMissing').hidden = !isMissing;
+    $('goalSave').disabled = isMissing;
+    renderWeekHint(count, Number(form.elements['Form.DaysPerWeek'].value));
     renderRemindHint();
   }
 
-  // 自動提醒關著時沒有這兩個提示
+  // 自動提醒開著時，提示這台裝置收不到通知；關著時，提示可以改用行事曆
   function renderRemindHint() {
+    var hasTime = !!$('goalRemind').value;
+    $('clearRemind').hidden = !hasTime;
+    $('remindOptional').hidden = hasTime;
+    if ($('calendarHint')) $('calendarHint').hidden = !hasTime || $('goalStart').disabled;
     if (!$('remindOff')) return;
     var state = $('goalRemind').value && window.tryLogPush ? window.tryLogPush.state : '';
     $('remindOff').hidden = state !== 'off';
@@ -65,17 +63,19 @@
     box.hidden = false;
   }
 
-  function step(delta) {
-    daysPerWeek.value = Math.min(7, Math.max(1, Number(daysPerWeek.value) + delta));
-    render();
+  function pickCount(days) {
+    counts.forEach(function (c) { c.checked = c.value === String(days); });
   }
 
   // 新增和編輯共用一個視窗：切換標題、送出網址、開始日期能不能改、提示
-  function setMode(editing, started) {
+  function setMode(editing, started, title) {
     form.action = editing ? dialog.dataset.editUrl : dialog.dataset.createUrl;
-    $('goalDialogTitle').textContent = editing ? '編輯目標' : '新增目標';
-    $('goalSave').textContent = editing ? '儲存' : '建立';
+    $('goalKicker').textContent = editing ? '編輯目標' : '新增目標';
+    $('goalDialogTitle').textContent = title;
+    $('goalSave').textContent = editing ? '儲存' : '建立目標';
     $('goalStart').disabled = editing;
+    $('goalStart').hidden = editing;
+    $('startLock').hidden = !editing;
     $('createHint').hidden = editing;
     $('freqNext').hidden = !(editing && started);
   }
@@ -86,13 +86,14 @@
 
   function openEdit(row) {
     var d = row.dataset, flags = Number(d.editWeekdays);
-    setMode(true, d.editStarted === 'true');
+    setMode(true, d.editStarted === 'true', d.goalName);
     $('goalId').value = d.goalId;
     $('goalName').value = d.goalName;
     $('goalWhy').value = d.editWhy || '';
     $('goalStart').value = d.editStart;
+    $('startText').textContent = d.editStart.replace(/-/g, '/');
     $('goalRemind').value = d.editRemind || '';
-    daysPerWeek.value = d.editDays;
+    pickCount(d.editDays);
     form.elements['Form.FrequencyType'].value = d.editFreq;
     weekdays.forEach(function (w) { w.checked = (flags & Number(w.value)) !== 0; });
     clearErrors();
@@ -102,13 +103,13 @@
   }
 
   function open(template) {
-    setMode(false, false);
+    setMode(false, false, '你想改變哪個習慣？');
     $('goalId').value = '';
     $('goalName').value = template.name || '';
-    $('goalWhy').value = template.why || '';
+    $('goalWhy').value = '';
     $('goalStart').value = dialog.dataset.today;
     $('goalRemind').value = '';
-    daysPerWeek.value = template.days || 7;
+    pickCount(7);
     form.elements['Form.FrequencyType'].value = 'DaysPerWeek';
     weekdays.forEach(function (w) { w.checked = false; });
     clearErrors();
@@ -117,12 +118,14 @@
     $('goalName').focus();
   }
 
-  document.querySelectorAll('[data-new-goal]').forEach(function (button) {
-    button.addEventListener('click', function () { open(button.dataset); });
+  // 打卡後橫幅整塊會換掉，所以掛在 document 上
+  document.addEventListener('click', function (e) {
+    var button = e.target.closest('[data-new-goal]');
+    if (button) open(button.dataset);
+    if (e.target.closest('[data-open-archived]')) $('archivedDialog').showModal();
   });
-  $('daysMinus').addEventListener('click', function () { step(-1); });
-  $('daysPlus').addEventListener('click', function () { step(1); });
   $('clearRemind').addEventListener('click', function () { $('goalRemind').value = ''; renderRemindHint(); });
+  name.addEventListener('input', render);
   form.addEventListener('change', render);
   // 連點兩下會送出兩次，建立兩個一樣的目標
   form.addEventListener('submit', function () { $('goalSave').disabled = true; });
@@ -189,11 +192,6 @@
   $('sortMenu').addEventListener('click', function (e) {
     var b = e.target.closest('[data-sort]');
     if (b && b.getAttribute('aria-checked') !== 'true') submitAction('sort', null, b.dataset.sort);
-  });
-
-  $('openArchived').addEventListener('click', function () {
-    $('splitMenu').hidden = true;
-    $('archivedDialog').showModal();
   });
 
   $('archivedDialog').addEventListener('click', function (e) {

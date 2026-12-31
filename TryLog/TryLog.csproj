@@ -238,6 +238,9 @@
     <Compile Include="ViewModels\Account\RegisterViewModel.cs" />
     <Compile Include="ViewModels\Goals\CheckInForms.cs" />
     <Compile Include="ViewModels\Goals\GoalFormViewModel.cs" />
+    <Compile Include="ViewModels\Goals\GoalHeroRowViewModel.cs" />
+    <Compile Include="ViewModels\Goals\GoalHeroStage.cs" />
+    <Compile Include="ViewModels\Goals\GoalHeroViewModel.cs" />
     <Compile Include="ViewModels\Goals\GoalIndexViewModel.cs" />
     <Compile Include="ViewModels\LayoutUserViewModel.cs" />
     <Compile Include="ViewModels\AttemptStatus.cs" />
@@ -297,6 +300,7 @@
     <Content Include="Content\record-days.css" />
     <Content Include="Content\hero.css" />
     <Content Include="Content\ring.css" />
+    <Content Include="Content\dialog.css" />
     <Content Include="Content\error.css" />
     <Content Include="Content\password-eye.css" />
     <Content Include="ErrorPages\404.html" />

@@ -566,11 +566,11 @@ namespace TryLog.Controllers
             return new HttpStatusCodeResult(HttpStatusCode.NoContent);
         }
 
-        /// <summary>打卡後重畫今天卡和本週卡；week=prev 時本週卡是上週。</summary>
+        /// <summary>打卡後重畫橫幅；justRecordedGoalId 是剛在橫幅上記的那個目標。</summary>
         [HttpGet]
-        public async Task<ActionResult> Hero(string week)
+        public async Task<ActionResult> Hero(int? justRecordedGoalId)
         {
-            GoalHeroViewModel hero = await new GoalPageService(db).BuildHeroAsync(CurrentUser, DateTime.UtcNow, week == "prev");
+            GoalHeroViewModel hero = await new GoalPageService(db).BuildHeroAsync(CurrentUser, DateTime.UtcNow, justRecordedGoalId);
             return PartialView("_GoalHero", hero);
         }
 
