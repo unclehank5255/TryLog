@@ -13,18 +13,20 @@ namespace TryLog.Service
     /// </summary>
     public class TrendsInsights
     {
-        private const int BaselineMaxDays = 14;
+        private const int NoAttemptMaxDays = 14;
         private const int BaselineMinDays = 7;
 
         private readonly List<Goal> goals;
         private readonly Dictionary<int, Dictionary<DateTime, CheckInStatus>> statusByGoal;
+        private readonly AppUser user;
         private readonly DateTime today;
 
         /// <summary>statusByGoal 是「目標 Id → 日期 → 結果」，只放有結果的打卡。</summary>
-        public TrendsInsights(List<Goal> goals, Dictionary<int, Dictionary<DateTime, CheckInStatus>> statusByGoal, DateTime today)
+        public TrendsInsights(List<Goal> goals, Dictionary<int, Dictionary<DateTime, CheckInStatus>> statusByGoal, AppUser user, DateTime today)
         {
             this.goals = goals;
             this.statusByGoal = statusByGoal;
+            this.user = user;
             this.today = today;
         }
 
@@ -117,8 +119,9 @@ namespace TryLog.Service
                 FillBaseline(row, goal, tried[0].StartDate);
 
                 int? lastEvaluatedPercent = null;
-                foreach (Attempt attempt in tried)
+                for (int i = 0; i < tried.Count; i++)
                 {
+                    Attempt attempt = tried[i];
                     TrendsExperimentAttemptViewModel item = BuildAttempt(goal, attempt);
                     if (attempt.Result != null)
                     {
@@ -127,6 +130,7 @@ namespace TryLog.Service
                     }
                     if (item != null)
                     {
+                        FillStopped(item, goal, attempt, i + 1 < tried.Count ? tried[i + 1].StartDate : today);
                         row.Attempts.Add(item);
                     }
                 }
@@ -166,28 +170,64 @@ namespace TryLog.Service
 
         private void FillBaseline(TrendsExperimentGoalViewModel row, Goal goal, DateTime firstAttemptStart)
         {
-            DateTime to = firstAttemptStart.AddDays(-1);
-            DateTime from = firstAttemptStart.AddDays(-BaselineMaxDays);
-            if (from < goal.StartDate)
+            // 封存期間不用打卡，不能算成沒做到，所以跳過它繼續往前找
+            var dates = new List<DateTime>();
+            for (DateTime date = firstAttemptStart.AddDays(-1); date >= goal.StartDate && dates.Count < NoAttemptMaxDays; date = date.AddDays(-1))
             {
-                from = goal.StartDate;
+                if (!GoalCalendar.IsArchivedOn(goal, date))
+                {
+                    dates.Insert(0, date);
+                }
             }
-            int dayCount = Math.Max(0, (to - from).Days + 1);
+            if (dates.Count == 0)
+            {
+                return;
+            }
 
             // 「一週幾天」不滿一週的零頭會被當成一整週，成功率偏低，所以只取靠近方法的整週
-            if (IsWeeklyCount(goal, to))
+            if (IsWeeklyCount(goal, dates.Last()))
             {
-                int wholeDays = dayCount / GoalCalendar.DaysInWeek * GoalCalendar.DaysInWeek;
+                int wholeDays = dates.Count / GoalCalendar.DaysInWeek * GoalCalendar.DaysInWeek;
                 if (wholeDays == 0)
                 {
-                    row.BaselineDayCount = dayCount;
+                    row.BaselineDayCount = dates.Count;
                     return;
                 }
-                dayCount = wholeDays;
-                from = to.AddDays(-dayCount + 1);
+                dates = dates.Skip(dates.Count - wholeDays).ToList();
             }
-            row.BaselineDayCount = dayCount;
-            row.BaselinePercent = CompletionPercent(goal, from, to);
+            row.BaselineDayCount = dates.Count;
+            GoalCalendar.CountDone(goal, StatusByDate(goal), dates, today, out int doneCount, out int targetCount);
+            row.BaselinePercent = Percent(doneCount, targetCount);
+        }
+
+        // 停用後、還沒有下一個方法的日子；endBefore 是下一個方法開始的那天，沒有就是今天
+        private void FillStopped(TrendsExperimentAttemptViewModel item, Goal goal, Attempt attempt, DateTime endBefore)
+        {
+            // 有用：沿用到 AdoptedUntil，還在沿用就沒有這一段。沒用：評估那天就是沒有方法的第 1 天
+            DateTime? from = attempt.Result == AttemptResult.NotUseful && attempt.EvaluatedAt != null
+                ? TimeZoneHelper.GetLocalNow(user, attempt.EvaluatedAt.Value).Date
+                : attempt.AdoptedUntil?.AddDays(1);
+            if (from == null)
+            {
+                return;
+            }
+
+            var dates = new List<DateTime>();
+            for (DateTime date = from.Value; date < endBefore && dates.Count < NoAttemptMaxDays; date = date.AddDays(1))
+            {
+                if (!GoalCalendar.IsArchivedOn(goal, date))
+                {
+                    dates.Add(date);
+                }
+            }
+            if (dates.Count > 0 && IsWeeklyCount(goal, dates[0]))
+            {
+                dates = dates.Take(dates.Count / GoalCalendar.DaysInWeek * GoalCalendar.DaysInWeek).ToList();
+            }
+
+            GoalCalendar.CountDone(goal, StatusByDate(goal), dates, today, out int doneCount, out int targetCount);
+            item.StoppedDayCount = dates.Count;
+            item.StoppedPercent = Percent(doneCount, targetCount);
         }
 
         // 算不出成功率（例如今天才開始）就回傳 null
@@ -226,12 +266,19 @@ namespace TryLog.Service
 
         private int? CompletionPercent(Goal goal, DateTime from, DateTime to)
         {
-            Dictionary<DateTime, CheckInStatus> byDate;
-            if (!statusByGoal.TryGetValue(goal.Id, out byDate))
-            {
-                byDate = new Dictionary<DateTime, CheckInStatus>();
-            }
-            GoalCalendar.CountDone(goal, byDate, from, to, today, out int doneCount, out int targetCount);
+            GoalCalendar.CountDone(goal, StatusByDate(goal), from, to, today, out int doneCount, out int targetCount);
+            return Percent(doneCount, targetCount);
+        }
+
+        private Dictionary<DateTime, CheckInStatus> StatusByDate(Goal goal)
+        {
+            return statusByGoal.TryGetValue(goal.Id, out Dictionary<DateTime, CheckInStatus> byDate)
+                ? byDate
+                : new Dictionary<DateTime, CheckInStatus>();
+        }
+
+        private static int? Percent(int doneCount, int targetCount)
+        {
             return targetCount == 0 ? (int?)null : doneCount * 100 / targetCount;
         }
 

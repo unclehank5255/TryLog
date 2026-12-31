@@ -1,0 +1,18 @@
+﻿@using TryLog.Models
+@model CheckInStatus?
+@* 一天的結果：✓ 做到、× 沒做到、— 跳過，沒有結果是空圈。這輪紀錄、評估視窗、Log 詳細視窗共用 *@
+@switch (Model)
+{
+    case CheckInStatus.Done:
+        <span class="mark ok" role="img" aria-label="做到"><svg viewBox="0 0 16 16"><path d="M3 8.5 L6.5 12 L13 4.5" /></svg></span>
+        break;
+    case CheckInStatus.Missed:
+        <span class="mark no" role="img" aria-label="沒做到"><svg viewBox="0 0 16 16"><path d="M4 4 L12 12 M12 4 L4 12" /></svg></span>
+        break;
+    case CheckInStatus.Skipped:
+        <span class="mark skip" role="img" aria-label="跳過"><svg viewBox="0 0 16 16"><path d="M3.5 8 H12.5" /></svg></span>
+        break;
+    default:
+        <span class="mark" role="img" aria-label="沒有結果"></span>
+        break;
+}

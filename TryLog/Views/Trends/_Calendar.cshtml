@@ -15,7 +15,6 @@
     bool isNewUser = Model.FirstCheckInDate == null;
     int leadCount = GoalCalendar.WeekdayIndex(Model.Month);
     var openDays = isNewUser ? new List<TrendsDayViewModel>() : Model.CalendarDays.Where(d => !d.IsFuture).ToList();
-    bool hasToday = openDays.Any(d => d.IsToday);
 }
 @Html.Partial("_MoodIcons")
 
@@ -49,7 +48,7 @@
                     }
                     string level = day.DoneCount >= 4 ? " l3" : day.DoneCount >= 2 ? " l2" : day.DoneCount == 1 ? " l1" : null;
                     string label = dl(date) + (day.IsToday ? "，今天" : null) + "，做到 " + day.DoneCount + " 個目標" + (day.Mood == null ? null : "，心情" + MoodDayViewModel.Labels[day.Mood.Value - 1]);
-                    <button type="button" class="d@(level)@(day.IsToday ? " today sel" : null)" data-day="@key(date)" aria-pressed="@(day.IsToday ? "true" : "false")" aria-label="@label">
+                    <button type="button" class="d@(level)@(day.IsToday ? " today" : null)" data-day="@key(date)" aria-pressed="false" aria-label="@label">
                         <b>@date.Day</b>
                         @if (day.HasPhoto)
                         {
@@ -64,15 +63,12 @@
         </div>
 
         <div class="dayside" id="dayside" data-delete-photo-url="@Url.Action("DeleteRecordPhoto", "Goal")">
-            @if (!hasToday)
-            {
-                <div class="dayhint">@(isNewUser ? "開始打卡後，每天的結果和心情會出現在月曆上，點一天就能看那天的紀錄。" : "點月曆上的任一天，這裡會顯示那天每個目標的結果、心情和心得。")</div>
-            }
+            <div class="dayhint">@(isNewUser ? "開始打卡後，每天的結果和心情會出現在月曆上，點一天就能看那天的紀錄。" : "點月曆上的任一天，這裡會顯示那天每個目標的結果、心情和心得。")</div>
             @foreach (var day in openDays)
             {
                 var recorded = day.Goals.Where(g => g.HasRecord).ToList();
                 var blank = day.Goals.Where(g => !g.HasRecord).ToList();
-                <section class="daybox" data-day="@key(day.Date)" aria-label="@dl(day.Date) 的紀錄" hidden="@(!day.IsToday)">
+                <section class="daybox" data-day="@key(day.Date)" aria-label="@dl(day.Date) 的紀錄" hidden>
                     <div class="mh"><h3>@dl(day.Date)</h3><div class="mood"><span>心情</span>@Mood(day.Mood)@(day.Mood == null ? "—" : null)</div></div>
                     <div class="dayscroll">
                         @if (day.Goals.Count == 0)
@@ -141,7 +137,7 @@
     {
         if (goal.AttemptContent == null)
         {
-            return goal.HasPreviousAttempt ? "沒有方法" : "還沒用方法";
+            return "沒有方法";
         }
         return goal.IsAdopted
             ? "用「" + goal.AttemptContent + "」（" + (goal.IsCurrentAttempt ? "沿用中" : "沿用") + "）"

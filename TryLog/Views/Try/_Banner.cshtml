@@ -1,0 +1,66 @@
+﻿@using TryLog.ViewModels
+@using TryLog.ViewModels.Trys
+@model TryIndexViewModel
+@{
+    AttemptRowViewModel row = Model.BannerAttempt;
+    bool isPending = row != null && row.Status == AttemptStatus.Pending;
+
+    MonsterFace face = isPending ? MonsterFace.Tapping : Model.HasGoals ? MonsterFace.Watching : MonsterFace.Blank;
+    List<string> lines = isPending ? new List<string> { "有用，還是沒用？", "我可以等。" }
+        : row != null ? new List<string> { "我在看喔。", "可以擺爛，但要記下來。" }
+        : Model.HasGoals ? new List<string> { "先挑一個，不行再換。", "選錯了，也沒關係。" }
+        : new List<string> { "這裡還沒有東西。", "我先發呆。" };
+
+    // 0 個的不寫
+    var counts = new List<string>();
+    if (Model.PendingCount > 0) { counts.Add(Model.PendingCount + " 個等你評估"); }
+    if (Model.InProgressCount > 0) { counts.Add(Model.InProgressCount + " 個在試"); }
+    if (row == null && Model.NoAttemptGoalCount > 0) { counts.Add(Model.NoAttemptGoalCount + " 個目標還沒有方法"); }
+    if (!Model.HasGoals) { counts.Add("還沒有目標"); }
+}
+@* Try 的橫幅，由上往下四種：有試完的、都還在試、有目標但沒有在試的、一個目標都沒有 *@
+<header class="hero" data-monster-box>
+    @Html.Partial("_HeroMonster", new MonsterViewModel { Face = face, Width = 196, Lines = lines })
+    <div class="hero-in">
+        <div class="hero-text">
+            <div class="hero-say"><span data-say aria-live="polite">@lines[0]</span></div>
+            <h1>Try 嘗試</h1>
+            @if (counts.Count > 0)
+            {
+                <p>@string.Join("・", counts)</p>
+            }
+            @if (row != null)
+            {
+                <button type="button" class="hero-add" data-new-attempt>＋ 試試新方法</button>
+            }
+        </div>
+        <div class="hero-card">
+            @if (isPending)
+            {
+                <div class="hero-what">
+                    <b class="dk">@row.AttemptContent</b>
+                    <b class="mo">「@row.AttemptContent」<br>試完了</b>
+                    <span><span class="dk">試完了・</span>@row.TargetCount 天做到 @row.DoneCount 天</span>
+                </div>
+                <button type="button" class="hero-go" data-evaluate data-goal-id="@row.GoalId" data-attempt-no="@row.AttemptNo">評估</button>
+            }
+            else if (row != null)
+            {
+                <div class="hero-what">
+                    <b>@row.AttemptContent</b>
+                    <span>@(row.DayCount == 0 ? "今天最後一天" : "還有 " + row.DayCount + " 天")・到目前 @row.ElapsedDayCount 天做到 @row.DoneCount 天</span>
+                </div>
+            }
+            else if (Model.HasGoals)
+            {
+                <div class="hero-what"><b>還沒有在試的方法</b><span>每個目標一次試一個就好</span></div>
+                <button type="button" class="hero-go" data-new-attempt>試試新方法</button>
+            }
+            else
+            {
+                <div class="hero-what"><b>先設一個目標</b><span>有目標才能試方法</span></div>
+                <a class="hero-go" href="@Url.Action("Index", "Goal")">到 Goal 新增目標</a>
+            }
+        </div>
+    </div>
+</header>

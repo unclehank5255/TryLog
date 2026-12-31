@@ -56,5 +56,9 @@ namespace TryLog.Models
         public virtual Goal Goal { get; set; }
         // 提前評估：方法還在進行中就評估有用／沒用。Log 用它標「參考就好」
         public bool IsEarlyEvaluated { get; set; }
+
+        // 沿用到哪天（含當天）；null 代表還在沿用。只有「有用」的方法會填
+        [Column(TypeName = "date")]
+        public DateTime? AdoptedUntil { get; set; }
     }
 }

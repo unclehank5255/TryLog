@@ -1,0 +1,192 @@
+﻿@using TryLog.Models
+@using TryLog.Service
+@model TryLog.ViewModels.LayoutUserViewModel
+@*
+    設定的內容：電腦放在設定視窗裡、一次看一頁；手機放在設定頁、全部一路往下捲。
+    存檔網址也放在這裡，settings.js 和 push.js 兩邊才能共用。
+*@
+@{
+    var zone = Model.TimeZone;
+    // 順序對應 app.css 的 .av-0～.av-8
+    var colorNames = new[] { "預設", "橘", "藍", "綠", "紫", "粉", "青", "紅", "灰" };
+    var pendingName = zone.Options.First(o => o.Id == zone.SelectedId).Name;
+}
+@helper ThemeOption(ThemeName value, string text, string swatch)
+{
+    <label class="set-look">
+        <input type="radio" name="settingsTheme" value="@value" @(Model.Theme == value ? "checked" : null)>
+        <span>@text</span>
+        @if (swatch != null)
+        {
+            <span class="set-sw @swatch" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+        }
+    </label>
+}
+<div class="set-body" id="settingsBody"
+     data-page-url="@Url.Action("Index", "Settings")"
+     data-name-url="@Url.Action("SaveUserName", "Settings")"
+     data-color-url="@Url.Action("SaveAvatarColor", "Settings")"
+     data-theme-url="@Url.Action("SaveTheme", "Settings")"
+     data-zone-url="@Url.Action("SaveTimeZone", "Settings")"
+     data-user-id="@User.Identity.Name"
+     data-push-key="@Model.PushPublicKey"
+     data-push-worker="@Url.Content("~/sw.js")"
+     data-push-devices-url="@Url.Action("Devices", "Push")"
+     data-push-subscribe-url="@Url.Action("Subscribe", "Push")"
+     data-push-unsubscribe-url="@Url.Action("Unsubscribe", "Push")"
+     data-push-remove-url="@Url.Action("Remove", "Push")"
+     data-push-check-url="@Url.Action("CheckDevice", "Push")"
+     data-push-test-url="@Url.Action("SendTest", "Push")">
+    <section data-page="account" data-section="profile">
+        <h4>帳號</h4>
+        <div class="set-group">
+            <div class="set-row">
+                <span>頭貼</span>
+                <span class="avatar av-@Model.AvatarColor" data-user-initial>@Model.Initial</span>
+                <button type="button" class="set-change" id="settingsColorToggle" aria-expanded="false" aria-controls="settingsColors">更換</button>
+            </div>
+            <div class="set-colors" id="settingsColors" hidden>
+                <small>頭貼顯示名字的第一個字，選一個顏色</small>
+                <div>
+                    @for (int i = 0; i < colorNames.Length; i++)
+                    {
+                        <button type="button" class="avatar av-@i" data-color="@i" data-user-initial title="@colorNames[i]" aria-label="@colorNames[i]" aria-pressed="@(i == Model.AvatarColor ? "true" : "false")">@Model.Initial</button>
+                    }
+                </div>
+                <p class="set-msg" id="settingsColorMsg" role="status"></p>
+            </div>
+            <label class="set-row">
+                <span>顯示名稱</span>
+                <input id="settingsName" maxlength="20" value="@Model.UserName" autocomplete="nickname" aria-describedby="settingsNameMsg">
+            </label>
+            <div class="set-row"><span>Email</span><em title="@Model.Email">@Model.Email</em></div>
+            <label class="set-row pick">
+                <span>時區</span>
+                <select id="settingsZone" aria-describedby="settingsZoneMsg">
+                    @foreach (var option in zone.Options)
+                    {
+                        <option value="@option.Id" data-iana="@string.Join(" ", TimeZoneHelper.IanaNames(option.Id))" selected="@(option.Id == zone.SelectedId)">@option.Name</option>
+                    }
+                </select>
+                <i aria-hidden="true">›</i>
+            </label>
+        </div>
+        <p class="set-msg" id="settingsNameMsg" role="status"></p>
+        <p class="set-msg" id="settingsZoneMsg" role="status">
+            @if (zone.PendingEffectiveDate == null)
+            {
+                @:決定「今天」幾點結束@(Model.IsReminderEnabled ? "、提醒幾點跳出來" : "")
+            }
+            else
+            {
+                @:明天（@zone.PendingEffectiveDate.Value.ToString("M'/'d")）起改用「@(pendingName)」算「今天」。今天的打卡照舊。
+            }
+        </p>
+        <div class="set-group">
+            @if (Model.HasPassword)
+            {
+                <button type="button" class="set-row pick" id="settingsPasswordToggle" aria-expanded="false" aria-controls="settingsPassword"><span>修改密碼</span><i aria-hidden="true">›</i></button>
+                @* method 要寫 post：JavaScript 沒載入時，預設的 GET 會把密碼放進網址 *@
+                <form class="set-form" id="settingsPassword" method="post" action="@Url.Action("ChangePassword", "Settings")" novalidate hidden>
+                    @Html.AntiForgeryToken()
+                    <input type="password" name="CurrentPassword" class="input" placeholder="目前的密碼" aria-label="目前的密碼" autocomplete="current-password">
+                    <input type="password" name="NewPassword" class="input" placeholder="新密碼（至少 8 個字）" aria-label="新密碼（至少 8 個字）" autocomplete="new-password">
+                    <input type="password" name="ConfirmPassword" class="input" placeholder="再輸入一次新密碼" aria-label="再輸入一次新密碼" autocomplete="new-password">
+                    <div class="set-act">
+                        <p class="set-msg" id="settingsPasswordMsg" role="status"></p>
+                        <button type="button" class="btn" id="settingsPasswordCancel">取消</button>
+                        <button type="submit" class="btn primary">更新密碼</button>
+                    </div>
+                </form>
+            }
+            else
+            {
+                <div class="set-row"><span>修改密碼</span><em class="wrap">你用 Google 登入，沒有設定密碼</em></div>
+            }
+        </div>
+    </section>
+
+    <section data-page="account" data-section="danger">
+        <div class="set-danger">
+            <h4>危險區域</h4>
+            <div class="set-group">
+                <button type="button" class="set-row pick" id="settingsDeleteToggle" aria-expanded="false" aria-controls="settingsDelete"><span>刪除帳號<small>帳號和所有紀錄一起永久刪除</small></span><i aria-hidden="true">›</i></button>
+                <form class="set-form" id="settingsDelete" method="post" action="@Url.Action("DeleteAccount", "Settings")" data-done-url="@Url.Action("Login", "Account")" novalidate hidden>
+                    @Html.AntiForgeryToken()
+                    <p>帳號和所有目標、打卡、心得、心情、照片、試過的方法會一起永久刪除，<b>沒辦法復原</b>。</p>
+                    <p>想留著紀錄的話，先到 Log 或 Trends 匯出。</p>
+                    <label for="settingsDeleteInput">@(Model.HasPassword ? "請輸入密碼確認" : "請輸入你的 Email 確認")</label>
+                    @if (Model.HasPassword)
+                    {
+                        <input type="password" name="Confirmation" id="settingsDeleteInput" class="input" autocomplete="current-password">
+                    }
+                    else
+                    {
+                        <input type="email" name="Confirmation" id="settingsDeleteInput" class="input" autocomplete="off">
+                    }
+                    <div class="set-act">
+                        <p class="set-msg" id="settingsDeleteMsg" role="status"></p>
+                        <button type="button" class="btn" id="settingsDeleteCancel">取消</button>
+                        <button type="submit" class="btn danger" disabled>刪除帳號</button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </section>
+
+    <section data-page="app" data-section="notify">
+        <h4>通知</h4>
+        <div class="set-card">
+            <div class="nt-top">
+                <div>
+                    <b>這台裝置</b>
+                    <span class="nt-state off" id="pushState" role="status"><i></i><span>未開啟</span></span>
+                    @if (Model.IsReminderEnabled)
+                    {
+                        <small>開啟後，有設提醒時間的目標，時間到了會在這台裝置跳出通知。電腦、手機、不同瀏覽器要各自開啟。目標名稱會出現在鎖定畫面。</small>
+                    }
+                    else
+                    {
+                        <small>目前只能傳送測試通知，提醒時間到了不會自動跳出。電腦、手機、不同瀏覽器要各自開啟。</small>
+                    }
+                </div>
+                <button type="button" class="btn primary" id="pushToggle" hidden>開啟</button>
+            </div>
+            <p class="set-msg" id="pushMsg" role="status"></p>
+            <p class="nt-note" id="pushNone" hidden></p>
+            <div class="nt-test" id="pushTestBox" hidden><button type="button" class="btn" id="pushTest">傳送測試通知</button><span id="pushTestMsg" role="status">按一下確認這台裝置收得到</span></div>
+            <p class="nt-note blocked" id="pushBlocked" hidden>你之前在瀏覽器按了「封鎖」，網站沒辦法再問一次。請點網址列左邊的圖示 → 通知 → 改成「允許」，再重新整理這一頁。</p>
+        </div>
+        <details class="nt-help" id="pushHelp">
+            <summary>怎麼開啟？</summary>
+            <div class="nt-tabs"><button type="button" data-device="pc">電腦</button><button type="button" data-device="android">Android</button><button type="button" data-device="ios">iPhone</button></div>
+            <ol data-steps="pc"><li>按上面的「開啟」</li><li>瀏覽器左上角會跳出詢問，選「允許」</li><li>按「傳送測試通知」，確認右下角有跳出來</li><li>沒跳出來：檢查 Windows「專注模式」或 Mac「勿擾模式」有沒有開著</li></ol>
+            <ol data-steps="android" hidden><li>用 Chrome 打開 TryLog</li><li>按上面的「開啟」，跳出詢問時選「允許」</li><li>按「傳送測試通知」確認收得到</li><li>沒收到：到手機「設定 → 應用程式 → Chrome → 通知」確認是開的</li></ol>
+            <ol data-steps="ios" hidden><li>用 Safari 打開 TryLog，按下方的分享按鈕</li><li>選「加入主畫面」，之後都從主畫面的 TryLog 圖示打開</li><li>在主畫面打開的 TryLog 裡按「開啟」，選「允許」</li><li>需要 iOS 16.4 以上；直接在 Safari 分頁裡沒辦法開通知</li></ol>
+        </details>
+        <h5>已開啟通知的裝置</h5>
+        <div class="set-group" id="pushDevices"></div>
+        <p class="set-msg">@(Model.IsReminderEnabled ? "提醒時間到了，會傳到這裡列出的每一台。" : "")不用的裝置可以移除。</p>
+    </section>
+
+    <section data-page="app" data-section="look">
+        <h4>外觀</h4>
+        <div class="set-card" role="radiogroup" aria-label="外觀">
+            @ThemeOption(ThemeName.Auto, "跟著裝置", null)
+            @ThemeOption(ThemeName.Light, "淺色", "light")
+            @ThemeOption(ThemeName.Dark, "深色", "dark")
+        </div>
+        <p class="set-msg" id="settingsThemeMsg" role="status"></p>
+    </section>
+
+    <div class="set-end">
+        @using (Html.BeginForm("Logout", "Account", FormMethod.Post, new { data_logout = "" }))
+        {
+            @Html.AntiForgeryToken()
+            @* push.js 送出前填入這台裝置的訂閱 *@
+            <input type="hidden" name="endpoint">
+            <button type="submit" class="set-out">登出</button>
+        }
+        <div class="set-about">@Html.Partial("_SettingsAbout")</div>
+    </div>
+</div>

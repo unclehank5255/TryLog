@@ -1,4 +1,5 @@
 ﻿@using TryLog.Models
+@using TryLog.ViewModels
 @using TryLog.ViewModels.Logs
 @model LogIndexViewModel
 @{
@@ -8,59 +9,59 @@
     bool isEmpty = Model.EvaluatedGoalCount == 0;
     var activeGoals = Model.Goals.Where(g => !g.IsArchived).ToList();
     var archivedGoals = Model.Goals.Where(g => g.IsArchived).ToList();
+
+    MonsterFace face = isEmpty ? MonsterFace.Blank : MonsterFace.Priest;
+    List<string> lines = isEmpty ? new List<string> { "這裡還沒有東西。", "我先發呆。" } : new List<string> { "試過的都在這裡。", "沒用的也算數。" };
 }
 @section Styles {
-    <link href="@Url.Asset("~/Content/try.css")" rel="stylesheet">
+    <link href="@Url.Asset("~/Content/hero.css")" rel="stylesheet">
     <link href="@Url.Asset("~/Content/log.css")" rel="stylesheet">
 }
 
-<div class="log-head">
-    <div>
-        <h1>Log 紀錄</h1>
-        <p>只放評估完的方法。看每個目標試過什麼、哪個有用。</p>
+<header class="hero log-hero" data-monster-box>
+    @Html.Partial("_HeroMonster", new MonsterViewModel { Face = face, Width = 196, Lines = lines })
+    <div class="hero-in">
+        <div class="hero-text">
+            <div class="hero-say"><span data-say aria-live="polite">@lines[0]</span></div>
+            <h1>Log 紀錄</h1>
+            <p>只放評估完的方法</p>
+        </div>
+        <div class="hero-stats">
+            <div>
+                <span class="lab">評估過<span class="dk">的方法</span></span>
+                <b>@Model.EvaluatedCount</b><i>個</i>
+                <em>@(isEmpty ? "評估完會算進來" : "有用 " + Model.UsefulCount + "・沒用 " + Model.NotUsefulCount)</em>
+            </div>
+            <div>
+                <span class="lab">有用的目標</span>
+                <b>@Model.UsefulGoalCount</b><i>／@Model.EvaluatedGoalCount</i>
+                <em>@(isEmpty ? "還沒有評估過" : "含已封存的目標")</em>
+            </div>
+            <div>
+                <span class="lab">還沒評估</span>
+                <b>@Model.UnevaluatedCount</b><i>個</i>
+                <em>評估完才會收進來</em>
+            </div>
+        </div>
     </div>
-    @* 篩選是一般連結，換篩選就是重新載入這一頁；還沒評估過任何方法時變淡不能按（照預覽） *@
+</header>
+
+<div class="log-list">
+    @* 篩選是一般連結，換篩選就是重新載入這一頁；還沒評估過任何方法時變淡不能按（照設計稿） *@
     <nav class="seg2@(isEmpty ? " off" : null)" aria-label="篩選">
         <a href="@Url.Action("Index", "Log")" class="@(Model.Filter == LogFilter.All ? "on" : null)" aria-current="@(Model.Filter == LogFilter.All ? "page" : null)" tabindex="@(isEmpty ? "-1" : null)">全部</a>
         <a href="@Url.Action("Index", "Log", new { filter = "useful" })" class="@(Model.Filter == LogFilter.Useful ? "on" : null)" aria-current="@(Model.Filter == LogFilter.Useful ? "page" : null)" tabindex="@(isEmpty ? "-1" : null)">有用</a>
         <a href="@Url.Action("Index", "Log", new { filter = "notuseful" })" class="@(Model.Filter == LogFilter.NotUseful ? "on" : null)" aria-current="@(Model.Filter == LogFilter.NotUseful ? "page" : null)" tabindex="@(isEmpty ? "-1" : null)">沒用</a>
     </nav>
-</div>
-
-<div class="log-stats">
-    <div class="stat">
-        <small><span class="dk">評估過的方法</span><span class="mo">評估過</span></small>
-        <b>@Model.EvaluatedCount<span> 個</span></b>
-        <em>@(isEmpty ? "評估完的方法會算進來" : "有用 " + Model.UsefulCount + "・沒用 " + Model.NotUsefulCount)</em>
-    </div>
-    <div class="stat">
-        <small><span class="dk">找到有用方法的目標</span><span class="mo">有用的目標</span></small>
-        <b>@Model.UsefulGoalCount<span>／@Model.EvaluatedGoalCount</span></b>
-        <em>@(isEmpty ? "還沒有評估過的目標" : "分母是評估過方法的目標（含已封存）")</em>
-    </div>
-    <div class="stat">
-        <small><span class="dk">還沒評估的方法</span><span class="mo">還沒評估</span></small>
-        <b>@Model.UnevaluatedCount<span> 個</span></b>
-        <em>@(Model.UnevaluatedCount == 0 ? "還沒有在試的方法" : "進行中和待評估，評估完才會收進來")</em>
-    </div>
-</div>
-
-<button type="button" class="lg-btn" aria-expanded="false" aria-controls="logLegend"><svg class="ic" aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M128,20A108,108,0,1,0,236,128,108.12,108.12,0,0,0,128,20Zm0,192a84,84,0,1,1,84-84A84.09,84.09,0,0,1,128,212Zm12-84v40a12,12,0,0,1-24,0V128a12,12,0,0,1,0-24A12,12,0,0,1,140,128ZM112,84a16,16,0,1,1,16,16A16,16,0,0,1,112,84Z" /></svg><span>圖例</span></button>
-<div class="log-legend" id="logLegend">
-    <span><span class="mc no"><b>×</b>方法</span>沒用</span>
-    <span><span class="mc yes"><b>✓</b>方法</span>有用</span>
-    <span><span class="mc now">現在試：…</span>還在 Try</span>
-    <span class="sep">由左到右＝由舊到新；超過 3 個只顯示最近 3 個</span>
-</div>
 
 <div class="log-table">
-    <div class="tr g th"><div>目標</div><div>試過的方法（舊 → 新）</div><div>結果</div><div></div></div>
+    <div class="tr g th"><div>目標</div><div>試過的方法（舊 → 新）</div></div>
 
     @if (isEmpty)
     {
         <div class="ob-row">
             <h2>評估完的方法會收在這裡</h2>
-            <p>在 Try 試完一個方法、評估有用或沒用之後，它就會出現在這裡。<br>同一個目標試過的方法會由舊到新排成一列，一眼就看得出哪個對你有用。</p>
+            <p>在 Try 試完一個方法、評估有用或沒用之後，它就會出現在這裡。<br class="dk">同一個目標試過的方法會由舊到新排成一列，一眼就看得出哪個對你有用。</p>
             <div class="ob-ex"><span class="lab">範例</span><b class="gn">早起</b><span class="mc no"><b>×</b>手機放床邊當鬧鐘</span><span class="ar">→</span><span class="mc yes"><b>✓</b>鬧鐘放門口</span></div>
             <a class="go" href="@Url.Action("Index", "Try")">去 Try 看看</a>
         </div>
@@ -93,10 +94,7 @@
         }
     }
 </div>
-
-@section Scripts {
-    <script src="@Url.Asset("~/Scripts/log.js")"></script>
-}
+</div>
 
 @* 一個目標一列，整列連到第二層（@helper 裡拿不到 Url，所以網址從外面傳進來） *@
 @helper GoalRow(LogGoalRowViewModel goal, string href)

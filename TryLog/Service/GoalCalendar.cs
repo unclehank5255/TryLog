@@ -87,19 +87,24 @@ namespace TryLog.Service
         /// </summary>
         public static void CountDone(Goal goal, Dictionary<DateTime, CheckInStatus> byDate, DateTime from, DateTime to, DateTime today, out int doneCount, out int targetCount)
         {
+            List<DateTime> dates = Enumerable.Range(0, Math.Max(0, (to - from).Days + 1)).Select(i => from.AddDays(i)).ToList();
+            CountDone(goal, byDate, dates, today, out doneCount, out targetCount);
+        }
+
+        /// <summary>同上，但只算給的日子（由舊到新）：中間缺的日子直接接起來，每 7 天一段。</summary>
+        public static void CountDone(Goal goal, Dictionary<DateTime, CheckInStatus> byDate, List<DateTime> dates, DateTime today, out int doneCount, out int targetCount)
+        {
             doneCount = 0;
             targetCount = 0;
-            for (DateTime chunk = from; chunk <= to; chunk = chunk.AddDays(DaysInWeek))
+            for (int start = 0; start < dates.Count; start += DaysInWeek)
             {
-                GoalSchedule schedule = ScheduleOn(goal.Schedules, chunk);
+                GoalSchedule schedule = ScheduleOn(goal.Schedules, dates[start]);
                 if (schedule == null)
                 {
                     continue;
                 }
 
-                DateTime chunkEnd = chunk.AddDays(DaysInWeek - 1) < to ? chunk.AddDays(DaysInWeek - 1) : to;
-                List<DateTime> days = Enumerable.Range(0, (chunkEnd - chunk).Days + 1)
-                    .Select(i => chunk.AddDays(i))
+                List<DateTime> days = dates.Skip(start).Take(DaysInWeek)
                     .Where(d => d >= goal.StartDate && IsScheduled(schedule, d))
                     .ToList();
 
@@ -136,10 +141,38 @@ namespace TryLog.Service
             // 可以提前評估，所以先看評估結果，再看日期
             switch (current.Result)
             {
-                case AttemptResult.Useful: return AttemptStatus.Adopted;
+                case AttemptResult.Useful: return today > current.AdoptedUntil ? AttemptStatus.Paused : AttemptStatus.Adopted;
                 case AttemptResult.NotUseful: return AttemptStatus.Paused;
                 default: return today <= current.EndDate ? AttemptStatus.InProgress : AttemptStatus.Pending;
             }
+        }
+
+        /// <summary>
+        /// 沒有方法的第幾天，只給狀態是 NotStarted 或 Paused 的目標用。
+        /// 從沒試過從目標開始日算，停用過從隔天算，沒用從評估那天算；之後封存過就從恢復那天重新算。
+        /// </summary>
+        public static int NoAttemptDayNumber(Goal goal, Attempt current, AppUser user, DateTime today)
+        {
+            DateTime from = goal.StartDate;
+            if (current != null)
+            {
+                from = current.AdoptedUntil != null
+                    ? current.AdoptedUntil.Value.AddDays(1)
+                    : TimeZoneHelper.GetLocalNow(user, current.EvaluatedAt.Value).Date;
+            }
+            return (today - LaterOfRestored(goal, from)).Days + 1;
+        }
+
+        /// <summary>沿用從哪天算起：結束日隔天，之後封存過就從恢復那天算。提前評估會讓結束日還沒到，這時從今天算。</summary>
+        public static DateTime AdoptedFrom(Goal goal, Attempt attempt, DateTime today)
+        {
+            return attempt.EndDate < today ? LaterOfRestored(goal, attempt.EndDate.AddDays(1)) : today;
+        }
+
+        /// <summary>那天是不是在封存期間。封存當天和恢復當天照常算，所以都不是。</summary>
+        public static bool IsArchivedOn(Goal goal, DateTime date)
+        {
+            return goal.ArchivePeriods.Any(p => p.ArchivedOn < date && (p.RestoredOn == null || date < p.RestoredOn));
         }
 
         /// <summary>把頻率唸成一句話，例如「一週 3 天」「每週一～五」。</summary>
@@ -168,6 +201,18 @@ namespace TryLog.Service
             return "每週" + (isRun
                 ? WeekdayNames[picked.First()] + "～" + WeekdayNames[picked.Last()]
                 : string.Join("、", picked.Select(i => WeekdayNames[i])));
+        }
+
+        /// <summary>這段日子有沒有碰到封存期間，封存當天和恢復當天也算碰到。</summary>
+        public static bool HasArchivePeriodIn(Goal goal, DateTime from, DateTime to)
+        {
+            return goal.ArchivePeriods.Any(p => p.ArchivedOn <= to && (p.RestoredOn == null || p.RestoredOn >= from));
+        }
+
+        private static DateTime LaterOfRestored(Goal goal, DateTime from)
+        {
+            DateTime? restoredOn = goal.ArchivePeriods.Max(p => p.RestoredOn);
+            return restoredOn > from ? restoredOn.Value : from;
         }
 
         private static WeekdayFlags FlagAt(int weekdayIndex)

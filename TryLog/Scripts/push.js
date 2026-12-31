@@ -1,7 +1,8 @@
-﻿// 設定視窗的「通知」：開啟和關閉這台裝置、裝置列表、測試通知；登出和換人登入時停掉這台的通知。
+﻿// 設定的「通知」：開啟和關閉這台裝置、裝置列表、測試通知；登出和換人登入時停掉這台的通知。
 (function () {
-  var dialog = document.getElementById('settingsDialog'), data = dialog.dataset;
-  var token = dialog.querySelector('input[name="__RequestVerificationToken"]').value;
+  var page = document.getElementById('settingsPage'), root = page || document.getElementById('settingsDialog');
+  var data = document.getElementById('settingsBody').dataset;
+  var token = root.querySelector('input[name="__RequestVerificationToken"]').value;
   var $ = function (id) { return document.getElementById(id); };
   var toggle = $('pushToggle'), test = $('pushTest'), list = $('pushDevices');
   var isSupported = 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window;
@@ -69,7 +70,7 @@
     $('pushNone').hidden = !!data.pushKey && isSupported;
     $('pushNone').textContent = !data.pushKey ? '這個網站還沒設定通知'
       : isApple ? 'iPhone、iPad 要先把 TryLog 加入主畫面，再從主畫面打開，步驟在下面。' : '這個瀏覽器不支援通知，請換一個瀏覽器。';
-    dialog.querySelectorAll('.nt-dot').forEach(function (dot) { dot.hidden = !data.pushKey || state === 'on'; });
+    root.querySelectorAll('.nt-dot').forEach(function (dot) { dot.hidden = !data.pushKey || state === 'on'; });
     // 目標視窗要提醒「這台收不到」，狀態變了就通知它
     window.tryLogPush.state = state;
     document.dispatchEvent(new Event('pushstate'));
@@ -177,7 +178,7 @@
   showHelp(isApple ? 'ios' : /Android/.test(agent) ? 'android' : 'pc');
 
   // settings.js 打開視窗時通知這裡，平常換頁不用查裝置
-  dialog.addEventListener('settingsopen', function () {
+  root.addEventListener('settingsopen', function () {
     say('');
     $('pushTestMsg').textContent = '按一下確認這台裝置收得到';
     loadDevices().then(draw);
@@ -196,7 +197,11 @@
         if (!isOn) return dropSubscription();
         write('localStorage', OWNER, data.userId);
       });
-  }).catch(function () { }).then(draw);
+  }).catch(function () { }).then(function () {
+    draw();
+    // 設定頁一打開就看得到裝置列表
+    if (page) return loadDevices().then(draw);
+  });
 
   // ---- 登出：先停掉這台的通知再送出 ----
   var isLeaving = false;

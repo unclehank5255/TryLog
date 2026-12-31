@@ -1,8 +1,12 @@
 ﻿@model TryLog.ViewModels.Account.LoginViewModel
 @{
     ViewBag.Title = "登入";
+    ViewBag.Nav = "login";
     Layout = "~/Views/Shared/_AccountLayout.cshtml";
     string problem = ViewBag.Problem as string;
+}
+@section Lead {
+    <p class="lead">歡迎回來。<br>看看這輪試得怎麼樣。</p>
 }
 
 <div class="tabs">
@@ -40,7 +44,7 @@ else if (problem == "resendExpired")
     <div class="msg warn" role="alert">請再登入一次，再按「重新寄送驗證信」。</div>
 }
 
-@using (Html.BeginForm("Login", "Account", FormMethod.Post, new { novalidate = "novalidate", data_submit_once = "" }))
+@using (Html.BeginForm("Login", "Account", FormMethod.Post, new { novalidate = "novalidate", data_submit_once = "", data_cookie = problem != null || !ViewData.ModelState.IsValid ? "failed" : "" }))
 {
     @Html.AntiForgeryToken()
     @Html.HiddenFor(m => m.ReturnUrl)
@@ -61,7 +65,10 @@ else if (problem == "resendExpired")
     <div class="agree">
         <label>@Html.CheckBoxFor(m => m.RememberMe)記住我（14 天內不用重新登入）</label>
     </div>
-    <button type="submit" class="btn">登入</button>
+    <div class="cookie">
+        <button type="submit" class="btn">登入</button>
+        @Html.Partial("_CookieMonster", "好吃。登入中…")
+    </div>
 }
 
 <div class="divider">或</div>

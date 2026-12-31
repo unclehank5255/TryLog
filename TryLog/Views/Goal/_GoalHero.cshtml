@@ -1,117 +1,266 @@
-﻿@using TryLog.Service
+﻿@using TryLog.Models
+@using TryLog.ViewModels
 @using TryLog.ViewModels.Goals
 @model GoalHeroViewModel
 @functions {
-    static string Md(DateTime date)
-    {
-        return date.Month + "/" + date.Day;
-    }
+    static readonly string[] SampleGoals = { "睡前不滑手機", "運動 30 分鐘", "少喝含糖飲料" };
 
-    static string Weekday(DateTime date)
+    // 美國 YouGov 對「有在想新年目標的人」的調查；第 1 步隨機出現一個，戳擺爛獸換下一個
+    static readonly string[][] Facts =
     {
-        return GoalCalendar.WeekdayNames[GoalCalendar.WeekdayIndex(date)];
+        new[] { "43%", "想要「多運動」" },
+        new[] { "40%", "想要「吃得更健康」" },
+        new[] { "21%", "想要「戒掉一個壞習慣」" }
+    };
+
+    // 自己寫的目標猜不到方法，給三句可以填空的
+    static string[] MethodIdeas(string goalName)
+    {
+        switch (goalName)
+        {
+            case "睡前不滑手機": return new[] { "手機放客廳充電", "10 點開勿擾模式" };
+            case "運動 30 分鐘": return new[] { "運動服前一晚放門口", "下班先運動再回家" };
+            case "少喝含糖飲料": return new[] { "出門帶一瓶無糖茶", "想喝時先喝一杯水" };
+            default: return new[] { "＿＿之後，馬上做", "把＿＿放到＿＿", "先只做＿＿分鐘" };
+        }
     }
 }
 @{
-    var weekEnd = Model.WeekStart.AddDays(GoalCalendar.DaysInWeek - 1);
+    bool isGuide = Model.Stage != GoalHeroStage.Daily;
+    bool isAllRecorded = Model.TodayLeft == 0 && Model.TodayDone + Model.TodayMissed + Model.TodaySkipped > 0;
+    bool isAskingEvaluate = Model.Stage == GoalHeroStage.Evaluate || (isAllRecorded && Model.PendingAttemptContent != null);
+
+    MonsterFace face = MonsterFace.Watching;
+    var lines = new List<string> { "可以擺爛，但要記下來。", "我在看喔。" };
+    if (Model.Stage == GoalHeroStage.SetGoal)
+    {
+        face = MonsterFace.Scholar;
+        lines = Facts.Select(f => f[0] + f[1]).ToList();
+    }
+    else if (Model.Stage == GoalHeroStage.AddMethod)
+    {
+        lines = new List<string> { "先挑一個，不行再換。", "選錯了，也沒關係。" };
+    }
+    else if (Model.Stage == GoalHeroStage.Completed)
+    {
+        face = MonsterFace.Happy;
+        lines = new List<string> { "你比我勤勞。", "居然真的\u200B試完了。" };
+    }
+    else if (isAskingEvaluate)
+    {
+        face = MonsterFace.Tapping;
+        lines = new List<string> { "有用，還是沒用？", "我可以等。" };
+    }
+    else if (isAllRecorded && Model.TodayMissed == 0)
+    {
+        face = MonsterFace.Asleep;
+        lines = new List<string> { "那我也去擺爛了。", "收工。" };
+    }
+    else if (isAllRecorded)
+    {
+        face = MonsterFace.Asleep;
+        lines = new List<string> { "有記就好。", "沒關係，可能是方法不合。" };
+    }
+    else if (Model.IsReminderSoon)
+    {
+        face = MonsterFace.Nervous;
+        lines = new List<string> { "快來不及了！", "就記一格，很快。" };
+    }
+
+    int step = Model.Stage == GoalHeroStage.SetGoal ? 1 : Model.Stage == GoalHeroStage.AddMethod ? 2 : 3;
+    string kicker = Model.Stage == GoalHeroStage.Completed ? "3 步都完成了" : "第 " + step + " 步，共 3 步";
+    string reminder = Model.NextReminder == null ? null
+        : Model.IsReminderSoon ? "・快到 " + Model.NextReminder.Value.ToString(@"hh\:mm") + " 了"
+        : "・" + Model.NextReminder.Value.ToString(@"hh\:mm") + " 提醒";
 }
-@* 圓環用周長 100 的圓（r = 15.9155），dasharray 直接寫百分比；dashoffset 25 讓起點在 12 點鐘 *@
-<div class="hero" id="hero" data-now="@Model.NowMinutes">
-    <button type="button" class="hsum" aria-expanded="false" aria-controls="heroToday heroWeek">
-        <span>今天<b>@Model.TodayPercent%</b></span><i aria-hidden="true"></i><span>@Model.WeekLabel<b>@Model.ReachedGoalCount/@Model.WeekGoalCount</b>達標</span>
-        <svg aria-hidden="true" viewBox="0 0 256 256" fill="currentColor"><path d="M216.49,104.49l-80,80a12,12,0,0,1-17,0l-80-80a12,12,0,0,1,17-17L128,159l71.51-71.52a12,12,0,0,1,17,17Z" /></svg>
-    </button>
-
-    <section class="hz today-z" id="heroToday" aria-label="今天">
-        <div class="hz-h"><h2>今天</h2><span>@Md(Model.Today)（@Weekday(Model.Today)）</span></div>
-        <div class="tday">
-            <svg class="donut" viewBox="0 0 42 42" role="img" aria-label="今天的完成率 @Model.TodayPercent%">
-                <circle class="ring-bg" cx="21" cy="21" r="15.9155" />
-                @if (Model.TodayPercent > 0)
-                {
-                    <circle class="ring" cx="21" cy="21" r="15.9155" stroke-dasharray="@Model.TodayPercent @(100 - Model.TodayPercent)" stroke-dashoffset="25" />
-                }
-                <text class="dn-t" x="21" y="22" text-anchor="middle">@Model.TodayPercent%</text>
-                <text class="dn-s" x="21" y="28" text-anchor="middle">完成率</text>
-            </svg>
-            <div class="dleg">
-                <span><b class="ls done" aria-hidden="true">✓</b>做到 @Model.TodayDone</span>
-                <span><b class="ls missed" aria-hidden="true">×</b>沒做到 @Model.TodayMissed</span>
-                <span><b class="ls skipped" aria-hidden="true">—</b>跳過 @Model.TodaySkipped</span>
-                <span><b class="ls" aria-hidden="true"></b>還沒記 @Model.TodayLeft</span>
-            </div>
-        </div>
-        @* 沒有提醒、也沒有上週數字時照樣留著分隔線，跟本週卡對齊 *@
-        <div class="tmeta">
-            @foreach (var reminder in Model.Reminders)
+@* 一塊橫幅兩種排法：引導（電腦是一整排，手機是下面一張白卡）和每天的（右邊列還沒記的目標） *@
+<header class="hero@(isGuide ? " hero-guide" : null)" id="hero" data-monster-box data-today="@Model.Today.ToString("yyyy-MM-dd")"
+        data-now="@Model.NowMinutes" data-refresh-at="@Model.RefreshAtMinutes">
+    @Html.Partial("_HeroMonster", new MonsterViewModel { Face = face, Width = 196, Lines = lines })
+    @if (isGuide)
+    {
+        <div class="guide-in">
+            @if (Model.Stage == GoalHeroStage.SetGoal)
             {
-                var time = reminder.Time.ToString(@"hh\:mm");
-                @* 哪一個顯示由前端照時鐘挑：已過的最後一個（黃）、還沒到的第一個（灰） *@
-                <button type="button" class="bell" data-goal-id="@reminder.GoalId" data-time="@time" data-name="@reminder.GoalName" hidden><svg class="ic" aria-hidden="true"><use href="#i-bell" /></svg><b>@time</b></button>
-            }
-            @if (Model.LastWeekSameDayPercent != null)
-            {
-                <span>上週@(Weekday(Model.Today)) <b>@Model.LastWeekSameDayPercent%</b></span>
-            }
-        </div>
-    </section>
-
-    <section class="hz week-z" id="heroWeek" aria-label="@Model.WeekLabel">
-        <div class="hz-h">
-            <h2>@Model.WeekLabel</h2><span>@Md(Model.WeekStart)～@Md(weekEnd)</span>
-            <span class="wnav">
-                @if (Model.IsPreviousWeek)
-                {
-                    <span class="nav" aria-disabled="true" aria-label="上一週">‹</span>
-                    <a class="nav" href="@Url.Action("Index", "Goal")" aria-label="下一週">›</a>
-                }
-                else
-                {
-                    <a class="nav" href="@Url.Action("Index", "Goal", new { week = "prev" })" aria-label="上一週">‹</a>
-                    <span class="nav" aria-disabled="true" aria-label="下一週">›</span>
-                }
-            </span>
-        </div>
-        <div class="wbody">
-            <div class="wd-box">
-                <svg class="donut" viewBox="0 0 42 42" role="img" aria-label="@Model.WeekGoalCount 個目標中 @Model.ReachedGoalCount 個達標">
-                    <circle class="ring-bg" cx="21" cy="21" r="15.9155" />
-                    @if (Model.WeekRingPercent > 0)
+                <div class="guide-say guide-facts">
+                    @for (int i = 0; i < Facts.Length; i++)
                     {
-                        <circle class="ring" cx="21" cy="21" r="15.9155" stroke-dasharray="@Model.WeekRingPercent @(100 - Model.WeekRingPercent)" stroke-dashoffset="25" />
+                        <div data-fact hidden="@(i > 0)"><small>在想新年目標的人裡</small><b>@Facts[i][0]</b><span>@Facts[i][1]</span></div>
                     }
-                    <text class="dn-t" x="21" y="22" text-anchor="middle">@Model.ReachedGoalCount/@Model.WeekGoalCount</text>
-                    <text class="dn-s" x="21" y="28" text-anchor="middle">個目標達標</text>
-                </svg>
-                <small class="wcap">@Model.WeekGoalCount 個目標中<br>@Model.ReachedGoalCount 個做到@(Model.WeekLabel)天數</small>
-            </div>
-            <div class="wb-box">
-                <div class="wbars" role="img" aria-label="這週每天的完成率">
-                    @foreach (var bar in Model.Bars)
-                    {
-                        <div class="wbar @(bar.IsFuture ? "fut" : null) @(bar.IsToday ? "now" : null)" title="週@(Weekday(bar.Date))@(bar.IsFuture ? null : " " + bar.Percent + "%")">
-                            <span class="wx @(bar.HasExtra ? "extra" : null)" title="@(bar.HasExtra ? "有沒排但做了的目標" : null)">@if (bar.HasExtra) {<span class="mark">✓</span>}</span>
-                            <div class="col">@if (!bar.IsFuture) {<i style="height:@(bar.Percent)%"></i>}</div>
-                            <small>@Weekday(bar.Date)</small>
-                        </div>
-                    }
+                    <a href="https://yougov.com/en-us/articles/56233-what-are-americans-new-years-resolutions-for-2027" target="_blank" rel="noopener"><span class="dk">YouGov，美國，2026 年 12 月</span><span class="mo">YouGov 美國，2026 年 12 月</span></a>
                 </div>
-                <small class="wcap">每天的完成率</small>
-            </div>
-        </div>
-        <div class="tmeta">
-            @if (Model.IsPreviousWeek)
-            {
-                <span>這週<b>已結束</b></span>
-            }
-            else if (Model.DaysLeft == 1)
-            {
-                <span>本週<b>最後一天</b></span>
             }
             else
             {
-                <span>還剩 <b>@Model.DaysLeft 天</b></span>
+                <div class="guide-say"><span data-say aria-live="polite">@lines[0]</span></div>
+            }
+            <div class="guide-card">
+                <div class="guide-text">
+                    <div class="kicker">@kicker</div>
+                    @switch (Model.Stage)
+                    {
+                        case GoalHeroStage.SetGoal:
+                            <h1>你想改變哪個習慣？</h1>
+                            <p>先寫一個就好，之後試的方法都是為了它。</p>
+                            <div class="guide-act">
+                                @foreach (string name in SampleGoals)
+                                {
+                                    <button type="button" data-new-goal data-name="@name">@name</button>
+                                }
+                                <button type="button" class="dark" data-new-goal>自己寫一個</button>
+                                @More(false)
+                            </div>
+                            break;
+                        case GoalHeroStage.AddMethod:
+                            string[] ideas = MethodIdeas(Model.GoalName);
+                            <h1>你打算怎麼做到「@Model.GoalName」？</h1>
+                            if (ideas.Length > 2)
+                            {
+                                <p>還沒有想法的話，挑一句，把空格填完就好。</p>
+                            }
+                            else
+                            {
+                                <p>每個目標都可以試一個方法。之後也能按目標下面的 <svg class="ic" role="img" aria-label="加入方法"><use href="#i-try" /></svg> 加入。</p>
+                            }
+                            <div class="guide-act">
+                                @foreach (string idea in ideas)
+                                {
+                                    <a href="@Url.Action("Index", "Try", new { newTryGoalId = Model.GoalId, idea })">@idea</a>
+                                }
+                                <a class="dark" href="@Url.Action("Index", "Try", new { newTryGoalId = Model.GoalId })">自己寫一個</a>
+                                @More(true)
+                            </div>
+                            break;
+                        case GoalHeroStage.Trying:
+                            <h1>試完任何一個方法，回來評估</h1>
+                            <p>有用就留下，沒用就換一個。試的時候照常每天記一格。</p>
+                            <div class="guide-act">
+                                <a href="@Url.Action("Index", "Try", new { openGoalId = Model.GoalId })">到 Try 看方法</a>
+                                @More(true)
+                            </div>
+                            break;
+                        case GoalHeroStage.Evaluate:
+                            <h1>「@Model.PendingAttemptContent」試完 @Model.PendingAttemptDays 天了</h1>
+                            <p>有用嗎？到 Try 評估，就完成最後一步。</p>
+                            <div class="guide-act">
+                                <a class="dark" href="@Url.Action("Index", "Try", new { openGoalId = Model.GoalId })">到 Try 評估</a>
+                                @More(true)
+                            </div>
+                            break;
+                        default:
+                            <h1>你評估完第一個方法了</h1>
+                            <p>現在可以到 Log 和 Trends 查看結果。</p>
+                            <div class="guide-act">
+                                <a class="dark" href="@Url.Action("Index", "Log")">看 Log</a>
+                                <a href="@Url.Action("Index", "Trends")">看 Trends</a>
+                                @More(true)
+                            </div>
+                            break;
+                    }
+                </div>
+                @if (Model.Stage == GoalHeroStage.Completed)
+                {
+                    <aside class="guide-praise" aria-label="作者的話">
+                        <b>你超棒！</b>
+                        <p><span>你不只是想改變，</span><span>還真的試完了一次。</span></p>
+                        <div>Hank 和擺爛獸<svg viewBox="0 0 24 24" aria-hidden="true"><ellipse cx="12" cy="16" rx="6" ry="5" /><circle cx="5" cy="10" r="2.4" /><circle cx="9.5" cy="6" r="2.4" /><circle cx="14.5" cy="6" r="2.4" /><circle cx="19" cy="10" r="2.4" /></svg></div>
+                    </aside>
+                }
+                @* 三步的圓環：做完一步，一段變黑；全部做完就接成一整圈 *@
+                <svg class="guide-ring" viewBox="2.4 3 40.4 40.4" aria-hidden="true">
+                    @if (Model.Stage == GoalHeroStage.Completed)
+                    {
+                        <circle class="ok" cx="22.4" cy="23" r="17" />
+                    }
+                    else
+                    {
+                        <path class="@(step > 1 ? "ok" : null)" d="M38.05 29.64 A17 17 0 0 1 12.98 37.15" />
+                        <path class="@(step > 2 ? "ok" : null)" d="M11.55 36.09 A17 17 0 0 1 11.55 9.91" />
+                        <path d="M12.98 8.85 A17 17 0 0 1 38.05 16.36" />
+                        <circle class="@(step == 1 ? "dot-empty" : "dot")" cx="39.4" cy="23" r="@(step == 1 ? "2.9" : "3.2")" />
+                    }
+                </svg>
+            </div>
+        </div>
+    }
+    else
+    {
+        <div class="hero-in">
+            <div class="hero-text">
+                <div class="hero-say"><span data-say aria-live="polite">@lines[0]</span></div>
+                <h1>@Model.Greeting <span data-user-name>@Model.UserName</span></h1>
+                <div class="hero-left">
+                    @if (Model.TodayLeft > 0)
+                    {
+                        <p><span class="dk">今天</span>還有 @Model.TodayLeft 個沒記@(reminder)</p>
+                        if (Model.TodayLeft > Model.Rows.Count)
+                        {
+                            <a class="dk" href="@Url.Action("Index")#week">看全部 ↓</a>
+                        }
+                    }
+                    else
+                    {
+                        <p>@(isAllRecorded ? "今天都記完了" : "今天沒有要記的")</p>
+                    }
+                </div>
+                @More(true)
+            </div>
+            @if (Model.Rows.Count > 0)
+            {
+                <div class="hero-rows dk" role="group" aria-label="今天還沒記的目標">
+                    @foreach (GoalHeroRowViewModel row in Model.Rows)
+                    {
+                        <button type="button" class="hero-row@(row.Status != null ? " ok" : null)" data-goal-id="@row.GoalId" data-status="@row.Status"
+                                aria-label="@(row.GoalName + (row.Status != null ? "：已經記了，按一下可以改" : "：還沒記，按一下記成做到"))">
+                            <i aria-hidden="true">@(row.Status == null ? "＋" : row.Status == CheckInStatus.Done ? "✓" : row.Status == CheckInStatus.Missed ? "×" : "—")</i><span>@row.GoalName</span>
+                        </button>
+                    }
+                </div>
+            }
+            else if (isAskingEvaluate)
+            {
+                <div class="hero-card hero-ask">
+                    <div class="hero-what">
+                        <b class="dk">「@Model.PendingAttemptContent」</b>
+                        <b class="mo">「@Model.PendingAttemptContent」<br>試完 @Model.PendingAttemptDays 天了</b>
+                        <span class="dk">試完 @Model.PendingAttemptDays 天了</span>
+                    </div>
+                    <a class="hero-go" href="@Url.Action("Index", "Try", new { openGoalId = Model.GoalId })">到 Try 評估</a>
+                </div>
+            }
+            else if (isAllRecorded)
+            {
+                <div class="hero-rows dk">
+                    @Total("✓", Model.TodayDone, "做到")
+                    @Total("×", Model.TodayMissed, "沒做到")
+                    @Total("—", Model.TodaySkipped, "跳過")
+                </div>
             }
         </div>
-    </section>
-</div>
+    }
+</header>
+
+@helper More(bool showNewGoal)
+{
+    if (showNewGoal || Model.ArchivedCount > 0)
+    {
+        <div class="hero-more">
+            @if (showNewGoal)
+            {
+                <button type="button" class="hero-add" data-new-goal>＋ 新增目標</button>
+            }
+            @if (Model.ArchivedCount > 0)
+            {
+                <button type="button" class="hero-add light" data-open-archived aria-haspopup="dialog">已封存 @Model.ArchivedCount</button>
+            }
+        </div>
+    }
+}
+
+@helper Total(string mark, int count, string text)
+{
+    if (count > 0)
+    {
+        <div class="hero-row ok"><i aria-hidden="true">@mark</i><span>@count 個@(text)</span></div>
+    }
+}

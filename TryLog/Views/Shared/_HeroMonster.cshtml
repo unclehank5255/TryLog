@@ -1,0 +1,5 @@
+﻿@using TryLog.ViewModels
+@model MonsterViewModel
+@* 橫幅左邊的擺爛獸和後面沒畫完的圓，Try、Log、Trends 共用；外層是 <header class="hero" data-monster-box> *@
+<svg class="hero-deco" viewBox="0 0 46 46" aria-hidden="true"><path d="M37 14 A17 17 0 1 0 39 27" /><circle cx="38.5" cy="20.5" r="4" /></svg>
+<div class="hero-mon">@Html.Partial("_Monster", Model)</div>

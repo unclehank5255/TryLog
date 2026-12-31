@@ -235,18 +235,28 @@
     // 每個目標只寫最新的一組比較，完整歷史在 Log 的匯出；沒有可以比的對象就不列
     static string LatestComparison(TrendsExperimentGoalViewModel goal)
     {
-        var current = goal.Attempts.Last();
-        var previous = goal.Attempts.Count > 1 ? goal.Attempts[goal.Attempts.Count - 2] : null;
-        if (previous == null && goal.BaselinePercent == null)
+        var pair = goal.Comparisons.Last();
+        var attempt = pair.Attempt;
+        if (pair.IsStopped)
+        {
+            return goal.GoalName + "：停用後沒有方法 " + attempt.StoppedPercent + "%" + FewDays(attempt.StoppedDayCount)
+                + " 比用方法時 " + attempt.Percent + "%" + EarlyMark(attempt);
+        }
+        if (pair.Previous == null && goal.BaselinePercent == null)
         {
             return null;
         }
 
-        string text = goal.GoalName + "：目前的方法 " + current.Percent + "%" + EarlyMark(current)
-            + (previous != null
-                ? " 比上一個 " + previous.Percent + "%" + EarlyMark(previous)
-                : " 比沒有方法時 " + goal.BaselinePercent + "%" + (goal.BaselineDayCount < 7 ? "（只有 " + goal.BaselineDayCount + " 天，參考就好）" : null));
-        return text + (current.Status == AttemptStatus.InProgress ? "（還在試）" : current.Status == AttemptStatus.Pending ? "（待評估）" : null);
+        string text = goal.GoalName + (goal.CurrentAttempt == attempt ? "：目前的方法 " : "：較新的方法 ") + attempt.Percent + "%" + EarlyMark(attempt)
+            + (pair.Previous != null
+                ? " 比上一個 " + pair.Previous.Percent + "%" + EarlyMark(pair.Previous)
+                : " 比沒有方法時 " + goal.BaselinePercent + "%" + FewDays(goal.BaselineDayCount));
+        return text + (attempt.Status == AttemptStatus.InProgress ? "（還在試）" : attempt.Status == AttemptStatus.Pending ? "（待評估）" : null);
+    }
+
+    static string FewDays(int dayCount)
+    {
+        return dayCount < 7 ? "（只有 " + dayCount + " 天，參考就好）" : null;
     }
 
     static string EarlyMark(TrendsExperimentAttemptViewModel attempt)

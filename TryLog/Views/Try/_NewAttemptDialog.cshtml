@@ -1,74 +1,105 @@
-﻿@using TryLog.ViewModels.Trys
+﻿@using TryLog.ViewModels
+@using TryLog.ViewModels.Trys
 @model TryIndexViewModel
 @{
     var form = Model.NewAttempt;
-    // 送出有錯、重新畫頁面時，選單停在送出時選的目標；第一次打開由 try.js 決定
-    int? picked = form.GoalId;
+    var open = Model.Choices.Where(c => c.BlockedReason == null).ToList();
+    var blocked = Model.Choices.Where(c => c.BlockedReason != null).ToList();
 }
-@* 頁首按鈕：自己選目標；列上的按鈕：目標自動帶入。切換由 try.js 處理 *@
-<dialog id="newAttemptDialog" class="try-dlg" aria-labelledby="newAttemptTitle" data-show="@(Model.OpenModal == OpenModal.NewTry ? "true" : "false")"
-        data-today="@Model.Today.ToString("yyyy-MM-dd")">
-    <div class="dlg-head">
-        <div>
-            <h3 id="newAttemptTitle">試試新方法</h3>
-            <div class="dlg-meta" id="nwMeta">先選一個目標</div>
+@* 兩步：先選目標、再寫方法。橫幅的按鈕從第一步開始；列上的按鈕目標已經確定，直接到第二步。切換由 try.js 處理 *@
+<dialog id="newAttemptDialog" class="try-dlg ev-dlg nw" aria-labelledby="nwTitle" data-show="@(Model.OpenModal == OpenModal.NewTry ? "true" : "false")"
+        data-today="@Model.Today.ToString("yyyy-MM-dd")" data-goal="@form.GoalId" data-idea-text="@form.AttemptContent">
+    <div class="dh">
+        @Html.Partial("_Ring", new RingViewModel { Status = AttemptStatus.NotStarted, Width = 68, Face = MonsterFace.Watching }, new ViewDataDictionary())
+        <div class="dh-text">
+            <div class="kicker" id="nwKicker"></div>
+            <h3 id="nwTitle"></h3>
         </div>
-        <button type="button" class="dlg-x" data-close aria-label="關閉"><svg class="ic" aria-hidden="true"><use href="#i-close" /></svg></button>
+        <button type="button" class="dlg-x" data-close aria-label="關閉">×</button>
     </div>
-    @using (Html.BeginForm("Create", "Try", FormMethod.Post, new { id = "newAttemptForm", @class = "dlg-body" }))
+
+    <div id="nwPick">
+        @if (open.Count > 0)
+        {
+            <div class="nw-label">可以選的</div>
+            <div class="goals">
+                @foreach (var c in open)
+                {
+                    @Choice(c)
+                }
+            </div>
+        }
+        @if (blocked.Count > 0)
+        {
+            <div class="nw-label">現在不能選</div>
+            <div class="goals">
+                @foreach (var c in blocked)
+                {
+                    @Choice(c)
+                }
+            </div>
+        }
+        <p class="nw-tip">一個目標一次只試一個方法。</p>
+    </div>
+
+    @using (Html.BeginForm("Create", "Try", FormMethod.Post, new { id = "newAttemptForm", hidden = "hidden" }))
     {
         @Html.AntiForgeryToken()
-        <div class="adopt-note" id="nwAdopt" hidden>開始新方法後，會結束目前沿用的方法。之前的紀錄都會留在 <b>Log</b>，不會不見。</div>
-        <div class="lastminus" id="nwLast" hidden><b>上一輪「<span></span>」卡在：</b><br><span></span></div>
+        <input type="hidden" name="NewAttempt.GoalId" id="nwGoal" value="@form.GoalId">
+        @Html.ValidationMessageFor(m => m.NewAttempt.GoalId, null, new { @class = "error" })
 
-        <div class="field">
-            <label class="field-label" for="nwGoal">目標</label>
-            <select class="input" id="nwGoal" name="NewAttempt.GoalId">
-                @foreach (var c in Model.Choices)
-                {
-                    <option value="@c.GoalId" disabled="@(c.BlockedReason != null)" selected="@(picked == c.GoalId)"
-                            data-no="@c.NextAttemptNo" data-freq="@c.FrequencyText" data-adopted="@(c.IsAdopted ? "true" : null)"
-                            data-last="@c.LastAttemptContent" data-minus="@c.LastMinus">@c.Name@(c.BlockedReason != null ? "（" + c.BlockedReason + "）" : null)</option>
-                }
-            </select>
-            @* 選單鎖住時 disabled 的欄位不會送出，改用這個帶目標 *@
-            <input type="hidden" id="nwGoalFixed" name="NewAttempt.GoalId" disabled>
-            <div class="hint" id="nwGoalHint">一個目標一次只試一個方法，正在試的目標不能選。</div>
-            @Html.ValidationMessageFor(m => m.NewAttempt.GoalId, null, new { @class = "error" })
+        <div class="nw-swap" id="nwSwap" hidden>
+            @Html.Partial("_Ring", new RingViewModel { Status = AttemptStatus.Adopted, Percent = 100, Width = 48 }, new ViewDataDictionary())
+            <div><b>會換掉「<span id="nwSwapName"></span>」</b><br><span class="nb">按「開始」後就不再沿用它，</span><span class="nb">紀錄還在 Log。</span></div>
         </div>
+        <div class="nw-last" id="nwLast" hidden><b>上次「<span id="nwLastName"></span>」卡在</b><div id="nwLastMinus"></div></div>
 
-        <div class="field">
-            <label class="field-label" for="nwWhat">我會…</label>
-            <input class="input" id="nwWhat" name="NewAttempt.AttemptContent" maxlength="30" required autocomplete="off" placeholder="在什麼時候，做什麼小動作？" value="@form.AttemptContent">
-            <div class="hint"><span id="nwCnt">0</span>／30 字</div>
+        <div class="f">
+            <label class="f-label" for="nwWhat">我會…<small><span id="nwCnt">0</span>／30 字</small></label>
+            <input class="f-input" id="nwWhat" name="NewAttempt.AttemptContent" maxlength="30" required autocomplete="off" placeholder="在什麼時候，做什麼小動作？" value="@form.AttemptContent">
             @Html.ValidationMessageFor(m => m.NewAttempt.AttemptContent, null, new { @class = "error" })
         </div>
 
-        <div class="field">
-            <span class="field-label" id="nwWeeksLabel">持續幾週</span>
-            <div class="seg" role="radiogroup" aria-labelledby="nwWeeksLabel">
+        <div class="nw-ideas" id="nwIdeas" hidden>
+            <div>想不到？點一個句子來改</div>
+            <button type="button" data-idea="把＿＿放到＿＿"><b>換地方</b><span>把＿＿放到＿＿</span></button>
+            <button type="button" data-idea="＿＿之後，馬上＿＿"><b>換時間</b><span>＿＿之後，馬上＿＿</span></button>
+            <button type="button" data-idea="只做＿＿分鐘就好"><b>變小</b><span>只做＿＿分鐘就好</span></button>
+        </div>
+
+        <div class="f">
+            <div class="f-label" id="nwWeeksLabel">先試多久</div>
+            <div class="picks" role="radiogroup" aria-labelledby="nwWeeksLabel">
                 @foreach (int days in TryFormViewModel.AllowedDays)
                 {
                     <label><input type="radio" name="NewAttempt.AttemptDays" value="@days" checked="@(form.AttemptDays == days)">@(days / 7) 週</label>
                 }
             </div>
+            <p class="nw-range"><span class="nb" id="nwRange"></span><span class="nb">結束後再看它有沒有用。</span></p>
             @Html.ValidationMessageFor(m => m.NewAttempt.AttemptDays, null, new { @class = "error" })
         </div>
 
-        <div class="field">
-            <span class="field-label">頻率</span>
-            <div class="input ro"><span id="nwFreq"></span><small>跟著目標</small></div>
-        </div>
-
-        <div class="prevbox">
-            <small>預覽</small>
-            我會 <b id="pvWhat">…</b>，持續 <b id="pvWeeks">1 週</b>
-            <small id="pvRange"></small>
-        </div>
-
-        <div class="dlg-foot">
-            <button type="button" class="btn" data-close>取消</button>
-            <button type="submit" class="btn primary" id="nwGo">開始這個方法</button>
+        <div class="df">
+            <button type="button" class="nw-back" id="nwBack">‹ 換目標</button>
+            <button type="button" class="b-text" data-close>取消</button>
+            <button type="submit" class="b-main" id="nwGo">開始這個方法</button>
         </div>
     }
 </dialog>
+
+@helper Choice(NewAttemptChoiceViewModel c)
+{
+    // 圓環跟列表那一列畫一樣的；不在列表裡的就是沒有方法
+    var row = Model.Attempts.FirstOrDefault(a => a.GoalId == c.GoalId);
+    var none = Model.NoAttemptGoals.FirstOrDefault(g => g.Id == c.GoalId);
+    <button type="button" class="goal-pick" disabled="@(c.BlockedReason != null)" data-pick="@c.GoalId"
+            data-name="@c.Name" data-no="@c.NextAttemptNo" data-freq="@c.FrequencyText" data-adopted="@(c.IsAdopted ? "true" : null)"
+            data-last="@c.LastAttemptContent" data-minus="@c.LastMinus">
+        @Html.Partial("_Ring", new RingViewModel { Status = row == null ? AttemptStatus.NotStarted : row.Status, Percent = row == null ? 0 : row.ElapsedPercent, Width = 48 }, new ViewDataDictionary())
+        <span><b>@c.Name</b>@(c.BlockedReason ?? (c.IsAdopted ? "沿用中：" + c.LastAttemptContent : "目前沒有方法（第 " + (none == null ? 1 : none.DayNumber) + " 天）"))</span>
+        @if (c.BlockedReason == null)
+        {
+            <i aria-hidden="true">›</i>
+        }
+    </button>
+}

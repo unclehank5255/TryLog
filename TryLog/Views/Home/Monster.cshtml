@@ -1,0 +1,44 @@
+﻿@using TryLog.ViewModels
+@{
+    ViewBag.Title = "擺爛獸";
+    ViewBag.Nav = "monster";
+    Layout = "~/Views/Shared/_AboutLayout.cshtml";
+}
+@helper Card(MonsterFace face, string title, string text, string look, params string[] lines)
+{
+    @* data-still：這裡是在介紹表情，眼睛不跟著滑鼠 *@
+    <div class="mcard" data-monster-box data-still style="@look">
+        @Html.Partial("_Monster", new MonsterViewModel { Face = face, Width = 180, Lines = lines.ToList() })
+        <div class="mcard-text">
+            <div class="mcard-say" data-say aria-live="polite">@lines[0]</div>
+            <h3>@title</h3>
+            <p>@text</p>
+        </div>
+    </div>
+}
+<main class="mwrap">
+    <header class="hero mhero" data-monster-box>
+        <div class="mhero-say" data-say aria-live="polite">我在看喔。</div>
+        <div>@Html.Partial("_Monster", new MonsterViewModel { Face = MonsterFace.Watching, Width = 250, IsFullBody = true, Lines = { "我在看喔。", "我先發呆。" } })</div>
+        <h1>擺爛獸</h1>
+        <p>牠是每個人心裡想擺爛的那一面，<br class="phone">住在 Logo 的缺口裡。<br>TryLog 不趕牠走，只要求一件事：<br class="phone"><b>可以擺爛，但要記下來。</b></p>
+    </header>
+
+    <section>
+        <h2 class="big">牠什麼時候會出現</h2>
+        <p class="muted">戳戳看，牠會換一句話。</p>
+        <div class="mgrid">
+            @Card(MonsterFace.Watching, "今天還沒記", "牠就盯著你。", "--look-x: 8px; --look-y: 8px", "可以擺爛，但要記下來。", "我在看喔。")
+            @Card(MonsterFace.Nervous, "快到提醒時間", "比你還緊張。", null, "快來不及了！", "就記一格，很快。")
+            @Card(MonsterFace.Asleep, "今天都記完了", "收工，睡覺。", null, "那我也去擺爛了。", "收工。")
+            @Card(MonsterFace.Watching, "記了「沒做到」", "不會念你。", "--look-x: -3px; --look-y: 2px", "沒關係，可能是方法不合。", "有記就好。")
+            @Card(MonsterFace.Tapping, "方法試完了", "等你說有沒有用。", null, "有用，還是沒用？", "我可以等。")
+            @Card(MonsterFace.Happy, "你評估完了", "難得笑這麼開。", null, "居然真的試完了。", "你比我勤勞。")
+        </div>
+        <p class="mend">還有幾個表情藏在別的地方，<br class="phone">等你自己遇到。</p>
+    </section>
+
+    <div class="start"><a href="@Url.Action("Register", "Account")">開始第一個實驗</a></div>
+
+    <p class="mright">擺爛獸的名字、個性和設定<br class="phone">由 Hank Wang 設計，圖用 AI 協助繪製。<br>歡迎截圖分享 TryLog，<br class="phone">其他用途請先跟我說一聲。</p>
+</main>

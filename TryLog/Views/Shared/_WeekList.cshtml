@@ -1,0 +1,44 @@
+﻿@using TryLog.Models
+@using TryLog.ViewModels.Trys
+@model RecordListViewModel
+@{
+    Func<DateTime, string> md = d => d.Month + "/" + d.Day;
+    // 從 From 起每 7 天一組；Days 新的在前，所以分出來的週也是新的在前
+    var weeks = Model.Days.GroupBy(d => (d.Date - Model.From).Days / 7).ToList();
+}
+@* 一週一塊，打開時展開最新的一週。展開收合在 record-days.js *@
+@foreach (var week in weeks)
+{
+    bool isOpen = week == weeks[0];
+    DateTime from = Model.From.AddDays(week.Key * 7);
+    DateTime to = from.AddDays(6) < Model.To ? from.AddDays(6) : Model.To;
+    <div class="week@(isOpen ? " open" : null)">
+        <button type="button" class="week-h" aria-expanded="@(isOpen ? "true" : "false")">
+            <i aria-hidden="true"></i>
+            @if (Model.ShowWeekNo)
+            {
+                <span class="week-name"><b>第 @(week.Key + 1) 週</b> <span>@md(from) – @md(to)</span></span>
+            }
+            else
+            {
+                <b>@md(from) – @md(to)</b>
+            }
+            <span class="week-cnt">
+                @Count("做到", week.Count(d => d.Status == CheckInStatus.Done))
+                @Count("沒做到", week.Count(d => d.Status == CheckInStatus.Missed))
+                @Count("跳過", week.Count(d => d.Status == CheckInStatus.Skipped))
+            </span>
+        </button>
+        <div class="week-b">
+            @Html.Partial("_DayRows", new RecordListViewModel { GoalId = Model.GoalId, Today = Model.Today, Days = week.ToList() }, new ViewDataDictionary())
+        </div>
+    </div>
+}
+
+@helper Count(string label, int count)
+{
+    if (count > 0)
+    {
+        <span>@label <b>@count</b></span>
+    }
+}
