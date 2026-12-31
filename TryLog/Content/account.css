@@ -108,7 +108,7 @@ html { scrollbar-gutter: stable; }
 
 .btn:disabled { opacity: .65; cursor: default; pointer-events: none; }
 /* 送到後端後，Google 按鈕也不能再按 */
-.is-busy .google-btn { opacity: .5; pointer-events: none; }
+.is-busy .btn-google { pointer-events: none; }
 
 /* ---- 擺爛獸吃餅乾：從卡片右邊伸進來，超出卡片的部分不顯示；位置由 cookie.js 算 ---- */
 .card { overflow: hidden; }
@@ -127,15 +127,16 @@ html { scrollbar-gutter: stable; }
 .crumbs i:nth-child(4) { left: 54px; top: 60px; width: 5px; height: 5px; transform: rotate(70deg); }
 .cookie-say { position: absolute; z-index: 1; left: 0; top: 4px; padding: 9px 14px; border-radius: 13px; background: #F2EEE7; font-size: 15px; font-weight: 600; line-height: 1.45; white-space: nowrap; opacity: 0; transition: opacity .2s; pointer-events: none; }
 .cookie-say.no { left: 50%; top: 61px; padding: 5px 14px; transform: translateX(-50%); }
+.sniff { position: absolute; right: 74px; color: #8A7F72; font-size: 15px; font-weight: 800; letter-spacing: 2px; opacity: 0; transition: opacity .1s; }
 
 .btn-as-link { display: flex; align-items: center; justify-content: center; text-decoration: none; }
 
 .divider { display: flex; align-items: center; gap: 12px; margin: 18px 0; font-size: 13px; color: var(--sub); }
 .divider::before, .divider::after { content: ""; flex: 1; height: 1px; background: var(--line); }
 
-.btn-google { width: 100%; padding: 11px; border: 1px solid var(--line); border-radius: 10px; background: var(--card); color: var(--text); font-size: 15px; font-weight: 500; cursor: pointer; }
+.btn-google { display: flex; align-items: center; justify-content: center; gap: 10px; width: 100%; height: 50px; padding: 0 12px; border: 1px solid #747775; border-radius: 10px; background: var(--card); color: #1F1F1F; font: inherit; font-size: 16px; font-weight: 500; cursor: pointer; }
+.btn-google svg { flex: none; width: 20px; height: 20px; }
 .btn-google:hover { background: #FAFAF8; }
-.google-btn { display: flex; justify-content: center; min-height: 44px; }
 
 .btn:focus-visible, .btn-google:focus-visible, input:focus-visible, .linkish:focus-visible { outline: none; box-shadow: 0 0 0 3px rgba(91, 58, 41, .22); }
 
